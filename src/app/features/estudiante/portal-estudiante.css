@@ -401,3 +401,9 @@ button.secundario {
   background: #f0f5fb;
   border-color: #bccbe0;
 }
+
+/* DC-DIA-INTEGRACION-03: diálogos del guion fijado en el intento */
+.dialogo {
+  margin: 0.35rem 0;
+  line-height: 1.5;
+}

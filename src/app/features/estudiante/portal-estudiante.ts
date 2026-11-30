@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { catchError, of, throwError } from 'rxjs';
 
 import {
   SESION_VISUAL_UNREAL,
@@ -18,13 +19,15 @@ import {
 import { ContenidoIntentoM5 } from '../simulador/models/contenido-intento.models';
 import {
   ConvocatoriaEstudiante,
+  FaseIntentoM5,
   FalloPortal,
   IntentoEstudiante,
+  NarrativaIntentoM5,
   PortalEstudianteApi,
   ResultadoEstudiante,
 } from './portal-estudiante.api';
 
-type Vista = 'convocatorias' | 'intento' | 'finalizado' | 'resultado';
+type Vista = 'convocatorias' | 'exploracion' | 'intento' | 'finalizado' | 'resultado';
 /** Estado REAL del simulador 3D (Unreal Pixel Streaming); nunca se simula una conexión. */
 type EstadoSimulador =
   | 'configuracion-pendiente'
@@ -56,16 +59,62 @@ export function mensajePortal(e: unknown): string {
     case 'INTENTO_NO_ENCONTRADO':
       return 'No encontramos ese intento entre los tuyos.';
     case 'TIEMPO_VENCIDO':
+    case 'LIMITE_TEMPORAL_VENCIDO':
       return 'El tiempo máximo del intento terminó.';
+    case 'INTENTO_FINALIZADO':
+      return 'Este intento ya fue finalizado.';
+    case 'CUESTIONARIO_NO_INICIADO':
+      return 'Primero finaliza la investigación para poder responder el cuestionario.';
+    case 'EXPLORACION_CERRADA':
+      return 'La investigación de este intento ya terminó; continúa con el cuestionario.';
   }
   if (f?.estado === 403) return 'No tienes acceso a esta sesión.';
   if (f?.estado === 409) return 'La operación no es posible en el estado actual del intento.';
   return 'El servicio no está disponible en este momento. Inténtalo de nuevo.';
 }
 
+/** Intervención del guion lista para mostrar: quién habla, dónde y qué dice. */
+export interface IntervencionVista {
+  readonly id: string;
+  readonly espacio: string;
+  readonly personaje: string;
+  readonly rol: string;
+  readonly lineas: readonly { readonly quien: string; readonly texto: string }[];
+}
+
+/** Lectura del documento prisaly-guion-1 fijado en el intento (P1), sin interpretar consecuencias. */
+export function intervencionesDelGuion(n: NarrativaIntentoM5): IntervencionVista[] {
+  const d = n.definicion as unknown as {
+    espacios?: { idEspacio: string; titulo?: string }[];
+    personajes?: { idPersonaje: string; nombre?: string; rol?: string }[];
+    intervenciones?: {
+      idIntervencion: string;
+      idEspacio?: string;
+      idPersonaje?: string;
+      dialogos?: { idPersonaje?: string; texto?: string }[];
+    }[];
+  };
+  const espacio = new Map((d.espacios ?? []).map((e) => [e.idEspacio, e.titulo ?? e.idEspacio]));
+  const persona = new Map((d.personajes ?? []).map((p) => [p.idPersonaje, p]));
+  return (d.intervenciones ?? []).map((i) => ({
+    id: i.idIntervencion,
+    espacio: espacio.get(i.idEspacio ?? '') ?? i.idEspacio ?? '',
+    personaje: persona.get(i.idPersonaje ?? '')?.nombre ?? i.idPersonaje ?? '',
+    rol: persona.get(i.idPersonaje ?? '')?.rol ?? '',
+    lineas: (i.dialogos ?? [])
+      .filter((l) => typeof l.texto === 'string')
+      .map((l) => ({ quien: persona.get(l.idPersonaje ?? '')?.nombre ?? l.idPersonaje ?? '', texto: l.texto! })),
+  }));
+}
+
 /**
  * DC-DEMO-112 · Portal del estudiante (tras validar el código DD-02 B): sus convocatorias, el intento M5
  * (iniciar o reanudar, responder, finalizar) y el resultado publicado por el docente (N2).
+ *
+ * DC-DIA-INTEGRACION-03 (R2, DA-14): al abrir un intento se consulta primero su fase (P2). En `EXPLORACION` se muestra
+ * el guion fijado en el intento (P1) y la acción «Finalizar investigación» (P3, con confirmación, sin retorno); las
+ * preguntas solo se piden después. `SIN_FASES` (caso tradicional), `CUESTIONARIO` o un servidor sin fases (P2 404)
+ * conservan el recorrido de siempre.
  */
 @Component({
   selector: 'app-portal-estudiante',
@@ -88,6 +137,14 @@ export class PortalEstudiante implements OnInit {
   protected readonly sesionActual = signal<ConvocatoriaEstudiante | null>(null);
   protected readonly intento = signal<IntentoEstudiante | null>(null);
   protected readonly contenido = signal<ContenidoIntentoM5 | null>(null);
+  protected readonly fase = signal<FaseIntentoM5['fase'] | null>(null);
+  protected readonly narrativa = signal<NarrativaIntentoM5 | null>(null);
+  protected readonly intervenciones = computed(() => {
+    const n = this.narrativa();
+    return n ? intervencionesDelGuion(n) : [];
+  });
+  /** Paso de confirmación de «Finalizar investigación»: la vuelta a la exploración no existe. */
+  protected readonly confirmandoInvestigacion = signal(false);
   protected readonly guardando = signal<string | null>(null);
   protected readonly resultado = signal<ResultadoEstudiante | null>(null);
   protected readonly simulador = signal<EstadoSimulador>('comprobando');
@@ -177,8 +234,83 @@ export class PortalEstudiante implements OnInit {
       this.vista.set('finalizado');
       return;
     }
+    this.fase.set(null);
+    this.narrativa.set(null);
+    this.confirmandoInvestigacion.set(false);
+    // P2 primero. Un 404 significa que el servidor no publica las fases (entorno tradicional): se sigue como siempre.
     this.api
-      .contenido(intento.idIntento)
+      .fase(intento.idIntento)
+      .pipe(
+        catchError((e: unknown) =>
+          e instanceof FalloPortal && e.estado === 404 ? of(null) : throwError(() => e),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (f) => {
+          this.fase.set(f?.fase ?? null);
+          if (f?.fase === 'EXPLORACION') this.abrirExploracion(intento.idIntento);
+          else this.cargarContenido(intento.idIntento);
+        },
+        error: (e: unknown) => this.fallo(e),
+      });
+  }
+
+  /** P1: el guion publicado que M5 fijó en este intento. */
+  private abrirExploracion(idIntento: string): void {
+    this.api
+      .narrativa(idIntento)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (n) => {
+          this.narrativa.set(n);
+          this.cargando.set(false);
+          this.vista.set('exploracion');
+          this.comprobarSimulador();
+        },
+        error: (e: unknown) => {
+          // La exploración se cerró en otra pestaña: se continúa con el cuestionario.
+          if (e instanceof FalloPortal && e.codigo === 'EXPLORACION_CERRADA') this.cargarContenido(idIntento);
+          else this.fallo(e);
+        },
+      });
+  }
+
+  protected pedirFinalizarInvestigacion(): void {
+    this.aviso.set(null);
+    this.confirmandoInvestigacion.set(true);
+  }
+
+  protected cancelarFinalizarInvestigacion(): void {
+    this.confirmandoInvestigacion.set(false);
+  }
+
+  /** P3 (R2): transición oficial e idempotente a CUESTIONARIO; después se piden las preguntas. */
+  protected finalizarInvestigacion(): void {
+    const intento = this.intento();
+    if (!intento || this.cargando()) return;
+    this.cargando.set(true);
+    this.aviso.set(null);
+    this.api
+      .iniciarCuestionario(intento.idIntento)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.confirmandoInvestigacion.set(false);
+          this.fase.set('CUESTIONARIO');
+          this.narrativa.set(null);
+          this.cargarContenido(intento.idIntento);
+        },
+        error: (e: unknown) => {
+          this.confirmandoInvestigacion.set(false);
+          this.fallo(e);
+        },
+      });
+  }
+
+  private cargarContenido(idIntento: string): void {
+    this.api
+      .contenido(idIntento)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (contenido) => {
@@ -284,6 +416,9 @@ export class PortalEstudiante implements OnInit {
     this.vista.set('convocatorias');
     this.intento.set(null);
     this.contenido.set(null);
+    this.fase.set(null);
+    this.narrativa.set(null);
+    this.confirmandoInvestigacion.set(false);
     this.resultado.set(null);
     this.aviso.set(null);
     this.cargarConvocatorias();
@@ -309,7 +444,7 @@ export class PortalEstudiante implements OnInit {
       this.simulador.set('configuracion-pendiente');
       return;
     }
-    if (!this.intento() || !this.contenido()) {
+    if (!this.intento() || (!this.contenido() && !this.narrativa())) {
       this.simulador.set('contexto-pendiente');
       return;
     }
@@ -352,7 +487,8 @@ export class PortalEstudiante implements OnInit {
 
   protected abrirSimulador(): void {
     const i = this.intento(),
-      c = this.contenido();
+      c = this.contenido(),
+      s = this.sesionActual();
     if (this.visorQaHabilitado && i && c && c.idIntento === i.idIntento) {
       void this.router.navigate(['/simulador-unreal'], {
         state: {
@@ -361,6 +497,14 @@ export class PortalEstudiante implements OnInit {
           idCaso: c.caso.idCaso,
           tituloCaso: c.caso.titulo,
         },
+      });
+      return;
+    }
+    // En EXPLORACION todavía no hay contenido académico: el visor recibe el contexto de la convocatoria y la guarda de
+    // la ruta vuelve a comprobar la titularidad con P1 (M5).
+    if (this.visorQaHabilitado && i && s && this.narrativa()?.idIntento === i.idIntento) {
+      void this.router.navigate(['/simulador-unreal'], {
+        state: { idIntento: i.idIntento, idSesion: s.idSesion, idCaso: s.idCaso, tituloCaso: 'Caso situacional' },
       });
       return;
     }

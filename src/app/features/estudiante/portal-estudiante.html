@@ -110,6 +110,93 @@
         </section>
       }
 
+      @case ('exploracion') {
+        @if (narrativa(); as n) {
+          <section aria-labelledby="titulo-exploracion" data-prueba="portal-exploracion">
+            <div class="encabezado">
+              <div>
+                <p class="etiqueta">Investigación del caso</p>
+                <h1 id="titulo-exploracion">Explora el caso y habla con los personajes</h1>
+                <p class="descripcion">
+                  Cuando termines de investigar, finaliza la investigación para pasar al cuestionario.
+                  @if (intento()?.limiteTemporal) {
+                    Tienes hasta {{ fecha(intento()!.limiteTemporal) }} para finalizar el intento.
+                  }
+                </p>
+              </div>
+              <p class="etiqueta" data-prueba="portal-guion-version">
+                Guion versión {{ n.version }} · {{ n.hashDefinicion.slice(0, 8) }}
+              </p>
+            </div>
+
+            <aside class="simulador" data-prueba="portal-simulador" [attr.data-estado]="simulador()">
+              <div>
+                <strong>Simulación 3D</strong>
+                @switch (simulador()) {
+                  @case ('configuracion-pendiente') {
+                    <span>MUNDO-24 está pendiente de entrega y configuración en este equipo. Puedes leer los diálogos aquí.</span>
+                  }
+                  @case ('comprobando') {
+                    <span role="status">Comprobando la conexión con la sesión visual asignada…</span>
+                  }
+                  @case ('senalizacion-disponible') {
+                    <span>La señalización responde. Abre la simulación para recorrer el caso.</span>
+                  }
+                  @default {
+                    <span>No fue posible conectar con el entorno 3D. Puedes leer los diálogos aquí.</span>
+                  }
+                }
+              </div>
+              <div class="acciones">
+                <button type="button" class="secundario" (click)="comprobarSimulador()" [disabled]="simulador() === 'comprobando'">
+                  Reintentar
+                </button>
+                <button type="button" (click)="abrirSimulador()" [disabled]="!visorQaHabilitado" data-prueba="portal-abrir-simulador">
+                  Abrir simulación 3D
+                </button>
+              </div>
+            </aside>
+
+            @for (i of intervenciones(); track i.id) {
+              <article class="escenario" data-prueba="portal-intervencion">
+                <h2>{{ i.personaje }}@if (i.rol) {<span class="descripcion"> · {{ i.rol }}</span>}</h2>
+                <p class="contexto">{{ i.espacio }}</p>
+                @for (l of i.lineas; track $index) {
+                  <p class="dialogo" data-prueba="portal-dialogo"><strong>{{ l.quien }}:</strong> {{ l.texto }}</p>
+                }
+              </article>
+            } @empty {
+              <p class="vacio">El guion de este caso no tiene diálogos.</p>
+            }
+
+            @if (confirmandoInvestigacion()) {
+              <div class="aviso info" role="alertdialog" aria-labelledby="confirmar-investigacion" data-prueba="portal-confirmar-investigacion">
+                <p id="confirmar-investigacion">
+                  <strong>¿Finalizar la investigación?</strong> Pasarás al cuestionario y ya no podrás volver a la
+                  investigación de este intento.
+                </p>
+                <div class="acciones">
+                  <button type="button" class="secundario" (click)="cancelarFinalizarInvestigacion()" [disabled]="cargando()">
+                    Seguir investigando
+                  </button>
+                  <button type="button" (click)="finalizarInvestigacion()" [disabled]="cargando()" data-prueba="portal-confirmar-finalizar-investigacion">
+                    {{ cargando() ? 'Abriendo el cuestionario…' : 'Sí, ir al cuestionario' }}
+                  </button>
+                </div>
+              </div>
+            }
+
+            <div class="pie">
+              <button type="button" class="secundario" (click)="volver()" [disabled]="cargando()">Volver</button>
+              <button type="button" (click)="pedirFinalizarInvestigacion()" [disabled]="cargando() || confirmandoInvestigacion()"
+                data-prueba="portal-finalizar-investigacion">
+                Finalizar investigación
+              </button>
+            </div>
+          </section>
+        }
+      }
+
       @case ('intento') {
         @if (contenido(); as c) {
           <section aria-labelledby="titulo-caso">

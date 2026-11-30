@@ -583,6 +583,22 @@ export class CasosM3Api {
     );
   }
 
+  /**
+   * Publica el borrador vigente (`POST …/narrativa/publicar`, sin cuerpo). Lo publicado es lo que M5 fija en los intentos
+   * que se inicien después. 409 `CASO_NO_PUBLICABLE` (caso sin publicar), `SIN_BORRADOR` o `CONTENIDO_BLOQUEADO`.
+   */
+  publicarNarrativa(idCaso: string): Observable<GuionGuardado> {
+    if (!esUuid(idCaso)) return throwError(() => respuestaInvalida());
+    return this.http.post<unknown>(this.url(`v1/casos/${idCaso}/narrativa/publicar`), null, { context: contextoAcademico() }).pipe(
+      map((v) => {
+        const g = leerGuion(v);
+        if (!g || g.estado !== 'Publicado') throw respuestaInvalida();
+        return g;
+      }),
+      catchError((e: unknown) => throwError(() => aFalloAcademico(e))),
+    );
+  }
+
   private getVersionado<T>(
     ruta: string,
     idCaso: string,

@@ -1,12 +1,12 @@
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { catchError, forkJoin, map, Observable, of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import {
   DEMOSTRACIONES_HABILITADAS,
   salidaSinDemostracion,
 } from '../../autenticacion/entorno-demostracion';
-import { PortalEstudianteApi } from '../../estudiante/portal-estudiante.api';
+import { FalloPortal, PortalEstudianteApi } from '../../estudiante/portal-estudiante.api';
 import { SesionPersonalM1 } from '../../autenticacion/m1-personal-sesion';
 
 export const VISOR_QA_HABILITADO = new InjectionToken<boolean>('VISOR_QA_HABILITADO', {
@@ -68,7 +68,8 @@ export const requiereAccesoSimulador: CanActivateFn = () => {
     !uuid.test(s.idCaso ?? '')
   )
     return salida();
-  return inject(PortalEstudianteApi)
+  const api = inject(PortalEstudianteApi);
+  return api
     .contenido(s.idIntento!)
     .pipe(
       map((c) => {
@@ -82,6 +83,37 @@ export const requiereAccesoSimulador: CanActivateFn = () => {
         });
         return true;
       }),
-      catchError(() => of(salida())),
+      catchError((e: unknown) =>
+        e instanceof FalloPortal && e.codigo === 'CUESTIONARIO_NO_INICIADO'
+          ? exploracion(api, s as ContextoAcademicoVisor, contexto, salida)
+          : of(salida()),
+      ),
     );
 };
+
+/**
+ * DC-DIA-INTEGRACION-03 (R2): en EXPLORACION M5 todavía no entrega el contenido académico (409
+ * CUESTIONARIO_NO_INICIADO). La titularidad se comprueba con P1 (guion fijado en el intento, 403 si es ajeno) y la
+ * correspondencia sesión–caso con las convocatorias propias del estudiante.
+ */
+function exploracion(
+  api: PortalEstudianteApi,
+  s: ContextoAcademicoVisor,
+  contexto: ContextoAcademicoUnreal,
+  salida: () => UrlTree,
+): Observable<boolean | UrlTree> {
+  return forkJoin([api.narrativa(s.idIntento), api.convocatorias()]).pipe(
+    map(([n, convocatorias]) => {
+      const propia = convocatorias.some((c) => c.idSesion === s.idSesion && c.idCaso === s.idCaso);
+      if (n.idIntento !== s.idIntento || !propia) return salida();
+      contexto.actual.set({
+        idIntento: s.idIntento,
+        idSesion: s.idSesion,
+        idCaso: s.idCaso,
+        tituloCaso: typeof s.tituloCaso === 'string' && s.tituloCaso ? s.tituloCaso : 'Caso situacional',
+      });
+      return true;
+    }),
+    catchError(() => of(salida())),
+  );
+}

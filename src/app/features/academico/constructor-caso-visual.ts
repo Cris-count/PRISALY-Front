@@ -7,7 +7,7 @@ import {
   CatalogoCargado, SeleccionCaso, capacidadEfectiva, cargarCatalogoVisual, construirGuion, seleccionDesdeGuion, validarSeleccion,
 } from '../simulador/unreal/caso-visual';
 import { aFalloAcademico, mensajeFallo } from './academico-http';
-import { CasosM3Api, ErrorGuion, GuionGuardado, erroresGuion } from './casos-m3.api';
+import { CasosM3Api, ErrorGuion, GuionGuardado, NarrativaDocente, erroresGuion } from './casos-m3.api';
 
 type Personaje = { nombre: string; rol: string; dialogo: string };
 type EstadoEtapa = 'completa' | 'pendiente' | 'bloqueada';
@@ -23,6 +23,10 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
  * (no amplía puestos). Guarda el guion prisaly-guion-1 en M3 (`PUT …/narrativa`) y lo vuelve a leer: lo que se muestra
  * como guardado y lo que usa la vista previa es siempre la versión del servidor. Con cambios sin guardar la vista previa
  * queda bloqueada, porque mostraría la versión anterior.
+ *
+ * DC-DIA-INTEGRACION-03: «Publicar guion» (`POST …/narrativa/publicar`) convierte el borrador guardado en la versión que
+ * M5 fija en los intentos iniciados después. Tras publicar, M3 deja `borrador: null`; el editor muestra entonces la
+ * versión publicada. Una vez programada una sesión del caso, M3 bloquea guardar y publicar (`CONTENIDO_BLOQUEADO`).
  */
 @Component({
   selector: 'app-constructor-caso-visual',
@@ -131,7 +135,18 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
           <button type="button" (click)="guardar()" [disabled]="bloqueado() || erroresLocales().length > 0 || !hayCambios()" data-prueba="guardar-narrativa">Guardar en el caso</button>
           <button type="button" (click)="vistaPrevia()" [disabled]="bloqueado() || !guardado() || hayCambios()" data-prueba="vista-previa"
             aria-describedby="ayuda-vista-previa">7. Vista previa en la ciudad 3D</button>
+          <button type="button" (click)="publicar()" [disabled]="!puedePublicar()" data-prueba="publicar-narrativa"
+            aria-describedby="ayuda-publicar">Publicar guion para los estudiantes</button>
         </div>
+        <p class="etiqueta-real" id="ayuda-publicar" data-prueba="estado-publicacion">
+          @if (publicado(); as p) {
+            Guion publicado: versión {{ p.version }} · huella <span class="mono">{{ p.hashDefinicion.slice(0, 12) }}…</span>.
+            @if (guardado()?.estado === 'Borrador') { Hay un borrador más reciente sin publicar. }
+          } @else {
+            Aún no hay guion publicado: los estudiantes solo lo reciben después de publicarlo.
+          }
+          Publica antes de programar la sesión; después el guion queda bloqueado.
+        </p>
         <p class="etiqueta-real" id="ayuda-vista-previa">
           @if (noDisponible()) { Sin el diseño 3D habilitado en el servidor no se puede guardar ni abrir la vista previa. }
           @else if (!guardado()) { Guarda el caso para poder verlo en la ciudad 3D. }
@@ -196,6 +211,8 @@ export class ConstructorCasoVisual {
   protected readonly edificios = signal<string[]>([]);
   protected readonly personajes = signal<Record<string, Personaje>>({});
   protected readonly guardado = signal<GuionGuardado | null>(null);
+  /** Versión publicada vigente (la que M5 fija en los intentos nuevos). */
+  protected readonly publicado = signal<GuionGuardado | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly aviso = signal<{ tipo: 'exito' | 'error' | 'info'; texto: string } | null>(null);
   /**
@@ -241,8 +258,13 @@ export class ConstructorCasoVisual {
       ? { clave: 'nuevo', texto: this.hayCambios() ? 'Sin guardar' : 'Caso sin diseño 3D' }
       : this.hayCambios()
         ? { clave: 'cambios', texto: 'Cambios sin guardar' }
-        : { clave: 'guardado', texto: `Guardado · versión ${this.guardado()!.version}` },
+        : this.guardado()!.estado === 'Publicado'
+          ? { clave: 'guardado', texto: `Publicado · versión ${this.guardado()!.version}` }
+          : { clave: 'guardado', texto: `Guardado · versión ${this.guardado()!.version} · sin publicar` },
   );
+
+  /** Solo se publica un borrador ya guardado y sin cambios pendientes: lo publicado es exactamente lo guardado. */
+  protected readonly puedePublicar = computed(() => !this.bloqueado() && this.guardado()?.estado === 'Borrador' && !this.hayCambios());
 
   protected readonly etapas = computed<Etapa[]>(() => {
     const s = this.seleccion();
@@ -339,9 +361,26 @@ export class ConstructorCasoVisual {
       .pipe(switchMap(() => this.api.narrativa(idCaso)), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (n) => {
-          this.aplicar(n.borrador);
+          this.aplicar(n);
           this.ocupado.set(false);
-          this.aviso.set({ tipo: 'exito', texto: 'Caso guardado y verificado en el servidor.' });
+          this.aviso.set({ tipo: 'exito', texto: 'Caso guardado y verificado en el servidor. Publícalo para que lo reciban los estudiantes.' });
+        },
+        error: (e: unknown) => this.fallar(e),
+      });
+  }
+
+  protected publicar(): void {
+    if (!this.puedePublicar()) return;
+    const idCaso = this.idCaso();
+    this.ocupado.set(true);
+    this.aviso.set(null);
+    this.api.publicarNarrativa(idCaso)
+      .pipe(switchMap(() => this.api.narrativa(idCaso)), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (n) => {
+          this.aplicar(n);
+          this.ocupado.set(false);
+          this.aviso.set({ tipo: 'exito', texto: `Guion publicado (versión ${n.publicado?.version ?? '—'}). Los intentos que se inicien desde ahora usarán esta versión.` });
         },
         error: (e: unknown) => this.fallar(e),
       });
@@ -356,7 +395,7 @@ export class ConstructorCasoVisual {
     this.ocupado.set(true);
     this.noDisponible.set(false);
     this.api.narrativa(idCaso).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (n) => { this.aplicar(n.borrador); this.ocupado.set(false); },
+      next: (n) => { this.aplicar(n); this.ocupado.set(false); },
       error: (e: unknown) => {
         if (aFalloAcademico(e).estado === 404) {
           this.ocupado.set(false);
@@ -368,7 +407,10 @@ export class ConstructorCasoVisual {
     });
   }
 
-  private aplicar(guion: GuionGuardado | null): void {
+  /** El editor muestra el borrador; si no lo hay (p. ej. recién publicado), la versión publicada vigente. */
+  private aplicar(n: NarrativaDocente): void {
+    const guion = n.borrador ?? n.publicado;
+    this.publicado.set(n.publicado);
     this.guardado.set(guion);
     if (!guion) { this.edificios.set([]); this.personajes.set({}); return; }
     const s = seleccionDesdeGuion(guion.definicion as unknown as GuionM3);
@@ -385,6 +427,16 @@ export class ConstructorCasoVisual {
       return;
     }
     const fallo = aFalloAcademico(e);
+    const porCodigo: Record<string, string> = {
+      CONTENIDO_BLOQUEADO: 'El caso ya tiene una sesión programada: el guion quedó bloqueado y no se puede modificar ni publicar.',
+      CASO_NO_PUBLICABLE: 'Publica primero el caso (preguntas y rúbrica) y después publica el guion.',
+      SIN_BORRADOR: 'No hay un borrador guardado para publicar.',
+      CASE_NOT_EDITABLE: 'El caso está archivado y no admite cambios.',
+    };
+    if (fallo.codigo && porCodigo[fallo.codigo]) {
+      this.aviso.set({ tipo: 'error', texto: `${porCodigo[fallo.codigo]} (HTTP ${fallo.estado})` });
+      return;
+    }
     this.aviso.set({ tipo: 'error', texto: `${mensajeFallo(fallo)}${fallo.estado > 0 ? ` (HTTP ${fallo.estado})` : ''}` });
   }
 }

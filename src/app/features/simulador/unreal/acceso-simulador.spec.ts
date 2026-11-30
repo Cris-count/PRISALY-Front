@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom, isObservable, of, throwError } from 'rxjs';
 import { DEMOSTRACIONES_HABILITADAS } from '../../autenticacion/entorno-demostracion';
-import { PortalEstudianteApi } from '../../estudiante/portal-estudiante.api';
+import { FalloPortal, PortalEstudianteApi } from '../../estudiante/portal-estudiante.api';
 import {
   ContextoAcademicoUnreal,
   requiereAccesoSimulador,
@@ -72,5 +72,42 @@ describe('Visor académico protegido', () => {
     expect(await firstValueFrom(x.result as any)).toBeTrue();
     expect(x.api.contenido).toHaveBeenCalledOnceWith(id);
     expect(TestBed.inject(ContextoAcademicoUnreal).actual()?.tituloCaso).toBe('Título autorizado');
+  });
+});
+
+describe('Visor académico en EXPLORACION (DC-DIA-INTEGRACION-03, R2)', () => {
+  const otro = '22222222-2222-4222-8222-222222222222';
+  function montar(narrativa: () => unknown, convocatorias: unknown[]) {
+    const api = {
+      contenido: () => throwError(() => new FalloPortal(409, 'CUESTIONARIO_NO_INICIADO')),
+      narrativa: jasmine.createSpy().and.callFake(narrativa),
+      convocatorias: () => of(convocatorias),
+    };
+    const salida = {} as UrlTree;
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: Router, useValue: { getCurrentNavigation: () => ({ extras: { state: { idIntento: id, idSesion: id, idCaso: id } } }), createUrlTree: () => salida } },
+        { provide: PortalEstudianteApi, useValue: api },
+        { provide: VISOR_QA_HABILITADO, useValue: true },
+        { provide: DEMOSTRACIONES_HABILITADAS, useValue: false },
+      ],
+    });
+    const result = TestBed.runInInjectionContext(() => requiereAccesoSimulador({} as never, {} as never));
+    return { result, api, salida };
+  }
+  it('sin cuestionario iniciado, P1 y la convocatoria propia autorizan el visor', async () => {
+    const x = montar(() => of({ idIntento: id }), [{ idSesion: id, idCaso: id }]);
+    expect(await firstValueFrom(x.result as any)).toBeTrue();
+    expect(x.api.narrativa).toHaveBeenCalledOnceWith(id);
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()?.idIntento).toBe(id);
+  });
+  it('intento ajeno (P1 403) no abre el visor', async () => {
+    const x = montar(() => throwError(() => new FalloPortal(403, 'FORBIDDEN')), [{ idSesion: id, idCaso: id }]);
+    expect(await firstValueFrom(x.result as any)).toBe(x.salida);
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()).toBeNull();
+  });
+  it('sesión o caso que no corresponden a una convocatoria propia no abren el visor', async () => {
+    const x = montar(() => of({ idIntento: id }), [{ idSesion: id, idCaso: otro }]);
+    expect(await firstValueFrom(x.result as any)).toBe(x.salida);
   });
 });
