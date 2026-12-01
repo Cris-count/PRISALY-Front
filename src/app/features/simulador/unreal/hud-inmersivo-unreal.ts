@@ -29,8 +29,10 @@ export type HerramientaInmersiva = 'recorrido' | 'caso' | 'ayuda';
       <button type="button" [disabled]="!libretaDisponible()" (click)="libreta.emit()">Libreta</button>
       <button type="button" [attr.aria-pressed]="activa() === 'ayuda'" (click)="herramienta.emit('ayuda')">Ayuda</button>
     </nav>
-    <p class="controles bloque">W A S D · Caminar &nbsp; E · Interactuar &nbsp; R · Vista general &nbsp; Esc · Sale de pantalla completa</p>
-    @if (puedeFinalizar()) {
+    @if (!conversacion()) {
+      <p class="controles bloque">W A S D · Caminar &nbsp; E · Interactuar &nbsp; R · Vista general &nbsp; Esc · Sale de pantalla completa</p>
+    }
+    @if (puedeFinalizar() && !conversacion()) {
       <button type="button" class="finalizar" (click)="finalizar.emit()" data-prueba="hud-finalizar">Finalizar investigación</button>
     }
   `,
@@ -63,6 +65,8 @@ export class HudInmersivoUnreal {
   readonly academico = input(false);
   readonly puedeFinalizar = input(false);
   readonly libretaDisponible = input(false);
+  /** Con una conversación abierta, la parte inferior queda para el panel del diálogo. */
+  readonly conversacion = input(false);
   readonly activa = input<HerramientaInmersiva | null>(null);
   readonly salir = output<void>();
   readonly herramienta = output<HerramientaInmersiva>();

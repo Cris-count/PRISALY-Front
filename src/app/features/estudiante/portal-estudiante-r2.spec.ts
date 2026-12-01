@@ -25,8 +25,11 @@ const CONVOCATORIA = { idConvocatoria: S, idSesion: S, idCaso: C, estadoSesion: 
 
 /** DC-DIA-INTEGRACION-03 · R2 en el portal: P2 → P1 → «Finalizar investigación» (P3) → contenido. */
 describe('Portal estudiantil · fases del intento (R2)', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   function crear(fase: () => unknown) {
     const api = {
+      intento: () => of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }),
       convocatorias: () => of([CONVOCATORIA]),
       iniciarOReanudar: () => of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }),
       fase: jasmine.createSpy('fase').and.callFake(fase),
@@ -105,6 +108,8 @@ describe('Portal estudiantil · fases del intento (R2)', () => {
 });
 
 describe('intervencionesDelGuion', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   it('resuelve espacio y personaje de cada intervención', () => {
     expect(intervencionesDelGuion(NARRATIVA)).toEqual([{
       id: 'saludo', espacio: 'Hospital', personaje: 'Dra. Rivas', rol: 'Médica de guardia',

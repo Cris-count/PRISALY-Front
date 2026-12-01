@@ -33,8 +33,8 @@ describe('RelojIntento', () => {
     const reloj = TestBed.inject(RelojIntento);
     const ahora = Date.now();
     const limite = new Date(ahora + 8 * 60_000).toISOString();
-    reloj.registrar(I, limite, new Date(ahora).toISOString());
-    // Quedaban 8 minutos al registrar: el aviso «menos de 10» no se anuncia.
+    // Intento de 8 minutos en total: el aviso «menos de 10» no corresponde.
+    reloj.registrar(I, limite, new Date(ahora).toISOString(), new Date(ahora).toISOString());
     expect(reloj.aviso()).toBeNull();
     const antes = reloj.restante()!;
     reloj.registrar(I, limite, new Date(ahora).toISOString()); // recarga / reconexión: mismo límite
@@ -42,6 +42,14 @@ describe('RelojIntento', () => {
     expect(reloj.vencido()).toBeFalse();
     reloj.limpiar();
     expect(reloj.texto()).toBeNull();
+  });
+
+  it('quien abre un intento largo con menos de 10 minutos restantes ve el aviso', () => {
+    const reloj = TestBed.inject(RelojIntento);
+    const ahora = Date.now();
+    reloj.registrar(I, new Date(ahora + 7 * 60_000).toISOString(), new Date(ahora).toISOString(), new Date(ahora - 60 * 60_000).toISOString());
+    expect(reloj.aviso()).toBe('Quedan menos de 10 minutos del intento.');
+    reloj.limpiar();
   });
 
   it('marca vencido cuando la hora del servidor alcanza el límite', () => {

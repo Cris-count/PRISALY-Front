@@ -210,6 +210,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
                 [academico]="esRecorridoAcademico"
                 [puedeFinalizar]="puedeFinalizar()"
                 [libretaDisponible]="hospital.puedeAbrirLibreta()"
+                [conversacion]="hospital.modal()"
                 [activa]="panelAbierto() ? seccion() : null"
                 (salir)="alternarPantallaCompleta()"
                 (herramienta)="herramientaInmersiva($event)"
@@ -331,7 +332,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
        * Alto que se reserva a la barra global de la aplicación, cabecera, contexto, pestañas y barra inferior para que
        * el vídeo 16:9 quepa sin desplazarse (medido en 1366×768 y 1920×1080).
        */
-      --sim-reserva-vertical: 20.5rem;
+      --sim-reserva-vertical: 18.5rem;
       display: block;
       min-width: 0;
       color: var(--sim-texto);
@@ -765,7 +766,8 @@ export class SimuladorUnrealPage {
     this.portalApi.fase(idIntento).subscribe({
       next: (f) => {
         this.faseIntento.set(f.estadoIntento === 'EnCurso' ? f.fase : null);
-        if (f.estadoIntento === 'EnCurso') this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor);
+        if (f.estadoIntento === 'EnCurso')
+          this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor, f.fechaInicioExploracion);
       },
       error: () => this.faseIntento.set(null),
     });

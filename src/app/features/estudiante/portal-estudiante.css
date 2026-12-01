@@ -429,5 +429,6 @@ button.secundario {
 .filtro[aria-pressed='true'] { background: #edf4ff; border-color: #0755d9; }
 .seccion { margin-top: var(--espacio-2); }
 .tarjeta [data-prueba='portal-entrar'] { background: #ff861b; border-color: #ff861b; color: #201000; }
+.estado-intento { margin: 0; font-size: 0.85rem; font-weight: 600; color: #073575; }
 .nota-contrato { margin: var(--espacio-3) 0 0; font-size: 0.85rem; color: var(--color-texto-suave); }
 .lado { display: grid; gap: var(--espacio-2); justify-items: end; }

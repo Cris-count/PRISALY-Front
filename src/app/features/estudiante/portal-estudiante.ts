@@ -190,6 +190,11 @@ export class PortalEstudiante implements OnInit {
     const ahora = this.ahora();
     return (this.convocatorias() ?? []).filter((c) => f === 'todas' || grupoConvocatoria(c, ahora) === f);
   });
+  /**
+   * OBS-02.6 / OBS-03.3: estado real (M5) de los intentos que este navegador recuerda por sesión. M4 no publica el estado
+   * del intento en la lista, así que sin intento recordado no se afirma nada.
+   */
+  protected readonly estadosIntento = signal<Readonly<Record<string, { estado: string; limite: string | null }>>>({});
   /** Tras finalizar la investigación desde el simulador (OBS-04.7) se reanuda ese intento: no se crea otro. */
   private reanudarSesion: string | null = null;
 
@@ -240,12 +245,28 @@ export class PortalEstudiante implements OnInit {
         next: (lista) => {
           this.convocatorias.set(lista);
           this.cargando.set(false);
+          this.leerEstadosIntento(lista);
           const pendiente = this.reanudarSesion && lista.find((c) => c.idSesion === this.reanudarSesion);
           this.reanudarSesion = null;
           if (pendiente) this.entrar(pendiente);
         },
         error: (e: unknown) => this.fallo(e),
       });
+  }
+
+  private leerEstadosIntento(lista: readonly ConvocatoriaEstudiante[]): void {
+    for (const c of lista) {
+      const id = this.intentoGuardado(c);
+      if (!id) continue;
+      this.api
+        .intento(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (i) =>
+            this.estadosIntento.update((m) => ({ ...m, [c.idSesion]: { estado: i.estado, limite: i.limiteTemporal } })),
+          error: () => undefined, // sin dato verificable no se muestra estado
+        });
+    }
   }
 
   protected entrar(c: ConvocatoriaEstudiante): void {
@@ -264,7 +285,8 @@ export class PortalEstudiante implements OnInit {
   private abrirIntento(c: ConvocatoriaEstudiante, intento: IntentoEstudiante): void {
     this.guardarIntento(c.idSesion, intento.idIntento);
     this.intento.set(intento);
-    if (intento.estado === 'EnCurso') this.reloj.registrar(intento.idIntento, intento.limiteTemporal, intento.ahoraServidor);
+    if (intento.estado === 'EnCurso')
+      this.reloj.registrar(intento.idIntento, intento.limiteTemporal, intento.ahoraServidor, intento.inicio);
     this.seleccion.set(
       Object.fromEntries(
         intento.respuestas.map((r) => [
@@ -293,7 +315,8 @@ export class PortalEstudiante implements OnInit {
       .subscribe({
         next: (f) => {
           this.fase.set(f?.fase ?? null);
-          if (f && f.estadoIntento === 'EnCurso') this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor);
+          if (f && f.estadoIntento === 'EnCurso')
+            this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor, intento.inicio ?? f.fechaInicioExploracion);
           if (f?.fase === 'EXPLORACION') this.abrirExploracion(intento.idIntento);
           else this.cargarContenido(intento.idIntento);
         },

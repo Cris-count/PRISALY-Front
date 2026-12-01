@@ -17,6 +17,8 @@ const conv = (estadoSesion: string, finPrevisto: string | null = FIN): Convocato
 
 /** DC-CIERRE-INTEGRAL-01-R2 · RF-22 en el portal: disponibilidad académica frente a estado administrativo. */
 describe('RF-22 · plazoVencido', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   it('solo una sesión EnCurso con ahora >= finPrevisto está vencida (límite exacto incluido)', () => {
     expect(plazoVencido(conv('EnCurso'), T_FIN - 1)).toBeFalse();
     expect(plazoVencido(conv('EnCurso'), T_FIN)).toBeTrue(); // M5: el inicio exige inicio < finPrevisto
@@ -37,8 +39,11 @@ describe('RF-22 · plazoVencido', () => {
 });
 
 describe('RF-22 · tarjetas del portal', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   function crear(lista: ConvocatoriaEstudiante[], iniciar: () => unknown) {
     const api = {
+      intento: () => of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }),
       convocatorias: () => of(lista),
       iniciarOReanudar: jasmine.createSpy('iniciarOReanudar').and.callFake(iniciar),
       fase: () => of({ idIntento: I, estadoIntento: 'EnCurso', fase: 'SIN_FASES' }),

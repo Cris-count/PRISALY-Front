@@ -20,6 +20,8 @@ const conv = (idSesion: string, estadoSesion: string, finPrevisto: string | null
 
 /** DC-SIM-UX-03-R1 · panel del estudiante, cierre de sesión y vencimiento del intento en el portal. */
 describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   function crear(api: Partial<Record<keyof PortalEstudianteApi, unknown>>) {
     TestBed.configureTestingModule({
       imports: [PortalEstudiante],
@@ -96,6 +98,18 @@ describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
     expect(t.$('portal-intento-vencido')!.textContent).toContain('El tiempo máximo de este intento terminó');
     expect((t.$('portal-finalizar-investigacion') as HTMLButtonElement).disabled).toBeTrue();
     expect(t.$('temporizador')!.textContent).toContain('Agotado');
+  });
+
+  it('OBS-02.6: la tarjeta muestra el estado real del intento recordado y no ofrece «continuar» uno finalizado', () => {
+    sessionStorage.setItem('prisaly.portal.intentos', JSON.stringify({ [S]: I }));
+    const intento = jasmine.createSpy('intento').and.returnValue(
+      of({ idIntento: I, estado: 'Finalizado', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }));
+    const t = crear({ convocatorias: () => of([conv(S, 'EnCurso')]), intento });
+    t.f.detectChanges();
+    sessionStorage.removeItem('prisaly.portal.intentos');
+    expect(intento).toHaveBeenCalledOnceWith(I);
+    expect(t.$('portal-estado-intento')!.textContent).toContain('Tu intento: finalizado');
+    expect(t.$('portal-entrar')!.textContent!.trim()).toBe('Iniciar otro intento');
   });
 
   it('tras R2 desde el simulador reanuda el mismo intento (no crea otro) y abre el cuestionario', () => {

@@ -6,6 +6,8 @@ import { PortalEstudiante } from './portal-estudiante';
 import { FalloPortal, PortalEstudianteApi } from './portal-estudiante.api';
 import { SESION_VISUAL_UNREAL } from '../simulador/unreal/configuracion-unreal';
 describe('Cierre: simulador pendiente no bloquea el portal', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   function crear(visual: unknown = null) {
     TestBed.configureTestingModule({
       imports: [PortalEstudiante],
@@ -62,6 +64,8 @@ describe('Cierre: simulador pendiente no bloquea el portal', () => {
 });
 
 describe('FE-UX-03: portal estudiantil sin sesión (obs. 2 de DC-OPS-81)', () => {
+  // DC-SIM-UX-03-R1: sin intentos recordados por pruebas anteriores (el portal consulta su estado).
+  beforeEach(() => sessionStorage.removeItem('prisaly.portal.intentos'));
   function crear(convocatorias: () => unknown) {
     TestBed.configureTestingModule({
       imports: [PortalEstudiante],

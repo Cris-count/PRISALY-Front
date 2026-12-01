@@ -93,6 +93,12 @@
                         <dd>{{ minutos(c.tiempoMaximoParticipacionSegundos) }}</dd>
                       </div>
                     </dl>
+                    @if (estadosIntento()[c.idSesion]; as ei) {
+                      <p class="estado-intento" data-prueba="portal-estado-intento">
+                        Tu intento: {{ ei.estado === 'Finalizado' ? 'finalizado' : 'en curso' }}
+                        @if (ei.estado !== 'Finalizado' && ei.limite) { · hasta {{ fecha(ei.limite) }} }
+                      </p>
+                    }
                     <div class="acciones">
                       @if (vencida(c)) {
                         <p data-prueba="portal-plazo-vencido">
@@ -114,8 +120,11 @@
                           [disabled]="cargando()"
                           data-prueba="portal-entrar"
                         >
-                          Iniciar o continuar
+                          {{ estadosIntento()[c.idSesion]?.estado === 'Finalizado' ? 'Iniciar otro intento' : 'Iniciar o continuar' }}
                         </button>
+                        @if (estadosIntento()[c.idSesion]?.estado === 'Finalizado') {
+                          <p class="nota-contrato">Solo si tu docente habilitó una repetición; si no, el servidor lo indicará.</p>
+                        }
                       } @else if (c.estadoSesion === 'SinIniciar') {
                         <p>Podrás participar cuando tu docente inicie la sesión.</p>
                       } @else if (c.estadoSesion === 'Finalizado') {
@@ -139,8 +148,8 @@
                 }
               </ul>
               <p class="nota-contrato" data-prueba="portal-nota-titulos">
-                M4 entrega al estudiante el horario y el estado de cada sesión, pero no el título del caso ni el estado de
-                tu intento: los verás al abrir la actividad.
+                M4 entrega al estudiante el horario y el estado de cada sesión, no el título del caso ni el estado de tu
+                intento. El estado del intento aparece al abrir la actividad; el título del caso, con el cuestionario.
               </p>
             }
           }

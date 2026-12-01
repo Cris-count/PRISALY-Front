@@ -18,7 +18,7 @@ export interface DatosRelojIntento {
   readonly desfase: number;
 }
 
-/** Umbrales de aviso (minutos). Solo se usan los menores que la duración restante al registrar el intento. */
+/** Umbrales de aviso (minutos). Solo se usan los menores que la duración total del intento (límite − inicio). */
 export const UMBRALES_AVISO_MIN = [10, 5, 1] as const;
 
 export function leerDatosReloj(
@@ -86,16 +86,24 @@ export class RelojIntento {
     return d ? new Date(d.limite) : null;
   });
 
-  /** Ancla el reloj con una respuesta del servidor (intento o fase). Ignora datos sin límite válido. */
-  registrar(idIntento: string, limiteTemporal: string | null | undefined, ahoraServidor: string | null | undefined): void {
+  /**
+   * Ancla el reloj con una respuesta del servidor (intento o fase). Ignora datos sin límite válido. `inicio` (inicio del
+   * intento o de su exploración) adapta los avisos a la duración real: un intento de 8 minutos no anuncia «menos de
+   * 10». Sin inicio se usan todos los umbrales.
+   */
+  registrar(
+    idIntento: string,
+    limiteTemporal: string | null | undefined,
+    ahoraServidor: string | null | undefined,
+    inicio?: string | null,
+  ): void {
     const nuevos = leerDatosReloj(idIntento, limiteTemporal, ahoraServidor);
     if (!nuevos) return;
+    const desde = inicio ? Date.parse(inicio) : NaN;
+    const duracion = Number.isNaN(desde) ? Infinity : nuevos.limite - desde;
+    const umbrales = UMBRALES_AVISO_MIN.filter((u) => u * 60_000 < duracion);
     const previo = this.datos();
-    if (!previo || previo.idIntento !== idIntento) {
-      // Avisos adaptados a la duración real: si quedan 8 minutos al registrar, no se anuncia «menos de 10».
-      const restante = nuevos.limite - (Date.now() + nuevos.desfase);
-      this.umbrales.set(UMBRALES_AVISO_MIN.filter((u) => u * 60_000 < restante || restante <= 0));
-    }
+    if (!previo || previo.idIntento !== idIntento || !Number.isNaN(desde)) this.umbrales.set(umbrales);
     this.datos.set(nuevos);
     this.ahora.set(Date.now());
     this.iniciar();

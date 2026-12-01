@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import type { GuionM3 } from '../narrativa/adaptador-guion-m3';
 import { RelojIntento } from '../../estudiante/reloj-intento';
 import { TemporizadorIntento } from '../../estudiante/temporizador-intento';
@@ -49,7 +48,7 @@ export function expedienteDelGuion(guion: GuionM3 | null): {
 @Component({
   selector: 'app-expediente-caso-unreal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, TemporizadorIntento],
+  imports: [TemporizadorIntento],
   template: `
     <article class="expediente" aria-label="Expediente del caso">
       <section>
@@ -71,7 +70,7 @@ export function expedienteDelGuion(guion: GuionM3 | null): {
       @if (academico() && reloj.limite(); as limite) {
         <section data-prueba="expediente-intento">
           <h3>Tu intento</h3>
-          <p class="dato">Límite para finalizar: {{ limite | date: 'medium' }}</p>
+          <p class="dato">Límite para finalizar: {{ fecha(limite) }}</p>
           <app-temporizador-intento />
           <p class="dato">«Finalizar investigación» te lleva al cuestionario y no tiene retorno.</p>
         </section>
@@ -132,6 +131,10 @@ export class ExpedienteCasoUnreal {
   readonly vistaPrevia = input(false);
   readonly cargando = input(false);
   readonly datos = computed(() => expedienteDelGuion(this.guion()));
+  /** Mismo formato que el portal (es-CO, hora local del navegador). */
+  fecha(d: Date): string {
+    return d.toLocaleString('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+  }
   readonly tituloVisible = computed(() => {
     const t = this.titulo();
     if (t && t !== TITULO_GENERICO_CASO) return t;
