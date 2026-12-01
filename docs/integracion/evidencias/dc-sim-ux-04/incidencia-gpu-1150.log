@@ -1,0 +1,4 @@
+[2026.12.01-16.50.14:081][919]LogD3D11RHI: Error: Result failed with error DXGI_ERROR_DEVICE_REMOVED DXGI_ERROR_DRIVER_INTERNAL_ERROR
+[2026.12.01-16.50.15:177][919]Message dialog closed, result: Ok, title: The UE-PrisalyPrototipo Game has crashed and will close, text: Fatal error!
+[2026.12.01-16.50.15:177][919]LogWindows: FPlatformMisc::RequestExit(0, WindowsPlatformCrashContext.ReportGPUCrash)
+[2026.12.01-16.50.15:177][919]LogWindows: FPlatformMisc::RequestExitWithStatus(0, 0, WindowsPlatformCrashContext.ReportGPUCrash)
