@@ -127,6 +127,24 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     p.pagina.desconectar();
   });
 
+  it('DC-FE-SIM-UX-02: lugares y contador del caso solo tras confirmarlo; nunca los interiores de la demostración', async () => {
+    const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
+    const p = preparar(portal);
+    const raiz = p.fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('[data-prueba="lugares-pendientes"]')).toBeTruthy();
+    expect(raiz.querySelector('[data-prueba="contador-conversaciones"]')!.textContent!.trim()).toBe('Al confirmar el caso');
+    expect(raiz.querySelector('[data-prueba="modo"]')!.textContent!.trim()).toBe('Recorrido de tu caso');
+    await p.pagina.conectar();
+    await p.mundoListo();
+    p.fixture.detectChanges();
+    const lugares = Array.from(raiz.querySelectorAll('.lugar h3')).map((h) => h.textContent!.trim());
+    expect(lugares).toEqual(['Hospital Central', 'Comisaría Sectorial']);
+    expect(raiz.textContent).toContain('Dr. Martínez');
+    expect(raiz.textContent).not.toContain('Paciente (demostración)');
+    expect(raiz.querySelector('[data-prueba="contador-conversaciones"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('0 de 2 terminadas');
+    p.pagina.desconectar();
+  });
+
   it('al reconectar vuelve a pedir la narrativa del intento y reutiliza el contexto visual', async () => {
     const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
     const p = preparar(portal);

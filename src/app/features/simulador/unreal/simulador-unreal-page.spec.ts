@@ -180,9 +180,9 @@ describe('SimuladorUnrealPage', () => {
     prueba.emitir('mundo.listo', { versionContenido: 'prototipo-0.1.2' });
     await prueba.fixture.whenStable();
     prueba.emitir('zona.entro', { zoneId: 'hospital_entrada' });
-    expect(prueba.pagina.ubicacion()).toBe('Entrada de Hospital');
+    expect(prueba.pagina.ubicacion()).toBe('Entrada de Hospital Central');
     prueba.emitir('zona.entro', { zoneId: 'zona_desconocida' });
-    expect(prueba.pagina.ubicacion()).toBe('Entrada de Hospital');
+    expect(prueba.pagina.ubicacion()).toBe('Entrada de Hospital Central');
     await prueba.pagina.caminarA('zona_desconocida');
     expect(prueba.canal.emitUIInteraction).toHaveBeenCalledTimes(1);
     await prueba.pagina.caminarA('plaza_central');
@@ -192,6 +192,7 @@ describe('SimuladorUnrealPage', () => {
     expect(prueba.pagina.estado()).toContain('Esperando confirmación');
     prueba.emitir('zona.entro', { zoneId: 'plaza_central' });
     expect(prueba.pagina.ubicacion()).toBe('Plaza Central');
+    expect(prueba.pagina.estado()).toBe('Ubicación confirmada: Plaza Central.');
     expect(prueba.fixture.nativeElement.textContent).not.toContain(
       'Confirmar e iniciar cuestionario',
     );
@@ -244,8 +245,8 @@ describe('SimuladorUnrealPage', () => {
     expect(prueba.fixture.nativeElement.textContent).toContain('Historia Clínica de Emergencia');
     expect(prueba.fixture.nativeElement.textContent).toContain('Libreta (1)');
     await pulsar('Continuar conversación');
-    await pulsar('Siguiente diálogo');
-    await pulsar('Cerrar conversación');
+    // DC-FE-SIM-UX-02: la última intervención termina y cierra la conversación con un solo botón.
+    await pulsar('Terminar conversación');
     prueba.emitir('edificio.salio', { zoneId: 'hospital_entrada' });
     await prueba.fixture.whenStable();
     prueba.emitir('interactuable.activado', {
@@ -437,7 +438,7 @@ describe('SimuladorUnrealPage', () => {
     await new Promise<void>((resolver) => setTimeout(resolver, 1200));
     await prueba.fixture.whenStable();
     expect(prueba.pagina.conectado()).toBeTrue();
-    expect(prueba.pagina.ubicacion()).toBe('Acceso recuperado: Hospital');
+    expect(prueba.pagina.ubicacion()).toBe('Acceso recuperado: Hospital Central');
     expect(prueba.pagina.hospital.enInterior()).toBeFalse();
     expect(libreta.estado().pistas.length).toBe(1);
     expect(libreta.estado().notas.length).toBe(1);
@@ -590,7 +591,7 @@ describe('SimuladorUnrealPage', () => {
     expect(prueba.pagina.reintento()).toBeNull();
     expect(prueba.pagina.estado()).toBe('Conexión recuperada. Sesión visual confirmada.');
     expect(prueba.pagina.avisoConexion()).toBeNull();
-    expect(prueba.pagina.ubicacion()).toBe('Acceso recuperado: Hospital');
+    expect(prueba.pagina.ubicacion()).toBe('Acceso recuperado: Hospital Central');
     expect(libreta.estado().pistas.length).toBe(1);
     expect(libreta.estado().notas.length).toBe(1);
     prueba.pagina.desconectar();
@@ -868,5 +869,127 @@ describe('SimuladorUnrealPage', () => {
     expect(libreta.estado().notas.length).toBe(1);
     expect(prueba.fabrica).toHaveBeenCalledTimes(3);
     prueba.pagina.desconectar();
+  });
+
+  describe('DC-FE-SIM-UX-02 · rediseño del simulador', () => {
+    const raiz = (prueba: ReturnType<typeof preparar>) => prueba.fixture.nativeElement as HTMLElement;
+    const refrescar = async (prueba: ReturnType<typeof preparar>) => {
+      await prueba.fixture.whenStable();
+      prueba.fixture.detectChanges();
+      await new Promise<void>((r) => setTimeout(r, 0));
+      prueba.fixture.detectChanges();
+    };
+    const boton = (prueba: ReturnType<typeof preparar>, texto: string) =>
+      (Array.from(raiz(prueba).querySelectorAll('button')) as HTMLButtonElement[]).find((b) => b.textContent?.trim() === texto) ?? null;
+
+    it('pantalla de conexión con la bienvenida y el estado real de la cabecera; desaparece al conectar', async () => {
+      const prueba = preparar();
+      prueba.fixture.detectChanges();
+      const pantalla = raiz(prueba).querySelector('[data-prueba="pantalla-conexion"]') as HTMLElement;
+      expect(pantalla.textContent).toContain('Bienvenido a MUNDO-24');
+      expect(pantalla.textContent).toContain('Tu entorno de investigación académica');
+      expect(raiz(prueba).querySelector('[data-prueba="estado-conexion"]')!.textContent!.trim()).toBe('Sin conexión');
+      (pantalla.querySelector('button') as HTMLButtonElement).click();
+      await refrescar(prueba);
+      expect(prueba.fabrica).toHaveBeenCalledTimes(1);
+      expect(raiz(prueba).querySelector('[data-prueba="pantalla-conexion"]')).toBeNull();
+      expect(raiz(prueba).querySelector('[data-prueba="estado-conexion"]')!.textContent!.trim()).toBe('Conectando…');
+      prueba.reproductor.transporte.abrir();
+      prueba.informar('video-listo');
+      prueba.emitir('mundo.listo', { versionContenido: 'prototipo-0.1.2' });
+      await refrescar(prueba);
+      expect(raiz(prueba).querySelector('[data-prueba="estado-conexion"]')!.textContent!.trim()).toBe('Ciudad conectada');
+      prueba.pagina.desconectar();
+    });
+
+    it('nombres de edificio unificados en los accesos «Caminar a…» sin cambiar las zonas', () => {
+      const prueba = preparar();
+      expect(prueba.pagina.destinos.map((d) => [d.zonaId, d.nombre])).toEqual([
+        ['hospital_entrada', 'Caminar a Hospital Central'],
+        ['policia_entrada', 'Caminar a Comisaría Sectorial'],
+        ['fiscalia_entrada', 'Caminar a Fiscalía de Turno'],
+        ['plaza_central', 'Caminar a Plaza Central'],
+      ]);
+    });
+
+    it('las tarjetas de lugar envían la misma orden avatar.irA y reflejan el estado del recorrido', async () => {
+      const prueba = preparar();
+      await prueba.pagina.conectar();
+      prueba.reproductor.transporte.abrir();
+      prueba.informar('video-listo');
+      prueba.emitir('mundo.listo', { versionContenido: 'prototipo-0.1.2' });
+      await refrescar(prueba);
+      const estados = () => Array.from(raiz(prueba).querySelectorAll('[data-prueba="estado-lugar"]')).map((e) => e.textContent!.trim());
+      expect(estados()).toEqual(['Pendiente', 'Pendiente', 'Pendiente']);
+      boton(prueba, 'Caminar a Comisaría Sectorial')!.click();
+      await refrescar(prueba);
+      const orden = prueba.canal.emitUIInteraction.calls.mostRecent().args[0] as Mensaje;
+      expect(orden.tipo).toBe('avatar.irA');
+      expect(orden.datos).toEqual({ zoneId: 'policia_entrada' });
+      prueba.pagina.desconectar();
+    });
+
+    it('«Terminar conversación» solo aparece en la última intervención y cierra con las operaciones existentes', async () => {
+      const prueba = preparar();
+      const hospital = prueba.pagina.hospital;
+      await entrarAlDoctor(prueba);
+      await refrescar(prueba);
+      expect(boton(prueba, 'Terminar conversación')).toBeNull();
+      expect(boton(prueba, 'Siguiente diálogo')).toBeTruthy();
+      hospital.avanzarDialogo();
+      hospital.avanzarDialogo();
+      hospital.elegir('consultar-expediente');
+      hospital.completarTransicion();
+      await refrescar(prueba);
+      expect(hospital.vista()!.ultimaIntervencion).toBeTrue();
+      expect(boton(prueba, 'Siguiente diálogo')).toBeNull();
+      boton(prueba, 'Terminar conversación')!.click();
+      await refrescar(prueba);
+      await new Promise<void>((r) => setTimeout(r, 20));
+      await refrescar(prueba);
+      expect(hospital.conversacion()).toBe('cerrada');
+      expect(hospital.recorrido()[0].npcs[0].estado).toBe('completado');
+      const tipos = prueba.canal.emitUIInteraction.calls.allArgs().map((a) => (a[0] as Mensaje).tipo);
+      expect(tipos.slice(-3)).toEqual(['npc.reproducirAnimacion', 'interactuable.estado', 'camara.liberar']);
+      expect(document.activeElement).toBe(raiz(prueba).querySelector('.visor'));
+      prueba.pagina.desconectar();
+    });
+
+    it('el panel de conversación no supera el 40 % de la escena (mínimo 9.5rem) y el texto largo se desplaza dentro', async () => {
+      const prueba = preparar();
+      await entrarAlDoctor(prueba);
+      await refrescar(prueba);
+      const escena = raiz(prueba).querySelector('.escena') as HTMLElement;
+      escena.style.width = '960px'; // escena de 960×540 (16:9), independiente de la ventana del navegador de pruebas
+      escena.style.minWidth = '960px';
+      const panel = escena.querySelector('[data-prueba="panel-conversacion"]') as HTMLElement;
+      const dialogo = panel.querySelector('[data-prueba="dialogo"]') as HTMLElement;
+      dialogo.querySelector('.texto')!.textContent = 'Texto largo del guion. '.repeat(40);
+      expect(Math.round(escena.getBoundingClientRect().height)).toBe(540);
+      expect(getComputedStyle(panel).maxHeight).toMatch(/^max\(40%, (9\.5rem|152px)\)$/);
+      expect(getComputedStyle(dialogo).overflowY).toBe('auto');
+      const limite = Math.max(escena.getBoundingClientRect().height * 0.4, 9.5 * 16);
+      expect(panel.getBoundingClientRect().height).toBeLessThanOrEqual(limite + 1);
+      // Los botones siguen dentro del panel (no se recortan con el texto largo).
+      const pie = panel.querySelector('.conversacion-pie')!.getBoundingClientRect();
+      expect(pie.bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom + 1);
+      prueba.pagina.desconectar();
+    });
+
+    it('el panel de investigación se pliega con aria-expanded y la navegación lo vuelve a abrir en su sección', async () => {
+      const prueba = preparar();
+      prueba.fixture.detectChanges();
+      const plegar = raiz(prueba).querySelector('.plegar') as HTMLButtonElement;
+      expect(plegar.getAttribute('aria-expanded')).toBe('true');
+      plegar.click();
+      prueba.fixture.detectChanges();
+      expect(plegar.getAttribute('aria-expanded')).toBe('false');
+      expect((raiz(prueba).querySelector('#panel-investigacion') as HTMLElement).hidden).toBeTrue();
+      boton(prueba, 'Ayuda')!.click();
+      prueba.fixture.detectChanges();
+      expect(prueba.pagina.panelAbierto()).toBeTrue();
+      expect(raiz(prueba).querySelector('[data-prueba="panel-ayuda"]')).toBeTruthy();
+      expect(boton(prueba, 'Ayuda')!.getAttribute('aria-pressed')).toBe('true');
+    });
   });
 });

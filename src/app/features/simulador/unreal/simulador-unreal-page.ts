@@ -25,6 +25,9 @@ import {
   PLAZA_UNREAL,
   edificioPorZonaUnreal,
 } from './correspondencia-mundo';
+import { INTERIORES_NARRATIVOS_UNREAL } from './interiores-narrativos-unreal';
+import { LibretaPanel } from '../investigacion/libreta-panel';
+import { AyudaControlesUnreal } from './ayuda-controles-unreal';
 import { CARGAR_ESQUEMAS_UNREAL } from './protocolo/cargar-esquemas-browser';
 import { Mensaje } from './protocolo/validador-mensaje';
 import { PuenteUnreal } from './puente/puente-unreal';
@@ -39,6 +42,23 @@ import { avisoConexion } from './aviso-interaccion';
 import { AvisosVisorMundo } from './avisos-visor-mundo';
 
 const ERROR_MOVIMIENTO = 'La ciudad no aceptó ese destino. Prueba de nuevo o camina con W A S D.';
+const DESTINO_ACEPTADO = 'Destino aceptado. Esperando confirmación de ubicación.';
+
+/**
+ * DC-FE-SIM-UX-02: un solo nombre visible por edificio, el de su ficha de MUNDO-24 (Hospital Central, Comisaría
+ * Sectorial, Fiscalía de Turno). Antes convivían «Policía», «Comisaría» y «Hospital» según el texto. Los
+ * identificadores (zonas, puertas, edificios) no cambian.
+ */
+function nombreEdificio(zonaId: string): string | null {
+  return INTERIORES_NARRATIVOS_UNREAL.find((interior) => interior.zonaId === zonaId)?.nombre ?? null;
+}
+
+type SeccionPanel = 'recorrido' | 'caso' | 'ayuda';
+const TITULO_SECCION: Record<SeccionPanel, string> = {
+  recorrido: 'Tu investigación',
+  caso: 'Caso',
+  ayuda: 'Ayuda y controles',
+};
 
 /**
  * FE-UX-09: esperas antes de cada reintento automático tras perder un recorrido ya confirmado. La lista acota los
@@ -53,7 +73,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
 @Component({
   selector: 'app-simulador-unreal-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HospitalNarrativoUnreal, AvisosVisorMundo, ConversacionOverlayUnreal],
+  imports: [HospitalNarrativoUnreal, AvisosVisorMundo, ConversacionOverlayUnreal, LibretaPanel, AyudaControlesUnreal],
   providers: [
     LibretaStore,
     AdaptadorPistasNarrativas,
@@ -61,208 +81,377 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
     HospitalUnreal,
   ],
   template: `
-    <main class="pagina-unreal">
-      <header>
-        <p class="etiqueta">PRISALY · SIMULADOR 2.0</p>
-        <h1>{{ tituloAcademico || 'Ciudad 3D en PRISALY' }}</h1>
-        <p>Recorre la ciudad desde el navegador, sin instalar nada en tu computador.</p>
+    <div class="sim" [class.sin-panel]="!panelAbierto()">
+      <!-- Zona A · identidad y estado real de la conexión -->
+      <header class="sim-cabecera">
+        <div class="marca">
+          <img src="images/prisaly-logo.png" alt="PRISALY" width="43" height="32" />
+          <div>
+            <p class="producto">MUNDO-24</p>
+            <p class="lema">Entorno de investigación inmersiva</p>
+          </div>
+        </div>
+        <p class="conexion" [attr.data-estado]="estadoConexion().tipo" data-prueba="estado-conexion">
+          <span class="indicador" aria-hidden="true"></span>{{ estadoConexion().texto }}
+        </p>
       </header>
-      @if (!asignacion) {
-        <section class="aviso" aria-labelledby="titulo-disponibilidad">
-          <h2 id="titulo-disponibilidad">Ciudad 3D pendiente de habilitación</h2>
-          <p>
-            La ciudad 3D todavía no está disponible en este entorno. Abrir un caso de demostración
-            no la conecta.
-          </p>
-          <p>Puedes volver al portal y continuar el cuestionario sin el simulador.</p>
-        </section>
-      } @else {
-        @if (esVistaPrevia) {
-          <p class="aviso" data-prueba="aviso-vista-previa">
-            Vista previa docente del caso guardado. No crea intentos ni evaluaciones. Solo se
-            habilitan los edificios y personajes del caso.
-            @if (personajesCaso().length) {
-              Personajes: {{ personajesCaso().join(', ') }}.
+
+      <!-- Zona B · contexto académico -->
+      <section class="sim-contexto" aria-labelledby="titulo-caso">
+        <div class="contexto-principal">
+          <div class="titulo-linea">
+            <h1 id="titulo-caso">{{ tituloAcademico || 'Ciudad 3D en PRISALY' }}</h1>
+            <p class="modo" data-prueba="modo">{{ modo }}</p>
+          </div>
+          @if (asignacion) {
+            @if (esVistaPrevia) {
+              <p class="aviso-modo" data-prueba="aviso-vista-previa">
+                Vista previa docente del caso guardado. No crea intentos ni evaluaciones. Solo se
+                habilitan los edificios y personajes del caso.
+                @if (personajesCaso().length) {
+                  Personajes: {{ personajesCaso().join(', ') }}.
+                }
+              </p>
+            } @else if (esRecorridoAcademico) {
+              <p class="aviso-modo" data-prueba="aviso-recorrido-academico">
+                Recorrido de tu caso. Solo están abiertos los edificios y personajes de tu investigación;
+                tu progreso académico lo guarda el servidor.
+              </p>
+            } @else {
+              <p class="aviso-modo">
+                Recorrido demostrativo por Hospital, Comisaría y Fiscalía. Las conversaciones y la libreta
+                se conservan mientras permanezcas en esta página.
+              </p>
             }
-          </p>
-        } @else if (esRecorridoAcademico) {
-          <p class="aviso" data-prueba="aviso-recorrido-academico">
-            Recorrido de tu caso. Solo están abiertos los edificios y personajes de tu investigación;
-            tu progreso académico lo guarda el servidor.
-          </p>
-        } @else {
-          <p class="aviso">
-            Recorrido demostrativo por Hospital, Comisaría y Fiscalía. Las conversaciones y la libreta
-            se conservan mientras permanezcas en esta página.
-          </p>
-        }
-        <div class="acciones">
-          <button type="button" (click)="conectar()" [disabled]="ocupado() || conectado()">
-            {{ hospital.ultimaZona() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
-          </button>
-          <button type="button" (click)="desconectar()" [disabled]="!ocupado() && !conectado()">
-            Desconectar
-          </button>
-          @if (requiereReproduccion()) {
-            <button type="button" (click)="reproducir()">Reproducir ciudad</button>
           }
         </div>
-      }
-      <p role="status" aria-live="polite">{{ estado() }}</p>
-      @if (hospital.ultimaZona() && !conectado()) {
-        <p>
-          Al reconectar regresarás al último acceso o zona confirmada. Tus conversaciones, pistas y
-          notas continúan en esta página.
-        </p>
-      }
-      @if (error()) {
-        <p role="alert">{{ error() }}</p>
-      }
-      <div class="escena" [hidden]="!asignacion">
-        <div
-          #visor
-          class="visor"
-          tabindex="0"
-          role="region"
-          aria-label="Visor de la ciudad 3D"
-          (focusin)="foco.set(true)"
-          (focusout)="foco.set(false)"
-        ></div>
-        <app-avisos-visor-mundo [aviso]="avisoInteraccion()" [conexion]="avisoConexion()" />
-        <app-conversacion-overlay-unreal (conversacionCerrada)="enfocarVisor()" />
+        @if (asignacion) {
+          <dl class="indicadores">
+            <div>
+              <dt>Conversaciones</dt>
+              <dd data-prueba="contador-conversaciones">
+                @if (recorridoListo()) {
+                  {{ hospital.conversacionesTerminadas() }} de {{ hospital.totalConversaciones() }} terminadas
+                } @else {
+                  Al confirmar el caso
+                }
+              </dd>
+            </div>
+            <div>
+              <dt>Ubicación</dt>
+              <dd data-prueba="ubicacion">{{ ubicacion() }}</dd>
+            </div>
+          </dl>
+        }
+      </section>
+
+      <div class="sim-cuerpo">
+        <!-- Zona C · navegación del simulador (solo funciones existentes) -->
+        @if (asignacion) {
+          <nav class="sim-nav" aria-label="Secciones del simulador">
+            <button type="button" [attr.aria-pressed]="panelAbierto() && seccion() === 'recorrido'" (click)="mostrar('recorrido')">Recorrido</button>
+            <button type="button" [attr.aria-pressed]="panelAbierto() && seccion() === 'caso'" (click)="mostrar('caso')">Caso</button>
+            <button type="button" [disabled]="!hospital.puedeAbrirLibreta()" (click)="hospital.abrirLibreta()">Libreta ({{ libreta.estado().pistas.length }})</button>
+            <button type="button" [attr.aria-pressed]="panelAbierto() && seccion() === 'ayuda'" (click)="mostrar('ayuda')">Ayuda</button>
+          </nav>
+        }
+
+        <!-- Zona D · visor (protagonista) -->
+        <div class="sim-centro">
+          @if (!asignacion) {
+            <section class="pendiente" aria-labelledby="titulo-disponibilidad">
+              <h2 id="titulo-disponibilidad">Ciudad 3D pendiente de habilitación</h2>
+              <p>
+                La ciudad 3D todavía no está disponible en este entorno. Abrir un caso de demostración
+                no la conecta.
+              </p>
+              <p>Puedes volver al portal y continuar el cuestionario sin el simulador.</p>
+            </section>
+          }
+          <div class="escena" [hidden]="!asignacion">
+            <div
+              #visor
+              class="visor"
+              tabindex="0"
+              role="region"
+              aria-label="Visor de la ciudad 3D"
+              (focusin)="foco.set(true)"
+              (focusout)="foco.set(false)"
+            ></div>
+            <app-avisos-visor-mundo [aviso]="avisoInteraccion()" [conexion]="avisoConexion()" />
+            <app-conversacion-overlay-unreal (conversacionCerrada)="enfocarVisor()" />
+            @if (asignacion && !conectado() && !ocupado() && reintento() === null) {
+              <section class="bienvenida" aria-labelledby="titulo-bienvenida" data-prueba="pantalla-conexion">
+                <p class="sobretitulo">PRISALY · MUNDO-24</p>
+                <h2 id="titulo-bienvenida">Bienvenido a MUNDO-24</h2>
+                <p class="subtitulo">Tu entorno de investigación académica</p>
+                <p class="detalle">Recorre la ciudad desde el navegador, sin instalar nada en tu computador.</p>
+                @if (hospital.ultimaZona()) {
+                  <p class="detalle">
+                    Al reconectar regresarás al último acceso o zona confirmada. Tus conversaciones, pistas y
+                    notas continúan en esta página.
+                  </p>
+                }
+                <button type="button" class="primario" (click)="conectar()">
+                  {{ hospital.ultimaZona() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
+                </button>
+              </section>
+            }
+            @if (requiereReproduccion()) {
+              <div class="reproduccion">
+                <button type="button" class="primario" (click)="reproducir()">Reproducir ciudad</button>
+              </div>
+            }
+          </div>
+          @if (error()) {
+            <p class="alerta" role="alert">{{ error() }}</p>
+          }
+        </div>
+
+        <!-- Zona E · panel de investigación plegable -->
+        @if (asignacion) {
+          <aside class="sim-panel" aria-labelledby="titulo-panel">
+            <div class="panel-cabecera">
+              <h2 id="titulo-panel" [class.visualmente-oculto]="!panelAbierto()">{{ tituloSeccion() }}</h2>
+              <button type="button" class="plegar" aria-controls="panel-investigacion" [attr.aria-expanded]="panelAbierto()"
+                (click)="panelAbierto.set(!panelAbierto())">
+                {{ panelAbierto() ? 'Ocultar panel' : 'Mostrar panel' }}
+              </button>
+            </div>
+            <div id="panel-investigacion" class="panel-cuerpo" [hidden]="!panelAbierto()">
+              <app-hospital-narrativo-unreal
+                [hidden]="seccion() !== 'recorrido'"
+                [destinos]="destinosDisponibles()"
+                [puedeCaminar]="conectado() && !hospital.ocupado() && !hospital.enInterior()"
+                [recorridoListo]="recorridoListo()"
+                (caminar)="caminarA($event)"
+              />
+              @if (seccion() === 'caso') {
+                <section class="caso" data-prueba="panel-caso">
+                  <dl>
+                    <div><dt>Caso</dt><dd>{{ tituloAcademico || (esVistaPrevia ? 'Caso guardado en el constructor de casos' : 'Sin caso académico: recorrido de demostración') }}</dd></div>
+                    <div><dt>Modalidad</dt><dd>{{ modo }}</dd></div>
+                    @if (casoAplicable) {
+                      <div>
+                        <dt>Personajes del caso</dt>
+                        <dd>{{ personajesCaso().length ? personajesCaso().join(', ') : 'Se muestran cuando la ciudad 3D confirma el caso.' }}</dd>
+                      </div>
+                    }
+                  </dl>
+                  @if (esRecorridoAcademico) {
+                    <p>«Finalizar investigación» está en el portal académico y pide confirmación antes de pasar al cuestionario.</p>
+                  }
+                </section>
+              }
+              @if (seccion() === 'ayuda') {
+                <app-ayuda-controles-unreal data-prueba="panel-ayuda" />
+              }
+            </div>
+          </aside>
+        }
       </div>
-      @if (asignacion) {
-        <ul class="controles" aria-label="Controles de la ciudad 3D">
-          <li><span class="teclas"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> Caminar</li>
-          <li><kbd>E</kbd> Interactuar</li>
-          <li><span class="teclas"><kbd>Clic</kbd></span> Ir al punto</li>
-          <li><span class="teclas"><kbd>Clic der.</kbd></span> + ratón: girar la vista</li>
-          <li><kbd>R</kbd> Vista general</li>
-          <li><kbd>M</kbd> Reducir movimiento</li>
-          @if (hospital.enInterior()) {
-            <li>Para salir, camina hasta la puerta del vestíbulo</li>
-          }
-        </ul>
-        <p>
-          Activa el visor para usar los controles del juego. Presiona Tab para volver a los
-          controles de PRISALY.
-        </p>
-        <nav class="acciones" aria-label="Destinos de la ciudad 3D">
-          @for (destino of destinosDisponibles(); track destino.zonaId) {
-            <button
-              type="button"
-              [disabled]="!conectado() || hospital.ocupado() || hospital.enInterior()"
-              (click)="caminarA(destino.zonaId)"
-            >
-              {{ destino.nombre }}
-            </button>
-          }
-        </nav>
-        <p>Ubicación: {{ ubicacion() }}</p>
-      }
-      <app-hospital-narrativo-unreal />
-      <footer>
+
+      <!-- Zona F · barra inferior -->
+      <footer class="sim-pie">
         <button type="button" (click)="volverAlPortal()">
           {{ esVistaPrevia ? 'Volver al panel docente' : 'Volver al portal académico' }}
         </button>
+        <div class="pie-centro">
+          <p role="status" aria-live="polite" class="estado">{{ estado() }}</p>
+          @if (asignacion) {
+            <p class="pista-uso" data-prueba="indicacion-pie">
+              @if (hospital.enInterior()) {
+                Para salir, camina hasta la puerta del vestíbulo
+              } @else if (conectado()) {
+                Haz clic en el visor para caminar · Tab vuelve a los controles de PRISALY
+              } @else if (esRecorridoAcademico) {
+                «Finalizar investigación» está en el portal académico
+              }
+            </p>
+          }
+        </div>
+        @if (asignacion) {
+          <button type="button" (click)="desconectar()" [disabled]="!ocupado() && !conectado()">Desconectar</button>
+        }
       </footer>
-    </main>
+    </div>
+    @if (hospital.libretaAbierta()) { <app-libreta-panel (cerrar)="hospital.cerrarLibreta()" /> }
   `,
   styles: `
+    /*
+     * DC-FE-SIM-UX-02 · Propuesta D. Tokens propios del simulador con los valores oficiales de DESIGN.md (azul
+     * institucional, naranja de acción como acento). Se declaran aquí para no tocar los estilos globales.
+     */
     :host {
+      --sim-institucional: #052650;
+      --sim-banner: #073575;
+      --sim-interaccion: #0755d9;
+      --sim-acento: #ff861b;
+      --sim-acento-hover: #ff9b36;
+      --sim-acento-texto: #201000;
+      --sim-fondo: #f4f6fa;
+      --sim-superficie: #fff;
+      --sim-superficie-suave: #edf4ff;
+      --sim-texto: #172b4d;
+      --sim-texto-2: #344968;
+      --sim-borde: #dbe2ec;
+      --sim-error-fondo: #fdecea;
+      --sim-foco: #b45309;
+      --sim-radio: 8px;
+      --sim-radio-l: 12px;
+      --sim-sombra: 0 2px 8px #17314f14;
+      --sim-espacio-1: 4px;
+      --sim-espacio-2: 8px;
+      --sim-espacio-3: 12px;
+      --sim-espacio-4: 16px;
+      --sim-espacio-5: 24px;
+      --sim-transicion: 0.2s ease;
+      /*
+       * Alto que se reserva a la barra global de la aplicación, cabecera, contexto, pestañas y barra inferior para que
+       * el vídeo 16:9 quepa sin desplazarse (medido en 1366×768 y 1920×1080).
+       */
+      --sim-reserva-vertical: 20.5rem;
       display: block;
       min-width: 0;
+      color: var(--sim-texto);
+      background: var(--sim-fondo);
     }
-    .pagina-unreal {
-      max-width: 1200px;
-      margin: auto;
-      padding: clamp(1rem, 3vw, 2rem);
-      color: #19384b;
+    .sim {
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
     }
-    h1 {
-      font-size: clamp(1.7rem, 4vw, 2.5rem);
-      margin: 0.4rem 0;
-    }
-    .etiqueta {
-      font-size: 0.85rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-    }
-    .aviso {
-      padding: 1rem;
-      border: 1px solid #bed2df;
-      border-radius: 0.7rem;
-      background: #f2f7fb;
-    }
-    .acciones {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.7rem;
-      margin: 1rem 0;
-    }
+    h1, h2 { white-space: normal; overflow-wrap: break-word; }
+    p { margin: 0; }
     button {
-      padding: 0.65rem 1rem;
-      border: 1px solid #92adbf;
-      border-radius: 0.4rem;
-      color: #19384b;
-      background: white;
+      min-height: 2.5rem;
+      padding: var(--sim-espacio-2) var(--sim-espacio-4);
+      border: 1px solid #9cb3cf;
+      border-radius: var(--sim-radio);
+      color: var(--sim-banner);
+      background: var(--sim-superficie);
+      font: inherit;
+      font-weight: 600;
       cursor: pointer;
+      transition: background-color var(--sim-transicion), border-color var(--sim-transicion);
     }
-    button:disabled {
-      opacity: 0.55;
-      cursor: default;
+    button:hover:not(:disabled) { border-color: var(--sim-interaccion); background: var(--sim-superficie-suave); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    button.primario {
+      border-color: var(--sim-acento);
+      background: var(--sim-acento);
+      color: var(--sim-acento-texto);
+      font-weight: 700;
     }
-    .escena {
-      position: relative;
+    button.primario:hover:not(:disabled) { background: var(--sim-acento-hover); }
+    .visor:focus-visible, button:focus-visible, a:focus-visible {
+      outline: 3px solid var(--sim-foco);
+      outline-offset: 3px;
     }
-    .escena[hidden] {
-      display: none;
+    .visualmente-oculto {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
     }
-    .controles {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem 1.25rem;
-      margin: 0.75rem 0 0;
-      padding: 0.625rem 0.875rem;
-      border: 1px solid #c7d5e8;
-      border-radius: 0.5rem;
-      background: #edf4ff;
-      list-style: none;
-      font-size: 0.9375rem;
-    }
-    .controles li {
+
+    /* Zona A */
+    .sim-cabecera {
       display: flex;
       align-items: center;
-      gap: 0.375rem;
+      justify-content: space-between;
+      gap: var(--sim-espacio-4);
+      padding: 6px var(--sim-espacio-5);
+      color: #fff;
+      background: linear-gradient(90deg, var(--sim-institucional), var(--sim-banner));
+      border-bottom: 3px solid var(--sim-acento);
     }
-    .teclas {
+    .marca { display: flex; align-items: center; gap: var(--sim-espacio-3); min-width: 0; }
+    .marca img { width: auto; height: 32px; padding: 2px 4px; border-radius: var(--sim-radio); background: #fff; }
+    .producto { font-weight: 800; letter-spacing: 0.06em; white-space: nowrap; }
+    .lema { font-size: 0.8125rem; color: #cfe0f5; }
+    .conexion {
       display: inline-flex;
-      gap: 0.1875rem;
+      align-items: center;
+      gap: var(--sim-espacio-2);
+      padding: var(--sim-espacio-1) var(--sim-espacio-3);
+      border: 1px solid rgb(255 255 255 / 0.35);
+      border-radius: 999px;
+      font-size: 0.8125rem;
+      font-weight: 700;
+      white-space: nowrap;
     }
-    .controles kbd {
-      display: inline-grid;
-      place-items: center;
-      min-width: 1.5rem;
-      height: 1.5rem;
-      padding: 0 0.375rem;
-      border: 1px solid #c7d5e8;
-      border-bottom: 2px solid #52606d;
-      border-radius: 0.5rem;
-      background: #fff;
-      color: #172b4d;
-      font: inherit;
-      font-size: 0.875rem;
+    .indicador { width: 10px; height: 10px; border-radius: 50%; background: #9fb2c8; }
+    .conexion[data-estado='conectada'] .indicador { background: #4cc38a; }
+    .conexion[data-estado='progreso'] .indicador { background: #ffad35; }
+    .conexion[data-estado='problema'] .indicador { background: #ff8a7a; }
+
+    /* Zona B */
+    .sim-contexto {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--sim-espacio-2) var(--sim-espacio-5);
+      padding: var(--sim-espacio-3) var(--sim-espacio-5) var(--sim-espacio-3);
+    }
+    .contexto-principal { min-width: 0; flex: 1 1 28rem; }
+    .titulo-linea { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sim-espacio-1) var(--sim-espacio-3); }
+    .modo {
+      display: inline-block;
+      padding: 2px var(--sim-espacio-2);
+      border-radius: 999px;
+      background: #ffead4;
+      color: #713600;
+      font-size: 0.75rem;
       font-weight: 700;
     }
+    h1 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.2; }
+    .aviso-modo { max-width: 80ch; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--sim-texto-2); }
+    .indicadores { display: flex; flex-wrap: wrap; gap: var(--sim-espacio-2); margin: 0; }
+    .indicadores > div {
+      padding: 6px var(--sim-espacio-3);
+      border: 1px solid var(--sim-borde);
+      border-radius: var(--sim-radio-l);
+      background: var(--sim-superficie);
+      box-shadow: var(--sim-sombra);
+    }
+    .indicadores dt { font-size: 0.75rem; color: var(--sim-texto-2); }
+    .indicadores dd { margin: 0; font-weight: 700; font-size: 0.9375rem; }
+
+    /*
+     * Cuerpo: C (pestañas) sobre D | E. El contenedor global de la aplicación limita el ancho a 1280 px, así que la
+     * navegación va en una fila compacta en lugar de una columna lateral: el ancho se lo queda el visor.
+     */
+    .sim-cuerpo {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 18rem;
+      align-items: start;
+      align-content: start;
+      gap: var(--sim-espacio-4);
+      padding: 0 var(--sim-espacio-5) var(--sim-espacio-4);
+      min-width: 0;
+    }
+    .sin-panel .sim-cuerpo { grid-template-columns: minmax(0, 1fr) auto; }
+    .sim-nav { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--sim-espacio-2); }
+    .sim-nav button { min-height: 2.25rem; padding-block: var(--sim-espacio-1); }
+    .sim-nav button[aria-pressed='true'] { border-color: #f5b98a; background: #ffead4; color: #713600; }
+    .sim-centro { display: grid; gap: var(--sim-espacio-3); min-width: 0; }
+
+    /* Zona D: el vídeo conserva 16:9 y nunca supera el alto disponible. */
+    .escena {
+      position: relative;
+      width: min(100%, calc((100vh - var(--sim-reserva-vertical)) * 16 / 9));
+      min-width: min(100%, 20rem);
+      margin-inline: auto;
+      border-radius: var(--sim-radio-l);
+      overflow: hidden;
+      box-shadow: 0 4px 16px #17314f24;
+    }
+    .escena[hidden] { display: none; }
     .visor {
       position: relative;
       width: 100%;
-      aspect-ratio: 16/9;
-      min-height: 480px;
-      height: 580px;
-      max-height: 720px;
+      aspect-ratio: 16 / 9;
       overflow: hidden;
-      background: #142b3a;
+      background: radial-gradient(circle at 50% 40%, #0b3a73, var(--sim-institucional) 70%);
     }
     .visor video,
     .visor #streamingVideo,
@@ -272,14 +461,93 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       object-fit: contain;
       display: block;
     }
-    .visor:focus-visible,
-    button:focus-visible,
-    a:focus-visible {
-      outline: 3px solid #cc7200;
-      outline-offset: 3px;
+    .bienvenida {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      display: grid;
+      align-content: center;
+      justify-items: center;
+      gap: var(--sim-espacio-2);
+      padding: var(--sim-espacio-5);
+      text-align: center;
+      color: #fff;
+      /* Opaco: tapa el aviso «Conecta la ciudad 3D…» de la capa de avisos, que repetiría el mensaje. */
+      background: radial-gradient(circle at 50% 35%, #0b4a9a, var(--sim-institucional) 70%);
     }
-    footer {
-      margin-top: 1.5rem;
+    .bienvenida .sobretitulo { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: #ffad35; }
+    .bienvenida h2 { margin: 0; font-size: clamp(1.375rem, 3vw, 2.25rem); line-height: 1.15; }
+    .bienvenida .subtitulo { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #dbe8f7; }
+    .bienvenida .detalle { max-width: 48ch; font-size: 0.875rem; color: #c3d5ea; }
+    .bienvenida .primario { margin-top: var(--sim-espacio-3); min-height: 2.75rem; padding-inline: var(--sim-espacio-5); }
+    .reproduccion { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgb(5 38 80 / 0.6); }
+    .pendiente, .alerta {
+      padding: var(--sim-espacio-3) var(--sim-espacio-4);
+      border: 1px solid var(--sim-borde);
+      border-radius: var(--sim-radio-l);
+      background: var(--sim-superficie);
+    }
+    .pendiente h2 { margin: 0 0 var(--sim-espacio-2); font-size: 1.125rem; }
+    .pendiente p + p { margin-top: var(--sim-espacio-2); }
+    .alerta { border-color: #f1b0a8; background: var(--sim-error-fondo); color: #8a1c12; }
+
+    /* Zona E */
+    .sim-panel {
+      display: grid;
+      gap: var(--sim-espacio-3);
+      min-width: 0;
+      max-height: max(16rem, calc(100vh - 21rem));
+      overflow-y: auto;
+      padding: var(--sim-espacio-4);
+      border: 1px solid var(--sim-borde);
+      border-radius: var(--sim-radio-l);
+      background: #fbfcfe;
+      box-shadow: var(--sim-sombra);
+    }
+    .sin-panel .sim-panel { padding: var(--sim-espacio-2); max-height: none; }
+    .panel-cabecera { display: flex; align-items: center; justify-content: space-between; gap: var(--sim-espacio-2); }
+    .panel-cabecera h2 { margin: 0; font-size: 1rem; }
+    .plegar { flex: none; min-height: 2.25rem; padding: var(--sim-espacio-1) var(--sim-espacio-3); font-size: 0.8125rem; white-space: nowrap; }
+    .panel-cuerpo[hidden], app-hospital-narrativo-unreal[hidden] { display: none; }
+    .caso dl { display: grid; gap: var(--sim-espacio-3); margin: 0 0 var(--sim-espacio-3); }
+    .caso dt { font-size: 0.75rem; font-weight: 700; color: var(--sim-texto-2); }
+    .caso dd { margin: 0; }
+    .caso p { font-size: 0.875rem; color: var(--sim-texto-2); }
+
+    /* Zona F */
+    .sim-pie {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: var(--sim-espacio-4);
+      padding: var(--sim-espacio-2) var(--sim-espacio-5);
+      border-top: 1px solid var(--sim-borde);
+      background: rgb(255 255 255 / 0.96);
+    }
+    .pie-centro { flex: 1; min-width: 0; display: grid; gap: 2px; }
+    .estado { font-size: 0.875rem; font-weight: 600; }
+    .pista-uso { font-size: 0.8125rem; color: var(--sim-texto-2); }
+    .pista-uso:empty { display: none; }
+
+    /* < 1200 px: una sola columna; el panel de investigación va debajo del visor. */
+    @media (max-width: 1199px) {
+      .sim-cuerpo, .sin-panel .sim-cuerpo { grid-template-columns: minmax(0, 1fr); }
+      .sim-panel { max-height: none; }
+    }
+    @media (max-width: 640px) {
+      .sim-cabecera, .sim-contexto, .sim-pie { padding-inline: var(--sim-espacio-3); }
+      .sim-cuerpo { padding-inline: var(--sim-espacio-3); }
+      .lema { display: none; }
+      .escena { overflow: visible; border-radius: var(--sim-radio-l); }
+      .sim-pie { flex-wrap: wrap; position: static; }
+      .pie-centro { order: -1; flex-basis: 100%; }
+      .bienvenida { position: static; }
+      .escena:has(.bienvenida) .visor { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
     }
   `,
 })
@@ -297,6 +565,22 @@ export class SimuladorUnrealPage {
   readonly esRecorridoAcademico = !this.esVistaPrevia && this.contextoAcademico.actual() !== null;
   /** Personajes del caso tal como los devolvió M3 en esta conexión. */
   readonly personajesCaso = signal<readonly string[]>([]);
+  /** Hay un caso que aplicar (vista previa docente o intento del estudiante); sin él, es la demostración. */
+  readonly casoAplicable = this.esVistaPrevia || this.esRecorridoAcademico;
+  readonly modo = this.esVistaPrevia
+    ? 'Vista previa docente'
+    : this.esRecorridoAcademico
+      ? 'Recorrido de tu caso'
+      : 'Recorrido de demostración';
+  readonly libreta = inject(LibretaStore);
+  /** DC-FE-SIM-UX-02 · zona E: sección visible del panel de investigación y si está desplegado. */
+  readonly seccion = signal<SeccionPanel>('recorrido');
+  readonly panelAbierto = signal(true);
+  readonly tituloSeccion = computed(() => TITULO_SECCION[this.seccion()]);
+  mostrar(seccion: SeccionPanel): void {
+    this.seccion.set(seccion);
+    this.panelAbierto.set(true);
+  }
   volverAlPortal(): void {
     this.cancelarReconexion();
     this.limpiar();
@@ -336,10 +620,26 @@ export class SimuladorUnrealPage {
     fallo: this.error() !== null,
     reintento: this.reintento(),
   }));
+  /**
+   * DC-FE-SIM-UX-02 · zona A: estado de la conexión tal como lo conoce la página (sin progreso simulado).
+   */
+  readonly estadoConexion = computed<{ readonly tipo: 'conectada' | 'progreso' | 'problema' | 'inactiva'; readonly texto: string }>(() => {
+    const reintento = this.reintento();
+    if (this.conectado()) return { tipo: 'conectada', texto: 'Ciudad conectada' };
+    if (reintento) return { tipo: 'progreso', texto: `Reconectando (${reintento.intento} de ${reintento.total})` };
+    if (this.ocupado()) return { tipo: 'progreso', texto: 'Conectando…' };
+    if (this.error()) return { tipo: 'problema', texto: 'Conexión no confirmada' };
+    return { tipo: 'inactiva', texto: this.asignacion ? 'Sin conexión' : 'No disponible' };
+  });
+  /**
+   * Con un caso que aplicar, los lugares y el contador solo valen tras `caso.configurar` (zonas habilitadas
+   * confirmadas). Antes se habrían mostrado los interiores de la demostración.
+   */
+  readonly recorridoListo = computed(() => !this.casoAplicable || this.hospital.zonasHabilitadas() !== null);
   readonly destinos = [
     ...CORRESPONDENCIA_MUNDO_UNREAL.map((entrada) => ({
       zonaId: entrada.zonaId,
-      nombre: `Caminar a ${entrada.narrativa === 'policia' ? 'Policía' : entrada.narrativa === 'fiscalia' ? 'Fiscalía' : 'Hospital'}`,
+      nombre: `Caminar a ${nombreEdificio(entrada.zonaId) ?? entrada.zonaId}`,
     })),
     { zonaId: PLAZA_UNREAL.zonaId, nombre: 'Caminar a Plaza Central' },
   ];
@@ -484,7 +784,7 @@ export class SimuladorUnrealPage {
     try {
       await this.puente.enviar('avatar.irA', { zoneId: zonaId });
       if (generacion === this.generacion) {
-        this.estado.set('Destino aceptado. Esperando confirmación de ubicación.');
+        this.estado.set(DESTINO_ACEPTADO);
         // Un rechazo anterior del movimiento ya no aplica: no dejar la alerta vieja visible.
         if (this.error() === ERROR_MOVIMIENTO) this.error.set(null);
       }
@@ -531,12 +831,8 @@ export class SimuladorUnrealPage {
         const zonaRestaurada = restaurar ? await this.hospital.restaurarEstadoVisual() : null;
         if (generacion !== this.generacion) return;
         if (zonaRestaurada) {
-          const edificio = edificioPorZonaUnreal(zonaRestaurada);
-          this.ubicacion.set(
-            edificio
-              ? `Acceso recuperado: ${edificio.narrativa === 'policia' ? 'Comisaría' : edificio.narrativa === 'fiscalia' ? 'Fiscalía' : 'Hospital'}`
-              : 'Plaza Central recuperada',
-          );
+          const edificio = nombreEdificio(zonaRestaurada);
+          this.ubicacion.set(edificio ? `Acceso recuperado: ${edificio}` : 'Plaza Central recuperada');
         }
         this.sesionIniciada.set(true);
         this.actualizarEstado();
@@ -554,16 +850,9 @@ export class SimuladorUnrealPage {
     if (!this.sesionIniciada()) return;
     if (mensaje.tipo === 'zona.entro' && this.hospital.espacio() === 'exterior') {
       const zonaId = mensaje.datos['zoneId'] as string;
-      const edificio = edificioPorZonaUnreal(zonaId);
-      if (edificio)
-        this.ubicacion.set(
-          edificio.narrativa === 'policia'
-            ? 'Entrada de Policía'
-            : edificio.narrativa === 'fiscalia'
-              ? 'Entrada de Fiscalía'
-              : 'Entrada de Hospital',
-        );
-      else if (zonaId === PLAZA_UNREAL.zonaId) this.ubicacion.set('Plaza Central');
+      const edificio = edificioPorZonaUnreal(zonaId) ? nombreEdificio(zonaId) : null;
+      if (edificio) this.confirmarUbicacion(`Entrada de ${edificio}`);
+      else if (zonaId === PLAZA_UNREAL.zonaId) this.confirmarUbicacion('Plaza Central');
     } else if (mensaje.tipo === 'zona.salio' && this.hospital.espacio() === 'exterior') {
       this.ubicacion.set('En recorrido');
     }
@@ -578,7 +867,7 @@ export class SimuladorUnrealPage {
       this.hospital.enInterior() &&
       mensaje.datos['zoneId'] === interiorActual.zonaId
     ) {
-      this.ubicacion.set(`Interior: ${interiorActual.nombre}`);
+      this.confirmarUbicacion(`Interior: ${interiorActual.nombre}`);
     } else if (
       mensaje.tipo === 'edificio.salio' &&
       interiorAnterior &&
@@ -586,8 +875,18 @@ export class SimuladorUnrealPage {
       !this.hospital.enInterior() &&
       mensaje.datos['zoneId'] === interiorAnterior.zonaId
     ) {
-      this.ubicacion.set(`Exterior: ${interiorAnterior.nombre}`);
+      this.confirmarUbicacion(`Exterior: ${interiorAnterior.nombre}`);
     }
+  }
+
+  /**
+   * DC-FE-SIM-UX-02: la ubicación confirmada por Unreal cierra el aviso «Destino aceptado…» de la barra inferior, que
+   * antes quedaba visible aunque el avatar ya hubiera llegado o entrado en un edificio.
+   */
+  private confirmarUbicacion(texto: string): void {
+    this.ubicacion.set(texto);
+    const estado = this.estado();
+    if (estado === DESTINO_ACEPTADO || estado.startsWith('Ubicación confirmada:')) this.estado.set(`Ubicación confirmada: ${texto}.`);
   }
 
   /**
