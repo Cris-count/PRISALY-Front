@@ -1,0 +1,140 @@
+{
+ "fecha": "2026-12-01T18:20:15.305781+00:00",
+ "caso": "6e639c87-37ad-438b-ab1a-19a539624e4e",
+ "sesion": "242970aa-aca0-4e25-98e8-69192577566a",
+ "intento": "3815d073-966a-4798-a192-3d7828869309",
+ "publicado_v1": {
+  "idGuion": "f9bb965a-bcc7-4f7e-b9cc-ae45fae83d4d",
+  "version": 1,
+  "hash": "082e2bc3d4b6ff7a898811629857258cb56371f8acff8246bdb9746b7ee832e5"
+ },
+ "borrador_v2": {
+  "idGuion": "290c2449-f015-4b73-9805-ed81fb335c00",
+  "version": 2,
+  "estado": "Borrador",
+  "hash": "08e2b28e668f2a2620b3c009e733d7ecbcdbc755a1e0449d3465836cb3f53015"
+ },
+ "docente_ve": {
+  "borrador": 2,
+  "publicado": 1
+ },
+ "p1_estudiante": {
+  "idGuion": "f9bb965a-bcc7-4f7e-b9cc-ae45fae83d4d",
+  "version": 1,
+  "hash": "082e2bc3d4b6ff7a898811629857258cb56371f8acff8246bdb9746b7ee832e5"
+ },
+ "DIA22_borrador_no_expuesto": true,
+ "DIA23_version_autorizada": true,
+ "pasos_http": [
+  {
+   "metodo": "POST",
+   "ruta": "/v1/qa/acceso-rapido/personal/docente",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos",
+   "estado": 201
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/escenarios",
+   "estado": 201
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/escenarios/739ff2e9-1891-4af8-af61-19d9e558927e/preguntas",
+   "estado": 201
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/preguntas/274b91c1-9879-4b6a-affb-dafb79ec6572/opciones",
+   "estado": 201
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e",
+   "estado": 200
+  },
+  {
+   "metodo": "PUT",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/rubrica",
+   "estado": 200
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/publicar",
+   "estado": 200
+  },
+  {
+   "metodo": "PUT",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/narrativa",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/narrativa/publicar",
+   "estado": 200
+  },
+  {
+   "metodo": "PUT",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/narrativa",
+   "estado": 200
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/casos/6e639c87-37ad-438b-ab1a-19a539624e4e/narrativa",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/m4/sesiones",
+   "estado": 201
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/m4/sesiones/242970aa-aca0-4e25-98e8-69192577566a/convocatorias",
+   "estado": 201
+  },
+  {
+   "metodo": "PATCH",
+   "ruta": "/m4/sesiones/242970aa-aca0-4e25-98e8-69192577566a/estado",
+   "estado": 200
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/qa/acceso-rapido/estudiante",
+   "estado": 204
+  },
+  {
+   "metodo": "POST",
+   "ruta": "/v1/estudiantes/sesiones/242970aa-aca0-4e25-98e8-69192577566a/intentos",
+   "estado": 201
+  },
+  {
+   "metodo": "GET",
+   "ruta": "/v1/estudiantes/intentos/3815d073-966a-4798-a192-3d7828869309/narrativa",
+   "estado": 200
+  }
+ ]
+}

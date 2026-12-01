@@ -1,0 +1,63 @@
+[2026.12.01-18.06.25:593][936]LogPrisaly: Orden de Angular: sesion.iniciar (a-4ca5fb5390fa4654000001)
+[2026.12.01-18.06.25:708][946]LogPrisaly: Orden de Angular: caso.configurar (a-4ca5fb5390fa4654000002)
+[2026.12.01-18.06.25:718][946]LogPrisaly: Camara: Exploracion -> Aproximacion
+[2026.12.01-18.06.25:719][946]LogTemp: PrisalyNpc hosp-npc-doctor animacion idle
+[2026.12.01-18.06.25:721][946]LogTemp: PrisalyNpc hosp-npc-paciente-01 animacion idle
+[2026.12.01-18.06.25:721][946]LogTemp: PrisalyNpc pol-npc-oficial animacion idle
+[2026.12.01-18.06.25:725][946]LogTemp: PrisalyNpc fis-npc-fiscal animacion idle
+[2026.12.01-18.06.25:732][946]LogTemp: PrisalyNpc hosp-npc-doctor animacion idle
+[2026.12.01-18.06.25:732][946]LogTemp: PrisalyNpc hosp-npc-paciente-01 animacion idle
+[2026.12.01-18.06.25:732][946]LogTemp: PrisalyNpc fis-npc-fiscal animacion idle
+[2026.12.01-18.06.25:741][946]LogPrisaly: CB-04 caso.configurar aplicado: contexto cv-78ba8496de76860adc862e7ee1f92fd5, huella ff9f8755099dcd765966ca9196ea9d8fec0d04d2978a000f1c89b45c63a38c8a, edificios [policia_entrada], npcs [pol-npc-oficial]
+[2026.12.01-18.06.38:839][663]LogPrisaly: Orden de Angular: avatar.irA (a-4ca5fb5390fa4654000003)
+[2026.12.01-18.07.06:361][681]LogPrisaly: Orden de Angular: puerta.abrir (a-4ca5fb5390fa4654000004)
+[2026.12.01-18.07.06:863][767]LogPrisaly: Camara: Aproximacion -> Exploracion
+[2026.12.01-18.07.22:143][ 30]LogPrisaly: Activado pol-npc-oficial: enviado a Angular, esperando orden
+[2026.12.01-18.07.22:199][ 39]LogPrisaly: Orden de Angular: camara.enfocar (a-4ca5fb5390fa4654000005)
+[2026.12.01-18.07.22:200][ 39]LogPrisaly: Camara: Exploracion -> Conversacion
+[2026.12.01-18.07.22:205][ 40]LogPrisaly: Orden de Angular: npc.reproducirAnimacion (a-4ca5fb5390fa4654000006)
+[2026.12.01-18.07.22:206][ 40]LogTemp: PrisalyNpc pol-npc-oficial animacion hablar
+[2026.12.01-18.08.00:076][843]LogPrisaly: Orden de Angular: sesion.iniciar (a-d4e88aa9834e4396000001)
+[2026.12.01-18.08.00:263][860]LogPrisaly: Orden de Angular: caso.configurar (a-d4e88aa9834e4396000002)
+[2026.12.01-18.08.00:264][860]LogPrisaly: CB-04 caso.configurar a-d4e88aa9834e4396000002: mismo contexto y misma huella, sin cambios
+[2026.12.01-18.08.00:275][861]LogPrisaly: Orden de Angular: estado.restaurar (a-d4e88aa9834e4396000003)
+[2026.12.01-18.08.00:275][861]LogPrisaly: Camara: Conversacion -> Exploracion
+[2026.12.01-18.08.00:275][861]LogPrisaly: Camara: Exploracion -> Aproximacion
+[2026.12.01-18.08.00:281][861]LogPrisaly: Orden de Angular: camara.liberar (a-d4e88aa9834e4396000004)
+[2026.12.01-18.08.39:238][285]LogPrisaly: Orden de Angular: puerta.abrir (a-d4e88aa9834e4396000005)
+[2026.12.01-18.08.39:565][288]LogPrisaly: Camara: Aproximacion -> Exploracion
+[2026.12.01-18.08.54:449][608]LogPrisaly: Activado pol-npc-oficial: enviado a Angular, esperando orden
+[2026.12.01-18.08.54:571][618]LogPrisaly: Orden de Angular: camara.enfocar (a-d4e88aa9834e4396000006)
+[2026.12.01-18.08.54:571][618]LogPrisaly: Camara: Exploracion -> Conversacion
+[2026.12.01-18.08.54:576][618]LogPrisaly: Orden de Angular: npc.reproducirAnimacion (a-d4e88aa9834e4396000007)
+[2026.12.01-18.08.54:576][618]LogTemp: PrisalyNpc pol-npc-oficial animacion hablar
+[2026.12.01-18.09.06:168][492]LogPrisaly: Orden de Angular: npc.reproducirAnimacion (a-d4e88aa9834e4396000008)
+[2026.12.01-18.09.06:169][492]LogTemp: PrisalyNpc pol-npc-oficial animacion idle
+[2026.12.01-18.09.06:174][492]LogPrisaly: Orden de Angular: camara.liberar (a-d4e88aa9834e4396000009)
+[2026.12.01-18.09.06:174][492]LogPrisaly: Camara: Conversacion -> Exploracion
+[2026.12.01-18.14.42:075][770]LogPrisaly: Orden de Angular: sesion.iniciar (a-51c8ae9cd804493e000001)
+[2026.12.01-18.14.42:136][780]LogPrisaly: Orden de Angular: caso.configurar (a-51c8ae9cd804493e000002)
+[2026.12.01-18.14.42:137][780]LogPrisaly: Camara: Exploracion -> Aproximacion
+[2026.12.01-18.14.42:139][780]LogTemp: PrisalyNpc hosp-npc-doctor animacion idle
+[2026.12.01-18.14.42:139][780]LogTemp: PrisalyNpc hosp-npc-paciente-01 animacion idle
+[2026.12.01-18.14.42:139][780]LogTemp: PrisalyNpc pol-npc-oficial animacion idle
+[2026.12.01-18.14.42:139][780]LogTemp: PrisalyNpc fis-npc-fiscal animacion idle
+[2026.12.01-18.14.42:140][780]LogTemp: PrisalyNpc hosp-npc-paciente-01 animacion idle
+[2026.12.01-18.14.42:145][780]LogTemp: PrisalyNpc pol-npc-oficial animacion idle
+[2026.12.01-18.14.42:145][780]LogTemp: PrisalyNpc fis-npc-fiscal animacion idle
+[2026.12.01-18.14.42:147][780]LogPrisaly: CB-04 caso.configurar aplicado: contexto cv-2d0ac28cd3dbee561d63fdef2608aedb, huella 3ad3959ed641abf91fa997f1bfeb04fa0b5ade0f2d5410f5e628116e8f8fe64e, edificios [hospital_entrada], npcs [hosp-npc-doctor]
+[2026.12.01-18.14.56:406][309]LogPrisaly: Orden de Angular: avatar.irA (a-51c8ae9cd804493e000003)
+[2026.12.01-18.14.57:414][484]LogPrisaly: Camara: Aproximacion -> Exploracion
+[2026.12.01-18.15.10:068][346]LogPrisaly: Camara: Exploracion -> Aproximacion
+[2026.12.01-18.15.16:759][477]LogPrisaly: Orden de Angular: puerta.abrir (a-51c8ae9cd804493e000004)
+[2026.12.01-18.15.17:259][563]LogPrisaly: Camara: Aproximacion -> Exploracion
+[2026.12.01-18.15.32:914][891]LogPrisaly: Activado hosp-npc-doctor: enviado a Angular, esperando orden
+[2026.12.01-18.15.32:964][899]LogPrisaly: Orden de Angular: camara.enfocar (a-51c8ae9cd804493e000005)
+[2026.12.01-18.15.32:964][899]LogPrisaly: Camara: Exploracion -> Conversacion
+[2026.12.01-18.15.32:968][899]LogPrisaly: Orden de Angular: npc.reproducirAnimacion (a-51c8ae9cd804493e000006)
+[2026.12.01-18.15.32:968][899]LogTemp: PrisalyNpc hosp-npc-doctor animacion hablar
+[2026.12.01-18.15.46:958][239]LogPrisaly: Orden de Angular: npc.reproducirAnimacion (a-51c8ae9cd804493e000007)
+[2026.12.01-18.15.46:958][239]LogTemp: PrisalyNpc hosp-npc-doctor animacion idle
+[2026.12.01-18.15.46:962][239]LogPrisaly: Orden de Angular: interactuable.estado (a-51c8ae9cd804493e000008)
+[2026.12.01-18.15.46:967][240]LogPrisaly: Orden de Angular: camara.liberar (a-51c8ae9cd804493e000009)
+[2026.12.01-18.15.46:967][240]LogPrisaly: Camara: Conversacion -> Exploracion
