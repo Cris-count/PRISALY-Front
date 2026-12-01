@@ -33,6 +33,7 @@ import { LibretaStore } from '../investigacion/libreta.store';
 import { AdaptadorPistasNarrativas } from '../services/adaptador-pistas-narrativas';
 import { CoordinadorNarrativoInteriores } from '../services/coordinador-narrativo-interiores';
 import { HospitalUnreal } from './hospital-unreal';
+import { ConversacionOverlayUnreal } from './conversacion-overlay-unreal';
 import { HospitalNarrativoUnreal } from './hospital-narrativo-unreal';
 import { avisoConexion } from './aviso-interaccion';
 import { AvisosVisorMundo } from './avisos-visor-mundo';
@@ -52,7 +53,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
 @Component({
   selector: 'app-simulador-unreal-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HospitalNarrativoUnreal, AvisosVisorMundo],
+  imports: [HospitalNarrativoUnreal, AvisosVisorMundo, ConversacionOverlayUnreal],
   providers: [
     LibretaStore,
     AdaptadorPistasNarrativas,
@@ -128,6 +129,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
           (focusout)="foco.set(false)"
         ></div>
         <app-avisos-visor-mundo [aviso]="avisoInteraccion()" [conexion]="avisoConexion()" />
+        <app-conversacion-overlay-unreal (conversacionCerrada)="enfocarVisor()" />
       </div>
       @if (asignacion) {
         <ul class="controles" aria-label="Controles de la ciudad 3D">
@@ -158,7 +160,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
         </nav>
         <p>Ubicación: {{ ubicacion() }}</p>
       }
-      <app-hospital-narrativo-unreal (conversacionCerrada)="enfocarVisor()" />
+      <app-hospital-narrativo-unreal />
       <footer>
         <button type="button" (click)="volverAlPortal()">
           {{ esVistaPrevia ? 'Volver al panel docente' : 'Volver al portal académico' }}

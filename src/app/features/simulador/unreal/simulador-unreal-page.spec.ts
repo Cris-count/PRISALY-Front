@@ -727,6 +727,22 @@ describe('SimuladorUnrealPage', () => {
       prueba.pagina.desconectar();
     });
 
+    it('DC-SIM-UX-01: la conversación se superpone al vídeo con nombre y cargo, y bloquea el teclado del juego', async () => {
+      const prueba = preparar();
+      await entrarAlDoctor(prueba);
+      await refrescar(prueba);
+      const escena = raiz(prueba).querySelector('.escena') as HTMLElement;
+      const panel = escena.querySelector('[data-prueba="panel-conversacion"]') as HTMLElement;
+      expect(panel).toBeTruthy(); // dentro de la escena del vídeo, no debajo de la página
+      expect(escena.querySelector('.visor')).toBeTruthy();
+      expect(getComputedStyle(escena.querySelector('app-conversacion-overlay-unreal')!).position).toBe('absolute');
+      expect(panel.querySelector('[data-prueba="hablante"]')!.textContent).toContain('Dr. Mendoza');
+      expect(panel.querySelector('[data-prueba="cargo"]')!.textContent).toContain('en guardia');
+      expect(raiz(prueba).querySelectorAll('[data-prueba="panel-conversacion"]').length).toBe(1);
+      expect((prueba.reproductor.permitirEntrada as jasmine.Spy).calls.mostRecent().args[0]).toBeFalse();
+      prueba.pagina.desconectar();
+    });
+
     it('anuncia la pista obtenida en esta conversación y marca la conversación como completada', async () => {
       const prueba = preparar();
       const hospital = prueba.pagina.hospital;
