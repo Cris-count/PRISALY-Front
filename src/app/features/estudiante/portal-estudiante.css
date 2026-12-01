@@ -195,6 +195,10 @@ button.secundario {
   background: var(--color-exito-fondo);
   color: var(--color-exito);
 }
+.estado[data-estado='PlazoVencido'] {
+  background: var(--color-escena-pared);
+  color: var(--color-texto-suave);
+}
 .estado[data-estado='SinIniciar'] {
   background: var(--color-aviso-fondo);
   color: var(--color-aviso);

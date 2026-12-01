@@ -46,14 +46,34 @@ const ESTADO_SESION: Readonly<Record<string, string>> = {
   Finalizada: 'Cerrada',
 };
 
-/** Mensaje claro para cada código tipado del servidor; el resto, mensaje genérico sin detalles técnicos. */
-export function mensajePortal(e: unknown): string {
+/**
+ * DC-CIERRE-INTEGRAL-01-R2 (RF-22): una sesión `EnCurso` cuyo `finPrevisto` ya llegó sigue abierta administrativamente
+ * (M4 la cierra el docente o DD-01), pero ya no admite primeros inicios: M5 los rechaza con 403 INICIO_NO_AUTORIZADO
+ * mientras `ahora >= finPrevisto`. Un intento `EnCurso` existente sí se reanuda (IniciarIntentoServicio no comprueba
+ * horario al reanudar). El reloj del navegador solo decide qué se muestra; la decisión la toma siempre el Backend.
+ */
+export function plazoVencido(c: ConvocatoriaEstudiante, ahora: number): boolean {
+  if (c.estadoSesion !== 'EnCurso' || !c.finPrevisto) return false;
+  const fin = Date.parse(c.finPrevisto);
+  return !Number.isNaN(fin) && ahora >= fin;
+}
+
+/**
+ * Mensaje claro para cada código tipado del servidor; el resto, mensaje genérico sin detalles técnicos.
+ * `plazoVencido`: la acción se pidió sobre una convocatoria cuyo plazo ya terminó (RF-22).
+ */
+export function mensajePortal(e: unknown, plazoVencido = false): string {
   const f = e instanceof FalloPortal ? e : null;
   if (f?.estado === 401)
     return 'Tu sesión estudiantil terminó. Vuelve a ingresar con un nuevo código.';
   switch (f?.codigo) {
     case 'INICIO_NO_AUTORIZADO':
-      return 'La sesión todavía no está abierta por tu docente. Inténtalo cuando la sesión esté en curso.';
+      // M5 no distingue el motivo (elegibilidad o plazo): solo se precisa cuando el plazo ya venció.
+      return plazoVencido
+        ? 'El plazo de esta sesión terminó: ya no se pueden iniciar intentos nuevos.'
+        : 'No es posible iniciar el intento: la sesión no lo permite en este momento o tu convocatoria no está autorizada. Consulta con tu docente.';
+    case 'REPETICION_NO_HABILITADA':
+      return 'Ya realizaste esta actividad y tu docente no ha habilitado un nuevo intento.';
     case 'REVISION_OBSOLETA':
       return 'Tu respuesta cambió en otra ventana. Recargamos el intento para que continúes.';
     case 'INTENTO_NO_ENCONTRADO':
@@ -162,11 +182,21 @@ export class PortalEstudiante implements OnInit {
       : Math.round((100 * this.respondidas()) / this.totalPreguntas()),
   );
 
+  /** Reloj de presentación (RF-22): se refresca para que una tarjeta pase a «Plazo vencido» con el portal abierto. */
+  protected readonly ahora = signal(Date.now());
+
   ngOnInit(): void {
     this.cargarConvocatorias();
+    const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
+    this.destroyRef.onDestroy(() => clearInterval(reloj));
+  }
+
+  protected vencida(c: ConvocatoriaEstudiante): boolean {
+    return plazoVencido(c, this.ahora());
   }
 
   protected estadoSesion(c: ConvocatoriaEstudiante): string {
+    if (this.vencida(c)) return 'Plazo vencido';
     return ESTADO_SESION[c.estadoSesion] ?? c.estadoSesion;
   }
 
@@ -214,7 +244,7 @@ export class PortalEstudiante implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (intento) => this.abrirIntento(c, intento),
-        error: (e: unknown) => this.fallo(e),
+        error: (e: unknown) => this.fallo(e, plazoVencido(c, Date.now())),
       });
   }
 
@@ -514,7 +544,7 @@ export class PortalEstudiante implements OnInit {
     });
   }
 
-  private fallo(e: unknown): void {
+  private fallo(e: unknown, vencido = false): void {
     this.cargando.set(false);
     // FE-UX-03 (obs. 2 de DC-OPS-81): sin sesión estudiantil (401) no se deja la estructura vacía; se vuelve
     // al acceso por código con un aviso. Es independiente de la sesión de personal.
@@ -522,7 +552,7 @@ export class PortalEstudiante implements OnInit {
       void this.router.navigate(['/estudiante/acceso'], { queryParams: { aviso: 'sesion-estudiante' }, replaceUrl: true });
       return;
     }
-    this.aviso.set({ tipo: 'error', texto: mensajePortal(e) });
+    this.aviso.set({ tipo: 'error', texto: mensajePortal(e, vencido) });
   }
 
   private leerIntentos(): Record<string, string> {

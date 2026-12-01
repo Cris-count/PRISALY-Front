@@ -57,7 +57,7 @@
                   <li class="tarjeta" data-prueba="portal-convocatoria">
                     <div class="tarjeta-cabecera">
                       <h2>Sesión académica</h2>
-                      <span class="estado" [attr.data-estado]="c.estadoSesion">{{
+                      <span class="estado" [attr.data-estado]="vencida(c) ? 'PlazoVencido' : c.estadoSesion" data-prueba="portal-estado-sesion">{{
                         estadoSesion(c)
                       }}</span>
                     </div>
@@ -76,7 +76,20 @@
                       </div>
                     </dl>
                     <div class="acciones">
-                      @if (c.estadoSesion === 'EnCurso') {
+                      @if (vencida(c)) {
+                        <p data-prueba="portal-plazo-vencido">
+                          El plazo para iniciar esta actividad terminó. Si ya la habías iniciado, puedes retomar tu intento.
+                        </p>
+                        <button
+                          type="button"
+                          class="secundario"
+                          (click)="entrar(c)"
+                          [disabled]="cargando()"
+                          data-prueba="portal-retomar"
+                        >
+                          Retomar mi intento
+                        </button>
+                      } @else if (c.estadoSesion === 'EnCurso') {
                         <button
                           type="button"
                           (click)="entrar(c)"
