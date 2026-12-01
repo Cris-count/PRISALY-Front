@@ -1,0 +1,6 @@
+1920x1080 {"video":[896,504],"panel":192,"ratio":0.38,"sobreVideo":true,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1366x768 {"video":[782,440],"panel":166,"ratio":0.38,"sobreVideo":true,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1280x720 {"video":[697,392],"panel":152,"ratio":0.39,"sobreVideo":true,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1024x768 {"video":[782,440],"panel":166,"ratio":0.38,"sobreVideo":true,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}
+768x1024 {"video":[673,379],"panel":152,"ratio":0.4,"sobreVideo":true,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}
+375x812 {"video":[325,183],"panel":373,"ratio":2.04,"sobreVideo":false,"botonesVisibles":true,"desbordeHorizontal":false,"videoTapadoPorPie":false}

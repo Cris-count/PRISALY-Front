@@ -1,0 +1,19 @@
+== R1 salir al portal con conversación abierta y reentrar
+antes: [ "Ciudad conectada", "Interior: Hospital Central", "1 de 2 terminadas", "-", "Ubicación confirmada: Interior: Hospital Central.", "overlay", ""]
+después: [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "EPulsa E para:Entrar a Hospital Central", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+== R2 salir desde el interior sin conversación
+antes: [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+después: [ "Ciudad conectada", "En recorrido", "0 de 2 terminadas", "-", "Ubicación confirmada: Plaza Central.", "sin-overlay", ""]
+== R3 reingresar desde la ciudad
+antes: [ "Ciudad conectada", "En recorrido", "0 de 2 terminadas", "-", "Ubicación confirmada: Plaza Central.", "sin-overlay", ""]
+después: [ "Ciudad conectada", "En recorrido", "0 de 2 terminadas", "-", "Ubicación confirmada: Plaza Central.", "sin-overlay", ""]
+== R4 reconectar dentro de la misma página
+desconectado: [ "Sin conexión", "Sin ubicación confirmada", "0 de 2 terminadas", "-", "Desconectado del simulador 3D.", "sin-overlay", ""]
+reconectado: [ "Ciudad conectada", "Plaza Central recuperada", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+fotogramas distintos tras W: True
+== R6 vista previa docente
+conectado: [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", ""]
+aviso: "Vista previa docente del caso guardado. No crea intentos ni evaluaciones. Solo se habilitan los edificios y personajes del caso. Personajes: Dra. Lucía Campos, Agente Marcos Gil."
+lugares: ["HospitalCentral","ComisaríaSectorial"]
+panel caso: "Caso\nCaso guardado en el constructor de casos\nModalidad\nVista previa docente\nPersonajes del caso\nDra. Lucía Campos, Agente Marcos Gil" 
+volver: "/dashboard"
