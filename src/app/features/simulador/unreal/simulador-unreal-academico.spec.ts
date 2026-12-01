@@ -81,10 +81,10 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     const fixture = TestBed.createComponent(SimuladorUnrealPage);
     fixture.detectChanges();
     const pagina = fixture.componentInstance;
-    const mundoListo = async () => {
+    const mundoListo = async (pg: SimuladorUnrealPage = pagina) => {
       responder(JSON.stringify({ v: 1, tipo: 'mundo.listo', id: `u-${String(++numero).padStart(6, '0')}`, correlacion: null,
         sesion: asignacion.sesion, ts: 1, origen: 'unreal', ...sobreUnreal(), datos: { versionContenido: 'prototipo-0.1.2' } }));
-      for (let i = 0; i < 40 && !pagina.sesionIniciada() && !pagina.error(); i++) await new Promise((r) => setTimeout(r, 25));
+      for (let i = 0; i < 40 && !pg.sesionIniciada() && !pg.error(); i++) await new Promise((r) => setTimeout(r, 25));
     };
     const enviados = () => canal.emitUIInteraction.calls.allArgs().map(([m]) => m as Mensaje);
     const guiones = () => (pagina.hospital as unknown as { guionesCaso: ReadonlyMap<string, GuionNarrativo> | null }).guionesCaso;
@@ -141,6 +141,26 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     expect(configuraciones[1].contexto).toBe(primero.contexto);
     expect(TestBed.inject(ContextoAcademicoUnreal).aplicado?.idIntento).toBe(CONTEXTO.idIntento);
     p.pagina.desconectar();
+  });
+
+  it('RV-11.3: al volver a entrar desde el portal (página nueva) abre un contexto visual nuevo y no queda bloqueado', async () => {
+    const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
+    const p = preparar(portal);
+    await p.pagina.conectar();
+    await p.mundoListo();
+    const primero = p.enviados().find((m) => m.tipo === 'caso.configurar')!;
+    p.fixture.destroy(); // salir del visor (p. ej., «Volver al portal académico») con el recorrido a medias
+    TestBed.inject(ContextoAcademicoUnreal).actual.set(CONTEXTO); // el portal vuelve a abrir el mismo intento
+    const otra = TestBed.createComponent(SimuladorUnrealPage);
+    otra.detectChanges();
+    await otra.componentInstance.conectar();
+    await p.mundoListo(otra.componentInstance);
+    const configuraciones = p.enviados().filter((m) => m.tipo === 'caso.configurar');
+    expect(configuraciones.length).toBe(2);
+    expect(configuraciones[1].contexto).not.toBe(primero.contexto); // MUNDO-24 reinicia la escena (como con F5)
+    expect(TestBed.inject(ContextoAcademicoUnreal).aplicado?.contexto).toBe(configuraciones[1].contexto as string);
+    expect(otra.componentInstance.sesionIniciada()).toBeTrue();
+    otra.componentInstance.desconectar();
   });
 
   it('con la exploración cerrada (409) no configura el mundo ni usa diálogos de demostración', async () => {

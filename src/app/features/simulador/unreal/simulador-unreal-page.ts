@@ -366,6 +366,11 @@ export class SimuladorUnrealPage {
   private temporizadorReconexion: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    // DC-SIM-REVISION-FINAL-01 (RV-11.3): el estado del recorrido (HospitalUnreal) es de esta página. Un contexto
+    // visual solo se reutiliza mientras esta misma página conserve lo que `estado.restaurar` reproduce; al volver a
+    // entrar desde el portal (instancia nueva) se abre uno nuevo y MUNDO-24 reinicia la escena, como al recargar.
+    this.contextoAcademico.aplicado = null;
+    this.vistaPrevia.aplicado = null;
     effect(() => {
       // Leer las señales también antes de crear el reproductor: el encadenamiento
       // opcional omite sus argumentos cuando todavía no existe y pierde la suscripción.
