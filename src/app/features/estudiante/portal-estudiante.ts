@@ -1,4 +1,4 @@
-import { VISOR_QA_HABILITADO } from '../simulador/unreal/acceso-simulador';
+import { ContextoAcademicoUnreal, VISOR_QA_HABILITADO } from '../simulador/unreal/acceso-simulador';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -17,6 +17,8 @@ import {
   validarSesionVisual,
 } from '../simulador/unreal/configuracion-unreal';
 import { ContenidoIntentoM5 } from '../simulador/models/contenido-intento.models';
+import { RelojIntento } from './reloj-intento';
+import { TemporizadorIntento } from './temporizador-intento';
 import {
   ConvocatoriaEstudiante,
   FaseIntentoM5,
@@ -39,6 +41,16 @@ type Aviso = { tipo: 'error' | 'exito' | 'info'; texto: string } | null;
 
 const CLAVE_INTENTOS = 'prisaly.portal.intentos';
 
+/** DC-SIM-UX-03-R1 (OBS-02.5): filtros del panel, derivados solo del estado administrativo de cada sesión. */
+export type FiltroConvocatorias = 'todas' | 'abiertas' | 'proximas' | 'cerradas';
+
+/** Grupo de una convocatoria según los datos que M4 entrega al estudiante (sin estado de intento: no lo publica). */
+export function grupoConvocatoria(c: ConvocatoriaEstudiante, ahora: number): Exclude<FiltroConvocatorias, 'todas'> {
+  if (c.estadoSesion === 'SinIniciar') return 'proximas';
+  if (c.estadoSesion === 'EnCurso' && !plazoVencido(c, ahora)) return 'abiertas';
+  return 'cerradas';
+}
+
 const ESTADO_SESION: Readonly<Record<string, string>> = {
   SinIniciar: 'Programada',
   EnCurso: 'Abierta',
@@ -58,40 +70,8 @@ export function plazoVencido(c: ConvocatoriaEstudiante, ahora: number): boolean 
   return !Number.isNaN(fin) && ahora >= fin;
 }
 
-/**
- * Mensaje claro para cada código tipado del servidor; el resto, mensaje genérico sin detalles técnicos.
- * `plazoVencido`: la acción se pidió sobre una convocatoria cuyo plazo ya terminó (RF-22).
- */
-export function mensajePortal(e: unknown, plazoVencido = false): string {
-  const f = e instanceof FalloPortal ? e : null;
-  if (f?.estado === 401)
-    return 'Tu sesión estudiantil terminó. Vuelve a ingresar con un nuevo código.';
-  switch (f?.codigo) {
-    case 'INICIO_NO_AUTORIZADO':
-      // M5 no distingue el motivo (elegibilidad o plazo): solo se precisa cuando el plazo ya venció.
-      return plazoVencido
-        ? 'El plazo de esta sesión terminó: ya no se pueden iniciar intentos nuevos.'
-        : 'No es posible iniciar el intento: la sesión no lo permite en este momento o tu convocatoria no está autorizada. Consulta con tu docente.';
-    case 'REPETICION_NO_HABILITADA':
-      return 'Ya realizaste esta actividad y tu docente no ha habilitado un nuevo intento.';
-    case 'REVISION_OBSOLETA':
-      return 'Tu respuesta cambió en otra ventana. Recargamos el intento para que continúes.';
-    case 'INTENTO_NO_ENCONTRADO':
-      return 'No encontramos ese intento entre los tuyos.';
-    case 'TIEMPO_VENCIDO':
-    case 'LIMITE_TEMPORAL_VENCIDO':
-      return 'El tiempo máximo del intento terminó.';
-    case 'INTENTO_FINALIZADO':
-      return 'Este intento ya fue finalizado.';
-    case 'CUESTIONARIO_NO_INICIADO':
-      return 'Primero finaliza la investigación para poder responder el cuestionario.';
-    case 'EXPLORACION_CERRADA':
-      return 'La investigación de este intento ya terminó; continúa con el cuestionario.';
-  }
-  if (f?.estado === 403) return 'No tienes acceso a esta sesión.';
-  if (f?.estado === 409) return 'La operación no es posible en el estado actual del intento.';
-  return 'El servicio no está disponible en este momento. Inténtalo de nuevo.';
-}
+export { mensajePortal } from './mensajes-portal';
+import { mensajePortal } from './mensajes-portal';
 
 /** Intervención del guion lista para mostrar: quién habla, dónde y qué dice. */
 export interface IntervencionVista {
@@ -139,6 +119,7 @@ export function intervencionesDelGuion(n: NarrativaIntentoM5): IntervencionVista
 @Component({
   selector: 'app-portal-estudiante',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [TemporizadorIntento],
   templateUrl: './portal-estudiante.html',
   styleUrl: './portal-estudiante.css',
 })
@@ -184,8 +165,37 @@ export class PortalEstudiante implements OnInit {
 
   /** Reloj de presentación (RF-22): se refresca para que una tarjeta pase a «Plazo vencido» con el portal abierto. */
   protected readonly ahora = signal(Date.now());
+  /** OBS-03.2: reloj compartido con el simulador; se ancla con cada respuesta del servidor. */
+  protected readonly reloj = inject(RelojIntento);
+  /** OBS-01.3: el límite del intento pasó en exploración; M5 rechazará la entrada al cuestionario (D-SIM-3). */
+  protected readonly vencidoEnExploracion = computed(
+    () => this.fase() === 'EXPLORACION' && this.reloj.vencido() && this.reloj.intento() === this.intento()?.idIntento,
+  );
+  protected readonly filtro = signal<FiltroConvocatorias>('todas');
+  protected readonly filtros: readonly { readonly id: FiltroConvocatorias; readonly texto: string }[] = [
+    { id: 'todas', texto: 'Todas' },
+    { id: 'abiertas', texto: 'Abiertas' },
+    { id: 'proximas', texto: 'Próximas' },
+    { id: 'cerradas', texto: 'Cerradas' },
+  ];
+  /** OBS-02.5: cifras de las convocatorias devueltas por M4 (lista completa, sin paginar). */
+  protected readonly resumen = computed(() => {
+    const lista = this.convocatorias() ?? [];
+    const ahora = this.ahora();
+    const cuenta = (g: FiltroConvocatorias) => lista.filter((c) => grupoConvocatoria(c, ahora) === g).length;
+    return { todas: lista.length, abiertas: cuenta('abiertas'), proximas: cuenta('proximas'), cerradas: cuenta('cerradas') };
+  });
+  protected readonly visibles = computed(() => {
+    const f = this.filtro();
+    const ahora = this.ahora();
+    return (this.convocatorias() ?? []).filter((c) => f === 'todas' || grupoConvocatoria(c, ahora) === f);
+  });
+  /** Tras finalizar la investigación desde el simulador (OBS-04.7) se reanuda ese intento: no se crea otro. */
+  private reanudarSesion: string | null = null;
 
   ngOnInit(): void {
+    const estado = (history.state ?? {}) as { reanudarSesion?: unknown };
+    this.reanudarSesion = typeof estado.reanudarSesion === 'string' ? estado.reanudarSesion : null;
     this.cargarConvocatorias();
     const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
     this.destroyRef.onDestroy(() => clearInterval(reloj));
@@ -230,6 +240,9 @@ export class PortalEstudiante implements OnInit {
         next: (lista) => {
           this.convocatorias.set(lista);
           this.cargando.set(false);
+          const pendiente = this.reanudarSesion && lista.find((c) => c.idSesion === this.reanudarSesion);
+          this.reanudarSesion = null;
+          if (pendiente) this.entrar(pendiente);
         },
         error: (e: unknown) => this.fallo(e),
       });
@@ -251,6 +264,7 @@ export class PortalEstudiante implements OnInit {
   private abrirIntento(c: ConvocatoriaEstudiante, intento: IntentoEstudiante): void {
     this.guardarIntento(c.idSesion, intento.idIntento);
     this.intento.set(intento);
+    if (intento.estado === 'EnCurso') this.reloj.registrar(intento.idIntento, intento.limiteTemporal, intento.ahoraServidor);
     this.seleccion.set(
       Object.fromEntries(
         intento.respuestas.map((r) => [
@@ -279,6 +293,7 @@ export class PortalEstudiante implements OnInit {
       .subscribe({
         next: (f) => {
           this.fase.set(f?.fase ?? null);
+          if (f && f.estadoIntento === 'EnCurso') this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor);
           if (f?.fase === 'EXPLORACION') this.abrirExploracion(intento.idIntento);
           else this.cargarContenido(intento.idIntento);
         },
@@ -443,6 +458,7 @@ export class PortalEstudiante implements OnInit {
   }
 
   protected volver(): void {
+    this.reloj.limpiar();
     this.vista.set('convocatorias');
     this.intento.set(null);
     this.contenido.set(null);
@@ -454,10 +470,37 @@ export class PortalEstudiante implements OnInit {
     this.cargarConvocatorias();
   }
 
+  private readonly contextoVisor = inject(ContextoAcademicoUnreal);
+  protected readonly cerrandoSesion = signal(false);
+
+  /**
+   * OBS-02.2: cierre real (M1 `POST /v1/acceso-estudiante/cerrar-sesion` revoca la sesión y borra la cookie HttpOnly en
+   * el servidor). Solo entonces se limpia el estado local de este portal (intentos recordados, reloj y contexto del
+   * visor) y se vuelve al acceso. Si el servidor no confirma, no se aparenta el cierre. Un 401 significa que la sesión
+   * ya no existía: también se limpia.
+   */
   protected salir(): void {
-    this.api.cerrarSesion().subscribe(() => {
+    if (this.cerrandoSesion()) return;
+    this.cerrandoSesion.set(true);
+    const limpiar = () => {
       sessionStorage.removeItem(CLAVE_INTENTOS);
+      this.reloj.limpiar();
+      this.contextoVisor.actual.set(null);
+      this.contextoVisor.aplicado = null;
+      this.convocatorias.set(null);
+      this.intento.set(null);
+      this.contenido.set(null);
+      this.narrativa.set(null);
+      this.resultado.set(null);
       void this.router.navigate(['/acceso']);
+    };
+    this.api.cerrarSesion().subscribe({
+      next: limpiar,
+      error: (e: unknown) => {
+        this.cerrandoSesion.set(false);
+        if (e instanceof FalloPortal && e.estado === 401) return limpiar();
+        this.aviso.set({ tipo: 'error', texto: 'No se pudo cerrar la sesión en el servidor. Inténtalo de nuevo.' });
+      },
     });
   }
 

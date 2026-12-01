@@ -325,7 +325,8 @@ export class PortalEstudianteApi {
       .post<unknown>(this.url('v1/acceso-estudiante/cerrar-sesion'), null, { withCredentials: true })
       .pipe(
         map(() => undefined),
-        catchError(() => of(undefined)),
+        // DC-SIM-UX-03-R1 (OBS-02.2): un fallo del servidor ya no se presenta como cierre correcto.
+        catchError((e: unknown) => throwError(() => aFallo(e))),
       );
   }
 }

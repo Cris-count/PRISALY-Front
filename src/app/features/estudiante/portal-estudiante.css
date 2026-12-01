@@ -9,10 +9,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--espacio-3) var(--espacio-5);
-  background: var(--color-primario);
-  color: var(--color-primario-contraste);
-  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  gap: var(--espacio-3);
+  flex-wrap: wrap;
+  padding: 0.6rem var(--espacio-5);
+  background: linear-gradient(90deg, #052650, #073575);
+  border-bottom: 3px solid #ff861b;
+  color: #fff;
 }
 .marca {
   display: flex;
@@ -29,23 +31,37 @@
   opacity: 0.85;
 }
 .logo {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 0.6rem;
-  background: var(--color-primario-contraste);
-  color: var(--color-primario);
-  font-weight: 800;
-  font-size: 1.2rem;
+  width: auto;
+  height: 36px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: #fff;
 }
-.barra .secundario {
+.cuenta {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+}
+.sesion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #dbe8f7;
+}
+.punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4cc38a;
+}
+.barra .salir {
   background: transparent;
-  color: var(--color-primario-contraste);
+  color: #fff;
   border-color: rgb(255 255 255 / 70%);
 }
 .contenido {
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: var(--espacio-5) var(--espacio-4);
 }
@@ -194,10 +210,6 @@ button.secundario {
 .estado[data-estado='EnCurso'] {
   background: var(--color-exito-fondo);
   color: var(--color-exito);
-}
-.estado[data-estado='PlazoVencido'] {
-  background: var(--color-escena-pared);
-  color: var(--color-texto-suave);
 }
 .estado[data-estado='SinIniciar'] {
   background: var(--color-aviso-fondo);
@@ -384,16 +396,8 @@ button.secundario {
 .portal {
   background: #f4f6fa;
 }
-.barra {
-  background: #fff;
-  border-bottom: 1px solid #dbe2ec;
-}
 .logo {
   object-fit: contain;
-  background: transparent;
-  padding: 0;
-  width: 76px;
-  height: 56px;
 }
 .tarjeta,
 .escenario,
@@ -411,3 +415,19 @@ button.secundario {
   margin: 0.35rem 0;
   line-height: 1.5;
 }
+
+/* DC-SIM-UX-03-R1 · panel del estudiante (OBS-02.1, OBS-02.5) */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--espacio-3); margin: 0 0 var(--espacio-4); }
+.indicadores div { padding: 0.75rem 1rem; border: 1px solid #dbe2ec; border-left: 4px solid #0755d9; border-radius: 0.75rem; background: #fff; }
+.indicadores .ind-abiertas { border-left-color: #1d6b45; }
+.indicadores .ind-proximas { border-left-color: #ff861b; }
+.indicadores .ind-cerradas { border-left-color: #052650; }
+.indicadores dt { font-size: 0.85rem; color: var(--color-texto-suave); }
+.indicadores dd { margin: 0; font-size: 1.75rem; font-weight: 800; color: #172b4d; }
+.filtros { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
+.filtro { background: #fff; color: #073575; border-color: #c7d5e8; padding: 0.45rem 0.9rem; }
+.filtro[aria-pressed='true'] { background: #edf4ff; border-color: #0755d9; }
+.seccion { margin-top: var(--espacio-2); }
+.tarjeta [data-prueba='portal-entrar'] { background: #ff861b; border-color: #ff861b; color: #201000; }
+.nota-contrato { margin: var(--espacio-3) 0 0; font-size: 0.85rem; color: var(--color-texto-suave); }
+.lado { display: grid; gap: var(--espacio-2); justify-items: end; }

@@ -1,15 +1,19 @@
 <div class="portal">
   <header class="barra">
     <div class="marca">
-      <img class="logo" src="images/prisaly-logo.png" alt="PRISALY" width="76" height="56" />
+      <img class="logo" src="images/prisaly-logo.png" alt="PRISALY" width="48" height="36" />
       <div>
         <strong>PRISALY</strong>
         <span class="sub">Portal del estudiante</span>
       </div>
     </div>
-    <button type="button" class="secundario" (click)="salir()" data-prueba="portal-salir">
-      Cerrar sesión
-    </button>
+    <div class="cuenta">
+      <!-- OBS-02.3: M1 no publica nombre ni correo para la sesión estudiantil; solo se afirma lo verificable. -->
+      <span class="sesion" data-prueba="portal-sesion"><span class="punto" aria-hidden="true"></span>Sesión de estudiante activa</span>
+      <button type="button" class="salir" (click)="salir()" [disabled]="cerrandoSesion()" data-prueba="portal-salir">
+        {{ cerrandoSesion() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+      </button>
+    </div>
   </header>
 
   <main class="contenido" aria-live="polite">
@@ -29,8 +33,8 @@
         <section aria-labelledby="titulo-convocatorias">
           <div class="encabezado">
             <div>
-              <h1 id="titulo-convocatorias">Mis convocatorias</h1>
-              <p class="descripcion">Sesiones académicas a las que tu docente te convocó.</p>
+              <h1 id="titulo-convocatorias">Mi espacio académico</h1>
+              <p class="descripcion">Tus convocatorias y el estado de cada sesión académica.</p>
             </div>
             <button
               type="button"
@@ -52,8 +56,22 @@
                 Aún no tienes convocatorias. Cuando tu docente te convoque, aparecerán aquí.
               </div>
             } @else {
+              <dl class="indicadores" data-prueba="portal-indicadores">
+                <div class="ind-todas"><dt>Convocatorias</dt><dd>{{ resumen().todas }}</dd></div>
+                <div class="ind-abiertas"><dt>Abiertas</dt><dd>{{ resumen().abiertas }}</dd></div>
+                <div class="ind-proximas"><dt>Próximas</dt><dd>{{ resumen().proximas }}</dd></div>
+                <div class="ind-cerradas"><dt>Cerradas o con plazo vencido</dt><dd>{{ resumen().cerradas }}</dd></div>
+              </dl>
+              <div class="filtros" role="group" aria-label="Filtrar convocatorias">
+                @for (f of filtros; track f.id) {
+                  <button type="button" class="filtro" [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">
+                    {{ f.texto }} ({{ resumen()[f.id] }})
+                  </button>
+                }
+              </div>
+              <h2 class="seccion">Mis convocatorias</h2>
               <ul class="tarjetas">
-                @for (c of lista; track c.idConvocatoria) {
+                @for (c of visibles(); track c.idConvocatoria) {
                   <li class="tarjeta" data-prueba="portal-convocatoria">
                     <div class="tarjeta-cabecera">
                       <h2>Sesión académica</h2>
@@ -116,8 +134,14 @@
                       }
                     </div>
                   </li>
+                } @empty {
+                  <li class="vacio">No hay convocatorias en este filtro.</li>
                 }
               </ul>
+              <p class="nota-contrato" data-prueba="portal-nota-titulos">
+                M4 entrega al estudiante el horario y el estado de cada sesión, pero no el título del caso ni el estado de
+                tu intento: los verás al abrir la actividad.
+              </p>
             }
           }
         </section>
@@ -137,10 +161,19 @@
                   }
                 </p>
               </div>
-              <p class="etiqueta" data-prueba="portal-guion-version">
-                Guion versión {{ n.version }} · {{ n.hashDefinicion.slice(0, 8) }}
-              </p>
+              <div class="lado">
+                <app-temporizador-intento />
+                <p class="etiqueta" data-prueba="portal-guion-version">
+                  Guion versión {{ n.version }} · {{ n.hashDefinicion.slice(0, 8) }}
+                </p>
+              </div>
             </div>
+            @if (vencidoEnExploracion()) {
+              <p class="aviso error" role="alert" data-prueba="portal-intento-vencido">
+                El tiempo máximo de este intento terminó el {{ fecha(intento()?.limiteTemporal ?? null) }}. El servidor ya no
+                permite pasar al cuestionario de este intento. Consulta con tu docente.
+              </p>
+            }
 
             <aside class="simulador" data-prueba="portal-simulador" [attr.data-estado]="simulador()">
               <div>
@@ -201,7 +234,7 @@
 
             <div class="pie">
               <button type="button" class="secundario" (click)="volver()" [disabled]="cargando()">Volver</button>
-              <button type="button" (click)="pedirFinalizarInvestigacion()" [disabled]="cargando() || confirmandoInvestigacion()"
+              <button type="button" (click)="pedirFinalizarInvestigacion()" [disabled]="cargando() || confirmandoInvestigacion() || vencidoEnExploracion()"
                 data-prueba="portal-finalizar-investigacion">
                 Finalizar investigación
               </button>
@@ -223,6 +256,7 @@
                   </p>
                 }
               </div>
+              <app-temporizador-intento />
               <div class="progreso" aria-label="Progreso">
                 <span>{{ respondidas() }} / {{ totalPreguntas() }} respondidas</span>
                 <div class="barra-progreso"><div [style.width.%]="progreso()"></div></div>

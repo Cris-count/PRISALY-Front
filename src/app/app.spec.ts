@@ -20,7 +20,7 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('presenta login y dashboard a pantalla completa y conserva la cabecera del simulador', async () => {
+  it('presenta a pantalla completa login, dashboard, portal del estudiante y simulador 3D', async () => {
     // Esta prueba verifica el layout; la secuencia cinematográfica tiene pruebas propias.
     // Evita que whenStable espere los 6,8 s de animación CSS y exceda el límite de Jasmine.
     const matchMedia = window.matchMedia.bind(window);
@@ -39,7 +39,9 @@ describe('App', () => {
       await router.navigateByUrl(ruta);
       await fixture.whenStable();
       fixture.detectChanges();
-      const completa = ruta !== '/simulador';
+      // DC-SIM-UX-03-R1: el portal y el simulador tienen cabecera propia; cualquier otra ruta conserva la global.
+      const final = router.url.split(/[?#]/)[0];
+      const completa = ['/login', '/dashboard', '/dashboard/sesiones', '/simulador-unreal', '/estudiante/portal'].includes(final);
       expect(elemento.querySelector<HTMLElement>('.encabezado')!.hidden).toBe(completa);
       expect(elemento.querySelector('main')!.classList.contains('contenido--completa')).toBe(
         completa,

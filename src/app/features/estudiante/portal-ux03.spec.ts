@@ -1,0 +1,114 @@
+import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { ContextoAcademicoUnreal, VISOR_QA_HABILITADO } from '../simulador/unreal/acceso-simulador';
+import { SESION_VISUAL_UNREAL } from '../simulador/unreal/configuracion-unreal';
+import { PortalEstudiante, grupoConvocatoria } from './portal-estudiante';
+import { ConvocatoriaEstudiante, FalloPortal, NarrativaIntentoM5, PortalEstudianteApi } from './portal-estudiante.api';
+import { RelojIntento } from './reloj-intento';
+
+const I = '11111111-1111-4111-8111-111111111111';
+const S = '33333333-3333-4333-8333-333333333333';
+const C = '44444444-4444-4444-8444-444444444444';
+const NARRATIVA = {
+  idIntento: I, idGuion: '22222222-2222-4222-8222-222222222222', version: 1, hashDefinicion: 'a'.repeat(64),
+  definicion: { formato: 'prisaly-guion-1', inicio: 'h', espacios: [{ idEspacio: 'h', titulo: 'Hospital' }], personajes: [], intervenciones: [] },
+} as unknown as NarrativaIntentoM5;
+const conv = (idSesion: string, estadoSesion: string, finPrevisto: string | null = null): ConvocatoriaEstudiante => ({
+  idConvocatoria: idSesion, idSesion, idCaso: C, estadoSesion, inicioPrevisto: null, finPrevisto, tiempoMaximoParticipacionSegundos: 3600,
+});
+
+/** DC-SIM-UX-03-R1 · panel del estudiante, cierre de sesión y vencimiento del intento en el portal. */
+describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
+  function crear(api: Partial<Record<keyof PortalEstudianteApi, unknown>>) {
+    TestBed.configureTestingModule({
+      imports: [PortalEstudiante],
+      providers: [
+        provideRouter([]),
+        { provide: VISOR_QA_HABILITADO, useValue: false },
+        { provide: PortalEstudianteApi, useValue: api },
+        { provide: SESION_VISUAL_UNREAL, useValue: null },
+      ],
+    });
+    const f = TestBed.createComponent(PortalEstudiante);
+    f.detectChanges();
+    const raiz = f.nativeElement as HTMLElement;
+    return { f, raiz, $: (sel: string) => raiz.querySelector(`[data-prueba="${sel}"]`) as HTMLElement | null };
+  }
+  afterEach(() => TestBed.inject(RelojIntento).limpiar());
+
+  it('agrupa las convocatorias solo con el estado administrativo y el plazo que entrega M4', () => {
+    const ahora = Date.parse('2026-12-01T20:00:00Z');
+    expect(grupoConvocatoria(conv(S, 'SinIniciar'), ahora)).toBe('proximas');
+    expect(grupoConvocatoria(conv(S, 'EnCurso', '2026-12-01T21:00:00Z'), ahora)).toBe('abiertas');
+    expect(grupoConvocatoria(conv(S, 'EnCurso', '2026-12-01T19:00:00Z'), ahora)).toBe('cerradas'); // RF-22: plazo vencido
+    expect(grupoConvocatoria(conv(S, 'Finalizado'), ahora)).toBe('cerradas');
+  });
+
+  it('indicadores con las cifras reales de la lista y filtros por estado', () => {
+    const lista = [conv('a1111111-1111-4111-8111-111111111111', 'EnCurso'), conv('b1111111-1111-4111-8111-111111111111', 'SinIniciar'),
+      conv('c1111111-1111-4111-8111-111111111111', 'Finalizado')];
+    const t = crear({ convocatorias: () => of(lista) });
+    const cifras = Array.from(t.raiz.querySelectorAll('[data-prueba="portal-indicadores"] dd')).map((d) => d.textContent!.trim());
+    expect(cifras).toEqual(['3', '1', '1', '1']);
+    expect(t.$('portal-sesion')!.textContent).toContain('Sesión de estudiante activa');
+    const filtro = Array.from(t.raiz.querySelectorAll('.filtro')).find((b) => b.textContent!.includes('Próximas')) as HTMLButtonElement;
+    filtro.click();
+    t.f.detectChanges();
+    expect(t.raiz.querySelectorAll('[data-prueba="portal-convocatoria"]').length).toBe(1);
+    expect(filtro.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('cerrar sesión: espera la confirmación del servidor y limpia el estado local y el contexto del visor', () => {
+    const cerrar = jasmine.createSpy('cerrarSesion').and.returnValue(of(undefined));
+    const t = crear({ convocatorias: () => of([]), cerrarSesion: cerrar });
+    const router = TestBed.inject(Router);
+    const navegar = spyOn(router, 'navigate').and.resolveTo(true);
+    sessionStorage.setItem('prisaly.portal.intentos', JSON.stringify({ [S]: I }));
+    TestBed.inject(ContextoAcademicoUnreal).actual.set({ idIntento: I, idSesion: S, idCaso: C, tituloCaso: 'Caso' });
+    t.$('portal-salir')!.click();
+    expect(cerrar).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem('prisaly.portal.intentos')).toBeNull();
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()).toBeNull();
+    expect(navegar).toHaveBeenCalledWith(['/acceso']);
+  });
+
+  it('cerrar sesión: si el servidor no confirma, no aparenta el cierre', () => {
+    const t = crear({ convocatorias: () => of([]), cerrarSesion: () => throwError(() => new FalloPortal(503, null)) });
+    const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    t.$('portal-salir')!.click();
+    t.f.detectChanges();
+    expect(navegar).not.toHaveBeenCalled();
+    expect(t.$('portal-aviso')!.textContent).toContain('No se pudo cerrar la sesión');
+  });
+
+  it('OBS-01.3: intento vencido en exploración muestra su estado real y no ofrece pasar al cuestionario', () => {
+    const ahora = Date.now();
+    const vencido = new Date(ahora - 60_000).toISOString();
+    const t = crear({
+      convocatorias: () => of([conv(S, 'EnCurso')]),
+      iniciarOReanudar: () => of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: vencido, respuestas: [], ahoraServidor: new Date(ahora).toISOString() }),
+      fase: () => of({ idIntento: I, estadoIntento: 'EnCurso', fase: 'EXPLORACION', limiteTemporal: vencido, ahoraServidor: new Date(ahora).toISOString() }),
+      narrativa: () => of(NARRATIVA),
+    });
+    (t.$('portal-entrar') as HTMLButtonElement).click();
+    t.f.detectChanges();
+    expect(t.$('portal-intento-vencido')!.textContent).toContain('El tiempo máximo de este intento terminó');
+    expect((t.$('portal-finalizar-investigacion') as HTMLButtonElement).disabled).toBeTrue();
+    expect(t.$('temporizador')!.textContent).toContain('Agotado');
+  });
+
+  it('tras R2 desde el simulador reanuda el mismo intento (no crea otro) y abre el cuestionario', () => {
+    history.replaceState({ reanudarSesion: S }, '');
+    const iniciar = jasmine.createSpy('iniciarOReanudar').and.returnValue(
+      of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }));
+    const contenido = jasmine.createSpy('contenido').and.returnValue(of({ idIntento: I, idSesion: S, caso: { idCaso: C, titulo: 'Caso QA', historia: null, escenarios: [] } }));
+    crear({
+      convocatorias: () => of([conv(S, 'EnCurso')]), iniciarOReanudar: iniciar,
+      fase: () => of({ idIntento: I, estadoIntento: 'EnCurso', fase: 'CUESTIONARIO' }), contenido,
+    });
+    history.replaceState(null, '');
+    expect(iniciar).toHaveBeenCalledOnceWith(S);
+    expect(contenido).toHaveBeenCalledOnceWith(I);
+  });
+});
