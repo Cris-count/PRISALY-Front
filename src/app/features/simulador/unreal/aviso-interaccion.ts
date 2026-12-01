@@ -41,7 +41,7 @@ export const TEXTO_RESTRINGIDO = 'Este edificio no forma parte de tu investigaci
 export function avisoInteraccion(e: EntradaAvisoInteraccion): AvisoInteraccion | null {
   if (!e.conectado || e.recuperando || e.libretaAbierta) return null;
   if (e.espacio === 'entrando') return { tipo: 'informacion', texto: `Entrando a ${e.interior ?? 'el edificio'}…` };
-  if (e.conversacion === 'abierta') return { tipo: 'informacion', texto: 'Continúa el diálogo en el panel de conversación' };
+  // DC-SIM-UX-04: con la conversación abierta el diálogo ya está sobre el vídeo (overlay); no se superpone otro aviso.
   if (e.conversacion !== 'cerrada' || !e.disponible) return null;
   const { id, categoria } = e.disponible;
   if (categoria === 'puerta' && e.espacio === 'exterior') {

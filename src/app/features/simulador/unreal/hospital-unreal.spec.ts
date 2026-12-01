@@ -76,7 +76,7 @@ describe('HospitalUnreal con narrativa y libreta reales, transporte simulado', (
     emitir('interactuable.disponible', { interactuableId: 'hosp-npc-doctor', categoria: 'npc' }); await vaciarCola();
     expect(hospital.aviso(true)).toEqual({ tipo: 'accion', tecla: 'E', texto: 'Conversar con Dr. Mendoza' });
     activarDoctor(); await vaciarCola();
-    expect(hospital.aviso(true)).toEqual({ tipo: 'informacion', texto: 'Continúa el diálogo en el panel de conversación' });
+    expect(hospital.aviso(true)).toBeNull(); // DC-SIM-UX-04: el diálogo ya está sobre el vídeo
     emitir('interactuable.no_disponible', { interactuableId: 'hosp-npc-doctor' }); await vaciarCola();
     await hospital.cerrarConversacion();
     expect(hospital.aviso(true)).toBeNull();
