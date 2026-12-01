@@ -21,6 +21,14 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       Activa el visor para usar los controles del juego. Presiona Tab para volver a los
       controles de PRISALY.
     </p>
+    <!-- DC-SIM-UX-03-R1 (OBS-04.4): cada salida hace una sola cosa. -->
+    <dl class="acciones" data-prueba="ayuda-acciones">
+      <dt>Salir de pantalla completa</dt><dd>Solo cambia la presentación; la conexión y el intento siguen.</dd>
+      <dt>Desconectar</dt><dd>Cierra la conexión con la ciudad 3D; tu intento sigue en curso.</dd>
+      <dt>Volver al portal</dt><dd>Abandona esta página; el progreso de la visita se pierde y el intento sigue en curso.</dd>
+      <dt>Finalizar investigación</dt><dd>Te lleva al cuestionario (sin retorno a la investigación).</dd>
+      <dt>Cerrar sesión</dt><dd>Desde el portal: termina tu sesión de estudiante.</dd>
+    </dl>
   `,
   styles: `
     :host { display: block; }
@@ -33,6 +41,9 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
       color: #172b4d; font: inherit; font-size: 0.8125rem; font-weight: 700;
     }
     p { margin: 0; font-size: 0.875rem; color: #344968; }
+    .acciones { margin: 12px 0 0; font-size: 0.8125rem; }
+    .acciones dt { font-weight: 700; color: #172b4d; }
+    .acciones dd { margin: 0 0 6px; color: #344968; }
   `,
 })
 export class AyudaControlesUnreal {}

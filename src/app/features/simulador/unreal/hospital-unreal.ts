@@ -75,6 +75,8 @@ export class HospitalUnreal {
   readonly puedeAbrirLibreta = computed(() => this.contextoDisponible() && !this.recuperando() && this.espacio() !== 'entrando' && ['cerrada', 'abierta'].includes(this.conversacion()));
   /** CB-05A: en la vista previa, nombre de cada NPC del caso por id espacial; null fuera de ella. */
   private readonly nombresCaso = signal<ReadonlyMap<string, string> | null>(null);
+  /** Hay guiones de un caso aplicado (estudiante o vista previa); false en la demostración. */
+  readonly casoAplicado = computed(() => this.nombresCaso() !== null);
   /** Recorrido que se muestra: en la vista previa, solo los edificios y personajes del caso, con sus nombres. */
   readonly recorridoVisible = computed(() => {
     const nombres = this.nombresCaso();

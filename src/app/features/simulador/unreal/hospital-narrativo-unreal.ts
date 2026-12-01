@@ -37,7 +37,7 @@ export interface DestinoUnreal {
       <section class="interior" aria-labelledby="hospital-titulo">
         <p class="sobretitulo">Estás dentro de</p>
         <h2 id="hospital-titulo">{{ hospital.edificioActivo()?.nombre }}</h2>
-        @if (!hospital.modal()) { <p class="indicacion">{{ hospital.edificioActivo()?.indicaciones }}</p> }
+        @if (!hospital.modal()) { <p class="indicacion" data-prueba="indicacion-interior">{{ indicacion() }}</p> }
       </section>
     }
     @if (hospital.error()) { <p class="alerta" role="alert">{{ hospital.error() }}</p> }
@@ -159,4 +159,18 @@ export class HospitalNarrativoUnreal {
     })),
   );
   readonly plaza = computed(() => this.destinos().find((d) => d.zonaId === PLAZA_UNREAL.zonaId) ?? null);
+  /**
+   * DC-SIM-UX-03-R1: con un caso aplicado, la indicación nombra solo a las personas del caso en este interior (antes
+   * citaba al paciente de la demostración aunque no estuviera habilitado). La forma de salir es la de la ficha.
+   */
+  readonly indicacion = computed(() => {
+    const interior = this.hospital.edificioActivo();
+    if (!interior) return '';
+    if (!this.hospital.casoAplicado()) return interior.indicaciones;
+    const nombres = this.hospital.recorridoVisible().find((l) => l.edificioId === interior.edificioId)?.npcs.map((n) => n.nombre) ?? [];
+    const salida = interior.indicaciones.split('conversar. ')[1] ?? '';
+    if (!nombres.length) return `En este caso no hay personas con quien conversar aquí. ${salida}`.trim();
+    const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} o ${nombres.at(-1)}` : nombres[0];
+    return `Acércate a ${lista} y pulsa E para conversar. ${salida}`.trim();
+  });
 }

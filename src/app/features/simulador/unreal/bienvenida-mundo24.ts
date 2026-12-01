@@ -1,0 +1,60 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+
+/**
+ * DC-FE-SIM-UX-02 (UX-F3) · Pantalla de conexión sobre el visor. Solo dispara la misma conexión de la página; los
+ * estados intermedios (conectando, reintentos) los muestra la capa de avisos, nunca un progreso simulado.
+ * DC-SIM-UX-03-R1 (OBS-04.1): opción de conectar ya en pantalla completa, dentro del mismo gesto del usuario.
+ */
+@Component({
+  selector: 'app-bienvenida-mundo24',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <section class="bienvenida" aria-labelledby="titulo-bienvenida" data-prueba="pantalla-conexion">
+      <p class="sobretitulo">PRISALY · MUNDO-24</p>
+      <h2 id="titulo-bienvenida">Bienvenido a MUNDO-24</h2>
+      <p class="subtitulo">Tu entorno de investigación académica</p>
+      <p class="detalle">Recorre la ciudad desde el navegador, sin instalar nada en tu computador.</p>
+      @if (reconectar()) {
+        <p class="detalle">
+          Al reconectar regresarás al último acceso o zona confirmada. Tus conversaciones, pistas y
+          notas continúan en esta página.
+        </p>
+      }
+      <div class="botones">
+        <button type="button" class="primario" (click)="conectar.emit()">
+          {{ reconectar() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
+        </button>
+        @if (!pantallaCompleta()) {
+          <button type="button" class="secundario" (click)="conectarInmersivo.emit()" data-prueba="conectar-inmersivo">Conectar en pantalla completa</button>
+        }
+      </div>
+    </section>
+  `,
+  styles: `
+    :host { position: absolute; inset: 0; z-index: 4; display: block; }
+    .bienvenida {
+      height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 24px;
+      text-align: center; color: #fff;
+      /* Opaco: tapa el aviso «Conecta la ciudad 3D…» de la capa de avisos, que repetiría el mensaje. */
+      background: radial-gradient(circle at 50% 35%, #0b4a9a, #052650 70%);
+    }
+    p { margin: 0; }
+    .sobretitulo { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: #ffad35; }
+    h2 { margin: 0; font-size: clamp(1.375rem, 3vw, 2.25rem); line-height: 1.15; white-space: normal; }
+    .subtitulo { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #dbe8f7; }
+    .detalle { max-width: 48ch; font-size: 0.875rem; color: #c3d5ea; }
+    .botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+    button { min-height: 2.75rem; padding: 8px 24px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
+    .primario { border: 1px solid #ff861b; background: #ff861b; color: #201000; }
+    .primario:hover { background: #ff9b36; }
+    .secundario { border: 1px solid rgb(255 255 255 / 0.6); background: transparent; color: #fff; font-weight: 600; }
+    button:focus-visible { outline: 3px solid #ffad35; outline-offset: 3px; }
+    @media (max-width: 640px) { :host { position: static; } }
+  `,
+})
+export class BienvenidaMundo24 {
+  readonly reconectar = input(false);
+  readonly pantallaCompleta = input(false);
+  readonly conectar = output<void>();
+  readonly conectarInmersivo = output<void>();
+}

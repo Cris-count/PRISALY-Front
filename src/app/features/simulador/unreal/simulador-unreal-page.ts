@@ -9,6 +9,7 @@ import { cargarCatalogoVisual, derivarCasoConfigurar, guionMotorParaPuesto, nuev
 import {
   ChangeDetectionStrategy,
   Component,
+  untracked,
   DestroyRef,
   ElementRef,
   InjectionToken,
@@ -28,6 +29,13 @@ import {
 import { INTERIORES_NARRATIVOS_UNREAL } from './interiores-narrativos-unreal';
 import { LibretaPanel } from '../investigacion/libreta-panel';
 import { AyudaControlesUnreal } from './ayuda-controles-unreal';
+import { ExpedienteCasoUnreal } from './expediente-caso-unreal';
+import { HerramientaInmersiva, HudInmersivoUnreal } from './hud-inmersivo-unreal';
+import { ConfirmacionSimulador } from './confirmacion-simulador';
+import { BienvenidaMundo24 } from './bienvenida-mundo24';
+import { RelojIntento } from '../../estudiante/reloj-intento';
+import { TemporizadorIntento } from '../../estudiante/temporizador-intento';
+import { mensajePortal } from '../../estudiante/mensajes-portal';
 import { CARGAR_ESQUEMAS_UNREAL } from './protocolo/cargar-esquemas-browser';
 import { Mensaje } from './protocolo/validador-mensaje';
 import { PuenteUnreal } from './puente/puente-unreal';
@@ -73,7 +81,11 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
 @Component({
   selector: 'app-simulador-unreal-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [HospitalNarrativoUnreal, AvisosVisorMundo, ConversacionOverlayUnreal, LibretaPanel, AyudaControlesUnreal],
+  imports: [
+    HospitalNarrativoUnreal, AvisosVisorMundo, ConversacionOverlayUnreal, LibretaPanel, AyudaControlesUnreal,
+    ExpedienteCasoUnreal, HudInmersivoUnreal, ConfirmacionSimulador, TemporizadorIntento,
+    BienvenidaMundo24,
+  ],
   providers: [
     LibretaStore,
     AdaptadorPistasNarrativas,
@@ -81,7 +93,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
     HospitalUnreal,
   ],
   template: `
-    <div class="sim" [class.sin-panel]="!panelAbierto()">
+    <div class="sim" #raiz [class.sin-panel]="!panelAbierto()" [class.inmersivo]="pantallaCompleta()">
       <!-- Zona A · identidad y estado real de la conexión -->
       <header class="sim-cabecera">
         <div class="marca">
@@ -91,9 +103,15 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
             <p class="lema">Entorno de investigación inmersiva</p>
           </div>
         </div>
-        <p class="conexion" [attr.data-estado]="estadoConexion().tipo" data-prueba="estado-conexion">
-          <span class="indicador" aria-hidden="true"></span>{{ estadoConexion().texto }}
-        </p>
+        <div class="cabecera-der">
+          @if (esRecorridoAcademico) { <app-temporizador-intento [oscuro]="true" class="oscuro-contexto" /> }
+          <p class="conexion" [attr.data-estado]="estadoConexion().tipo" data-prueba="estado-conexion">
+            <span class="indicador" aria-hidden="true"></span>{{ estadoConexion().texto }}
+          </p>
+          @if (asignacion) {
+            <button type="button" class="inmersivo-btn" (click)="alternarPantallaCompleta()" data-prueba="pantalla-completa">Pantalla completa</button>
+          }
+        </div>
       </header>
 
       <!-- Zona B · contexto académico -->
@@ -181,21 +199,23 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
             <app-avisos-visor-mundo [aviso]="avisoInteraccion()" [conexion]="avisoConexion()" />
             <app-conversacion-overlay-unreal (conversacionCerrada)="enfocarVisor()" />
             @if (asignacion && !conectado() && !ocupado() && reintento() === null) {
-              <section class="bienvenida" aria-labelledby="titulo-bienvenida" data-prueba="pantalla-conexion">
-                <p class="sobretitulo">PRISALY · MUNDO-24</p>
-                <h2 id="titulo-bienvenida">Bienvenido a MUNDO-24</h2>
-                <p class="subtitulo">Tu entorno de investigación académica</p>
-                <p class="detalle">Recorre la ciudad desde el navegador, sin instalar nada en tu computador.</p>
-                @if (hospital.ultimaZona()) {
-                  <p class="detalle">
-                    Al reconectar regresarás al último acceso o zona confirmada. Tus conversaciones, pistas y
-                    notas continúan en esta página.
-                  </p>
-                }
-                <button type="button" class="primario" (click)="conectar()">
-                  {{ hospital.ultimaZona() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
-                </button>
-              </section>
+              <app-bienvenida-mundo24 [reconectar]="hospital.ultimaZona() !== null" [pantallaCompleta]="pantallaCompleta()"
+                (conectar)="conectar()" (conectarInmersivo)="conectarInmersivo()" />
+            }
+            @if (pantallaCompleta()) {
+              <app-hud-inmersivo-unreal
+                [ubicacion]="ubicacion()"
+                [conexion]="estadoConexion().texto"
+                [conversaciones]="recorridoListo() ? hospital.conversacionesTerminadas() + ' de ' + hospital.totalConversaciones() : '—'"
+                [academico]="esRecorridoAcademico"
+                [puedeFinalizar]="puedeFinalizar()"
+                [libretaDisponible]="hospital.puedeAbrirLibreta()"
+                [activa]="panelAbierto() ? seccion() : null"
+                (salir)="alternarPantallaCompleta()"
+                (herramienta)="herramientaInmersiva($event)"
+                (libreta)="hospital.abrirLibreta()"
+                (finalizar)="pedirFinalizar()"
+              />
             }
             @if (requiereReproduccion()) {
               <div class="reproduccion">
@@ -227,21 +247,8 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
                 (caminar)="caminarA($event)"
               />
               @if (seccion() === 'caso') {
-                <section class="caso" data-prueba="panel-caso">
-                  <dl>
-                    <div><dt>Caso</dt><dd>{{ tituloAcademico || (esVistaPrevia ? 'Caso guardado en el constructor de casos' : 'Sin caso académico: recorrido de demostración') }}</dd></div>
-                    <div><dt>Modalidad</dt><dd>{{ modo }}</dd></div>
-                    @if (casoAplicable) {
-                      <div>
-                        <dt>Personajes del caso</dt>
-                        <dd>{{ personajesCaso().length ? personajesCaso().join(', ') : 'Se muestran cuando la ciudad 3D confirma el caso.' }}</dd>
-                      </div>
-                    }
-                  </dl>
-                  @if (esRecorridoAcademico) {
-                    <p>«Finalizar investigación» está en el portal académico y pide confirmación antes de pasar al cuestionario.</p>
-                  }
-                </section>
+                <app-expediente-caso-unreal data-prueba="panel-caso" [guion]="guionCaso()" [titulo]="tituloAcademico" [modo]="modo"
+                  [academico]="esRecorridoAcademico" [vistaPrevia]="esVistaPrevia" [cargando]="cargandoGuion()" />
               }
               @if (seccion() === 'ayuda') {
                 <app-ayuda-controles-unreal data-prueba="panel-ayuda" />
@@ -253,7 +260,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
 
       <!-- Zona F · barra inferior -->
       <footer class="sim-pie">
-        <button type="button" (click)="volverAlPortal()">
+        <button type="button" (click)="pedirVolver()" data-prueba="volver-portal">
           {{ esVistaPrevia ? 'Volver al panel docente' : 'Volver al portal académico' }}
         </button>
         <div class="pie-centro">
@@ -265,7 +272,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
               } @else if (conectado()) {
                 Haz clic en el visor para caminar · Tab vuelve a los controles de PRISALY
               } @else if (esRecorridoAcademico) {
-                «Finalizar investigación» está en el portal académico
+                Conecta la ciudad para investigar · «Finalizar investigación» te lleva al cuestionario
               }
             </p>
           }
@@ -273,9 +280,23 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
         @if (asignacion) {
           <button type="button" (click)="desconectar()" [disabled]="!ocupado() && !conectado()">Desconectar</button>
         }
+        @if (puedeFinalizar()) {
+          <button type="button" class="primario" (click)="pedirFinalizar()" data-prueba="finalizar-investigacion">Finalizar investigación</button>
+        }
       </footer>
     </div>
     @if (hospital.libretaAbierta()) { <app-libreta-panel (cerrar)="hospital.cerrarLibreta()" /> }
+    @if (confirmando() === 'finalizar') {
+      <app-confirmacion-simulador id="finalizar" titulo="¿Finalizar la investigación?"
+        [lineas]="['Al finalizar la investigación pasarás al cuestionario. No podrás volver a la fase de investigación de este intento.']"
+        textoConfirmar="Sí, ir al cuestionario" textoCancelar="Seguir investigando" textoOcupado="Abriendo el cuestionario…"
+        [ocupado]="finalizando()" [error]="errorFinalizar()" (confirmar)="finalizarInvestigacion()" (cancelar)="cancelarConfirmacion()" />
+    }
+    @if (confirmando() === 'salir') {
+      <app-confirmacion-simulador id="salir" titulo="¿Volver al portal académico?"
+        [lineas]="avisoSalida" textoConfirmar="Volver al portal" textoCancelar="Seguir en el simulador"
+        (confirmar)="volverAlPortal()" (cancelar)="cancelarConfirmacion()" />
+    }
   `,
   styles: `
     /*
@@ -461,25 +482,6 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       object-fit: contain;
       display: block;
     }
-    .bienvenida {
-      position: absolute;
-      inset: 0;
-      z-index: 4;
-      display: grid;
-      align-content: center;
-      justify-items: center;
-      gap: var(--sim-espacio-2);
-      padding: var(--sim-espacio-5);
-      text-align: center;
-      color: #fff;
-      /* Opaco: tapa el aviso «Conecta la ciudad 3D…» de la capa de avisos, que repetiría el mensaje. */
-      background: radial-gradient(circle at 50% 35%, #0b4a9a, var(--sim-institucional) 70%);
-    }
-    .bienvenida .sobretitulo { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: #ffad35; }
-    .bienvenida h2 { margin: 0; font-size: clamp(1.375rem, 3vw, 2.25rem); line-height: 1.15; }
-    .bienvenida .subtitulo { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #dbe8f7; }
-    .bienvenida .detalle { max-width: 48ch; font-size: 0.875rem; color: #c3d5ea; }
-    .bienvenida .primario { margin-top: var(--sim-espacio-3); min-height: 2.75rem; padding-inline: var(--sim-espacio-5); }
     .reproduccion { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgb(5 38 80 / 0.6); }
     .pendiente, .alerta {
       padding: var(--sim-espacio-3) var(--sim-espacio-4);
@@ -509,10 +511,6 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
     .panel-cabecera h2 { margin: 0; font-size: 1rem; }
     .plegar { flex: none; min-height: 2.25rem; padding: var(--sim-espacio-1) var(--sim-espacio-3); font-size: 0.8125rem; white-space: nowrap; }
     .panel-cuerpo[hidden], app-hospital-narrativo-unreal[hidden] { display: none; }
-    .caso dl { display: grid; gap: var(--sim-espacio-3); margin: 0 0 var(--sim-espacio-3); }
-    .caso dt { font-size: 0.75rem; font-weight: 700; color: var(--sim-texto-2); }
-    .caso dd { margin: 0; }
-    .caso p { font-size: 0.875rem; color: var(--sim-texto-2); }
 
     /* Zona F */
     .sim-pie {
@@ -531,6 +529,19 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
     .pista-uso { font-size: 0.8125rem; color: var(--sim-texto-2); }
     .pista-uso:empty { display: none; }
 
+    .cabecera-der { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sim-espacio-3); }
+    .inmersivo-btn { min-height: 2.25rem; border-color: rgb(255 255 255 / 0.5); background: transparent; color: #fff; }
+    .inmersivo-btn:hover:not(:disabled) { background: var(--sim-banner); }
+    /*
+     * DC-SIM-UX-03-R1 · modo inmersivo (OBS-04.1/04.2): el mismo contenedor en pantalla completa. El vídeo ocupa el
+     * máximo 16:9 que cabe; el resto de zonas se ocultan y las herramientas flotan (HUD y panel).
+     */
+    .sim.inmersivo { display: grid; place-items: center; min-height: 100vh; background: #000; }
+    .inmersivo .sim-cabecera, .inmersivo .sim-contexto, .inmersivo .sim-nav, .inmersivo .sim-pie { display: none; }
+    .inmersivo .sim-cuerpo { display: block; padding: 0; width: 100%; }
+    .inmersivo .escena { width: min(100vw, calc(100vh * 16 / 9)); border-radius: 0; box-shadow: none; }
+    .inmersivo .sim-panel { position: fixed; z-index: 6; top: 72px; right: 10.5rem; width: min(24rem, 40vw); max-height: calc(100vh - 160px); }
+    .inmersivo.sin-panel .sim-panel { display: none; }
     /* < 1200 px: una sola columna; el panel de investigación va debajo del visor. */
     @media (max-width: 1199px) {
       .sim-cuerpo, .sin-panel .sim-cuerpo { grid-template-columns: minmax(0, 1fr); }
@@ -543,8 +554,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       .escena { overflow: visible; border-radius: var(--sim-radio-l); }
       .sim-pie { flex-wrap: wrap; position: static; }
       .pie-centro { order: -1; flex-basis: 100%; }
-      .bienvenida { position: static; }
-      .escena:has(.bienvenida) .visor { display: none; }
+      .escena:has(app-bienvenida-mundo24) .visor { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       button { transition: none; }
@@ -580,8 +590,11 @@ export class SimuladorUnrealPage {
   mostrar(seccion: SeccionPanel): void {
     this.seccion.set(seccion);
     this.panelAbierto.set(true);
+    if (seccion === 'caso') this.cargarGuionExpediente();
   }
   volverAlPortal(): void {
+    this.confirmando.set(null);
+    this.salirDePantallaCompleta();
     this.cancelarReconexion();
     this.limpiar();
     this.contextoAcademico.actual.set(null);
@@ -596,6 +609,28 @@ export class SimuladorUnrealPage {
 
   readonly hospital = inject(HospitalUnreal);
   readonly asignacion = inject(SESION_VISUAL_UNREAL);
+  /** DC-SIM-UX-03-R1 · reloj del intento compartido con el portal (OBS-03.2) y fase persistida (P2). */
+  readonly reloj = inject(RelojIntento);
+  readonly faseIntento = signal<'SIN_FASES' | 'EXPLORACION' | 'CUESTIONARIO' | null>(null);
+  /** Guion del caso para el expediente (OBS-05): P1 en el intento del estudiante, M3 en la vista previa. */
+  readonly guionCaso = signal<GuionM3 | null>(null);
+  readonly cargandoGuion = signal(false);
+  private readonly raiz = viewChild.required<ElementRef<HTMLDivElement>>('raiz');
+  /** OBS-04.1: modo inmersivo = el mismo contenedor de la página en pantalla completa (mismo reproductor y conexión). */
+  readonly pantallaCompleta = signal(false);
+  readonly confirmando = signal<'finalizar' | 'salir' | null>(null);
+  readonly finalizando = signal(false);
+  readonly errorFinalizar = signal<string | null>(null);
+  /** OBS-04.7: R2 desde el simulador solo en exploración, con el intento en curso y dentro de su límite. */
+  readonly puedeFinalizar = computed(
+    () => this.esRecorridoAcademico && this.faseIntento() === 'EXPLORACION' && !this.reloj.vencido(),
+  );
+  /** OBS-04.8: lo que pasa al salir, sin afirmar persistencias que no existen. */
+  readonly avisoSalida: readonly string[] = [
+    'Salir del simulador no finaliza tu intento: podrás retomarlo desde el portal.',
+    'El tiempo del intento sigue corriendo según su límite.',
+    'El progreso de esta visita (conversaciones, libreta y notas de esta página) no se guarda en el servidor y se perderá; al volver, la ciudad empieza de nuevo.',
+  ];
   private readonly fabrica = inject(FABRICA_REPRODUCTOR_UNREAL);
   private readonly cargarEsquemas = inject(CARGAR_ESQUEMAS_UNREAL);
   private readonly zona = inject(NgZone);
@@ -677,9 +712,134 @@ export class SimuladorUnrealPage {
       const permitir = this.conectado() && this.foco() && !this.hospital.ocupado();
       this.reproductor?.permitirEntrada(permitir);
     });
+    const alCambiarPantalla = () => {
+      const activa = document.fullscreenElement === this.raiz().nativeElement;
+      if (activa === this.pantallaCompleta()) return;
+      this.zona.run(() => {
+        this.pantallaCompleta.set(activa);
+        // Al entrar, el vídeo queda libre; al salir vuelve el panel. La conexión, el intento y el progreso no cambian.
+        this.panelAbierto.set(!activa);
+        if (this.conectado()) setTimeout(() => this.enfocarVisor());
+      });
+    };
+    document.addEventListener('fullscreenchange', alCambiarPantalla);
+    const academico = this.contextoAcademico.actual();
+    if (this.esRecorridoAcademico && academico) this.cargarIntento(academico.idIntento);
+    // Al llegar al límite se vuelve a preguntar al servidor: el reloj del navegador nunca decide.
+    let sincronizado = false;
+    effect(() => {
+      if (!this.reloj.vencido() || sincronizado || !academico) return;
+      sincronizado = true;
+      untracked(() => this.leerFase(academico.idIntento));
+    });
     inject(DestroyRef).onDestroy(() => {
+      document.removeEventListener('fullscreenchange', alCambiarPantalla);
       this.cancelarReconexion();
       this.limpiar();
+    });
+  }
+
+  /** P2 del intento: fase y límite para el reloj. Solo lectura. */
+  private cargarIntento(idIntento: string): void {
+    this.leerFase(idIntento);
+  }
+
+  /**
+   * OBS-05: el expediente usa el guion ya cargado al configurar el caso; si se abre antes de conectar, lo pide una vez
+   * a P1 (el mismo documento fijado en el intento). En la vista previa llega al conectar (M3).
+   */
+  private cargarGuionExpediente(): void {
+    const academico = this.contextoAcademico.actual();
+    if (!this.esRecorridoAcademico || !academico || this.guionCaso() || this.cargandoGuion()) return;
+    this.cargandoGuion.set(true);
+    this.portalApi.narrativa(academico.idIntento).subscribe({
+      next: (n) => {
+        if (!this.guionCaso()) this.guionCaso.set(n.definicion);
+        this.cargandoGuion.set(false);
+      },
+      error: () => this.cargandoGuion.set(false),
+    });
+  }
+
+  private leerFase(idIntento: string): void {
+    this.portalApi.fase(idIntento).subscribe({
+      next: (f) => {
+        this.faseIntento.set(f.estadoIntento === 'EnCurso' ? f.fase : null);
+        if (f.estadoIntento === 'EnCurso') this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor);
+      },
+      error: () => this.faseIntento.set(null),
+    });
+  }
+
+  alternarPantallaCompleta(): void {
+    if (this.pantallaCompleta()) return this.salirDePantallaCompleta();
+    const raiz = this.raiz().nativeElement;
+    if (typeof raiz.requestFullscreen !== 'function') {
+      this.estado.set('Este navegador no permite la pantalla completa; sigues en el modo académico.');
+      return;
+    }
+    raiz.requestFullscreen().catch(() =>
+      this.estado.set('El navegador no permitió la pantalla completa; sigues en el modo académico.'),
+    );
+  }
+
+  /** La solicitud ocurre dentro del clic (gesto del usuario); si el navegador la rechaza, se conecta igual. */
+  conectarInmersivo(): Promise<void> {
+    if (!this.pantallaCompleta()) this.alternarPantallaCompleta();
+    return this.conectar();
+  }
+
+  private salirDePantallaCompleta(): void {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+  }
+
+  herramientaInmersiva(seccion: HerramientaInmersiva): void {
+    if (this.panelAbierto() && this.seccion() === seccion) this.panelAbierto.set(false);
+    else this.mostrar(seccion);
+  }
+
+  pedirFinalizar(): void {
+    if (!this.puedeFinalizar()) return;
+    this.errorFinalizar.set(null);
+    this.confirmando.set('finalizar');
+  }
+
+  pedirVolver(): void {
+    if (this.esRecorridoAcademico && this.asignacion) this.confirmando.set('salir');
+    else this.volverAlPortal();
+  }
+
+  cancelarConfirmacion(): void {
+    if (this.finalizando()) return;
+    this.confirmando.set(null);
+    if (this.conectado()) setTimeout(() => this.enfocarVisor());
+  }
+
+  /**
+   * OBS-04.7 · R2 con la operación existente (P3 POST .../cuestionario, atómica e idempotente en M5). Al confirmarse,
+   * el portal reanuda ese mismo intento (no crea otro) y muestra el cuestionario. Si M5 lo rechaza (p. ej.
+   * LIMITE_TEMPORAL_VENCIDO), se informa el motivo real y el estudiante sigue en el simulador.
+   */
+  finalizarInvestigacion(): void {
+    const contexto = this.contextoAcademico.actual();
+    if (!contexto || this.finalizando()) return;
+    this.finalizando.set(true);
+    this.errorFinalizar.set(null);
+    this.portalApi.iniciarCuestionario(contexto.idIntento).subscribe({
+      next: () => {
+        this.finalizando.set(false);
+        this.confirmando.set(null);
+        this.salirDePantallaCompleta();
+        this.cancelarReconexion();
+        this.limpiar();
+        this.contextoAcademico.actual.set(null);
+        void this.router.navigate(['/estudiante/portal'], { state: { reanudarSesion: contexto.idSesion } });
+      },
+      error: (e: unknown) => {
+        this.finalizando.set(false);
+        this.errorFinalizar.set(mensajePortal(e));
+        this.leerFase(contexto.idIntento);
+      },
     });
   }
 
@@ -855,6 +1015,8 @@ export class SimuladorUnrealPage {
       else if (zonaId === PLAZA_UNREAL.zonaId) this.confirmarUbicacion('Plaza Central');
     } else if (mensaje.tipo === 'zona.salio' && this.hospital.espacio() === 'exterior') {
       this.ubicacion.set('En recorrido');
+      // La barra inferior no conserva una ubicación que ya no es la actual.
+      if (this.estado().startsWith('Ubicación confirmada:')) this.estado.set('En recorrido por la ciudad.');
     }
     const interiorAnterior = this.hospital.edificioActivo();
     const estabaEnInterior = this.hospital.enInterior();
@@ -941,6 +1103,7 @@ export class SimuladorUnrealPage {
       this.estado.set('Cargando el caso guardado en el servidor…');
       const [guion, catalogo] = await Promise.all([fuente.cargar(), cargarCatalogoVisual()]);
       if (generacion !== this.generacion) return null;
+      this.guionCaso.set(guion);
       const previo = fuente.aplicado();
       let datos = await derivarCasoConfigurar(guion, catalogo, previo?.contexto ?? nuevoContextoVisual());
       if (previo && previo.huella !== datos.huella) datos = { ...datos, idContextoVisual: nuevoContextoVisual() };
