@@ -738,6 +738,10 @@ describe('SimuladorUnrealPage', () => {
       expect(getComputedStyle(escena.querySelector('app-conversacion-overlay-unreal')!).position).toBe('absolute');
       expect(panel.querySelector('[data-prueba="hablante"]')!.textContent).toContain('Dr. Mendoza');
       expect(panel.querySelector('[data-prueba="cargo"]')!.textContent).toContain('en guardia');
+      expect(panel.querySelector('.lugar')!.textContent).toContain('Hospital Central');
+      const total = prueba.pagina.hospital.vista()!.totalDialogos;
+      expect(total).toBeGreaterThan(0);
+      expect(panel.querySelector('[data-prueba="progreso"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(`Conversación · 1 de ${total}`);
       expect(raiz(prueba).querySelectorAll('[data-prueba="panel-conversacion"]').length).toBe(1);
       expect((prueba.reproductor.permitirEntrada as jasmine.Spy).calls.mostRecent().args[0]).toBeFalse();
       prueba.pagina.desconectar();

@@ -20,6 +20,8 @@ export interface VistaHospital {
   readonly dialogo: MotorNarrativo['dialogoActual'];
   readonly decisiones: MotorNarrativo['decisionesDisponibles'];
   readonly terminado: boolean;
+  /** DC-SIM-UX-01: diálogos de la escena actual (para «Conversación · n de N»). */
+  readonly totalDialogos: number;
 }
 
 export interface ProgresoInteriorUnreal {
@@ -324,7 +326,7 @@ export class HospitalUnreal {
     const interior = this.edificioActivo();
     const motor = interior && this.narrativaActual.obtenerMotor(interior.edificioId);
     if (motor) {
-      this.vista.set({ estado: motor.estado, dialogo: motor.dialogoActual, decisiones: motor.decisionesDisponibles, terminado: motor.terminado });
+      this.vista.set({ estado: motor.estado, dialogo: motor.dialogoActual, decisiones: motor.decisionesDisponibles, terminado: motor.terminado, totalDialogos: motor.dialogos.length });
       const npcId = this.npcActivo().espacialId;
       const estado: ProgresoInteriorUnreal['npcs'][number]['estado'] = motor.terminado ? 'completado' : 'en_curso';
       this.recorrido.update(actual => actual.map(e => e.edificioId === interior!.edificioId ? {
