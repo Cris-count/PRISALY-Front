@@ -3,7 +3,8 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 /**
  * DC-FE-SIM-UX-02 (UX-F3) · Pantalla de conexión sobre el visor. Solo dispara la misma conexión de la página; los
  * estados intermedios (conectando, reintentos) los muestra la capa de avisos, nunca un progreso simulado.
- * DC-SIM-UX-03-R1 (OBS-04.1): opción de conectar ya en pantalla completa, dentro del mismo gesto del usuario.
+ * DC-SIM-UX-03-R1 (OBS-04.1) / R2 (AJ-02): «Conectar ciudad 3D» pide la pantalla completa dentro del mismo gesto del
+ * usuario y después conecta; «Conectar sin pantalla completa» conecta en el modo académico.
  */
 @Component({
   selector: 'app-bienvenida-mundo24',
@@ -21,13 +22,19 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
         </p>
       }
       <div class="botones">
-        <button type="button" class="primario" (click)="conectar.emit()">
-          {{ reconectar() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
-        </button>
-        @if (!pantallaCompleta()) {
-          <button type="button" class="secundario" (click)="conectarInmersivo.emit()" data-prueba="conectar-inmersivo">Conectar en pantalla completa</button>
+        @if (pantallaCompleta()) {
+          <button type="button" class="primario" (click)="conectar.emit()">
+            {{ reconectar() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
+          </button>
+        } @else {
+          <!-- DC-SIM-UX-03-R2 (AJ-02): el recorrido empieza en pantalla completa; la solicitud ocurre en este mismo clic. -->
+          <button type="button" class="primario" (click)="conectarInmersivo.emit()" data-prueba="conectar-inmersivo">
+            {{ reconectar() ? 'Reconectar y recuperar recorrido' : 'Conectar ciudad 3D' }}
+          </button>
+          <button type="button" class="secundario" (click)="conectar.emit()" data-prueba="conectar-academico">Conectar sin pantalla completa</button>
         }
       </div>
+      @if (!pantallaCompleta()) { <p class="detalle">Se abrirá en pantalla completa. Puedes salir cuando quieras con «Salir de pantalla completa» o Esc.</p> }
     </section>
   `,
   styles: `

@@ -266,6 +266,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
         </button>
         <div class="pie-centro">
           <p role="status" aria-live="polite" class="estado">{{ estado() }}</p>
+          @if (avisoPantalla()) { <p class="pista-uso" role="status" data-prueba="aviso-pantalla-completa">{{ avisoPantalla() }}</p> }
           @if (asignacion) {
             <p class="pista-uso" data-prueba="indicacion-pie">
               @if (hospital.enInterior()) {
@@ -285,19 +286,20 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
           <button type="button" class="primario" (click)="pedirFinalizar()" data-prueba="finalizar-investigacion">Finalizar investigación</button>
         }
       </footer>
+      <!-- DC-SIM-UX-03-R2 (AJ-03): dentro de .sim para que se vean también en pantalla completa. -->
+      @if (hospital.libretaAbierta()) { <app-libreta-panel (cerrar)="hospital.cerrarLibreta()" /> }
+      @if (confirmando() === 'finalizar') {
+        <app-confirmacion-simulador id="finalizar" titulo="¿Finalizar la investigación?"
+          [lineas]="['Al finalizar la investigación pasarás al cuestionario. No podrás volver a la fase de investigación de este intento.']"
+          textoConfirmar="Sí, ir al cuestionario" textoCancelar="Seguir investigando" textoOcupado="Abriendo el cuestionario…"
+          [ocupado]="finalizando()" [error]="errorFinalizar()" (confirmar)="finalizarInvestigacion()" (cancelar)="cancelarConfirmacion()" />
+      }
+      @if (confirmando() === 'salir') {
+        <app-confirmacion-simulador id="salir" titulo="¿Volver al portal académico?"
+          [lineas]="avisoSalida" textoConfirmar="Volver al portal" textoCancelar="Seguir en el simulador"
+          (confirmar)="volverAlPortal()" (cancelar)="cancelarConfirmacion()" />
+      }
     </div>
-    @if (hospital.libretaAbierta()) { <app-libreta-panel (cerrar)="hospital.cerrarLibreta()" /> }
-    @if (confirmando() === 'finalizar') {
-      <app-confirmacion-simulador id="finalizar" titulo="¿Finalizar la investigación?"
-        [lineas]="['Al finalizar la investigación pasarás al cuestionario. No podrás volver a la fase de investigación de este intento.']"
-        textoConfirmar="Sí, ir al cuestionario" textoCancelar="Seguir investigando" textoOcupado="Abriendo el cuestionario…"
-        [ocupado]="finalizando()" [error]="errorFinalizar()" (confirmar)="finalizarInvestigacion()" (cancelar)="cancelarConfirmacion()" />
-    }
-    @if (confirmando() === 'salir') {
-      <app-confirmacion-simulador id="salir" titulo="¿Volver al portal académico?"
-        [lineas]="avisoSalida" textoConfirmar="Volver al portal" textoCancelar="Seguir en el simulador"
-        (confirmar)="volverAlPortal()" (cancelar)="cancelarConfirmacion()" />
-    }
   `,
   styles: `
     /*
@@ -619,6 +621,8 @@ export class SimuladorUnrealPage {
   private readonly raiz = viewChild.required<ElementRef<HTMLDivElement>>('raiz');
   /** OBS-04.1: modo inmersivo = el mismo contenedor de la página en pantalla completa (mismo reproductor y conexión). */
   readonly pantallaCompleta = signal(false);
+  /** AJ-02: el navegador rechazó la pantalla completa; se sigue en el modo académico con la conexión intacta. */
+  readonly avisoPantalla = signal<string | null>(null);
   readonly confirmando = signal<'finalizar' | 'salir' | null>(null);
   readonly finalizando = signal(false);
   readonly errorFinalizar = signal<string | null>(null);
@@ -777,11 +781,13 @@ export class SimuladorUnrealPage {
     if (this.pantallaCompleta()) return this.salirDePantallaCompleta();
     const raiz = this.raiz().nativeElement;
     if (typeof raiz.requestFullscreen !== 'function') {
-      this.estado.set('Este navegador no permite la pantalla completa; sigues en el modo académico.');
+      this.avisoPantalla.set('Este navegador no permite la pantalla completa; sigues en el modo académico.');
       return;
     }
-    raiz.requestFullscreen().catch(() =>
-      this.estado.set('El navegador no permitió la pantalla completa; sigues en el modo académico.'),
+    // Se llama de forma síncrona dentro del clic: la activación del usuario sigue vigente.
+    raiz.requestFullscreen().then(
+      () => this.avisoPantalla.set(null),
+      () => this.avisoPantalla.set('El navegador no permitió la pantalla completa; sigues en el modo académico. Puedes activarla con «Pantalla completa».'),
     );
   }
 

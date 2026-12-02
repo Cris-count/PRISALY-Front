@@ -86,10 +86,12 @@ export interface DestinoUnreal {
       @for (pista of libreta.estado().pistas; track pista.id) {
         <article class="pista"><h3>{{ pista.titulo }}</h3><p>{{ pista.descripcion }}</p><p class="origen">Origen: {{ pista.origen.lugar }}</p></article>
       } @empty {
-        <p class="vacio">Todavía no has obtenido pistas. Aparecen cuando un personaje te entrega información durante una conversación.</p>
+        <p class="vacio">{{ hospital.casoAplicado()
+          ? 'Las conversaciones de este caso no generan pistas automáticas. Registra lo que descubras en «Mis notas» de la libreta.'
+          : 'Todavía no has obtenido pistas. En la demostración aparecen cuando un personaje te entrega información.' }}</p>
       }
       @if (libreta.estado().notas.length) { <p class="nota-conteo">Notas personales: {{ libreta.estado().notas.length }}</p> }
-      <p class="aviso-progreso">El progreso se conserva al salir y reingresar mientras sigas en esta página. Se pierde al recargar la página.</p>
+      <p class="aviso-progreso" data-prueba="aviso-progreso">Las conversaciones y la libreta se conservan mientras sigas en esta página: al entrar y salir de edificios, al desconectar y reconectar o al cambiar a pantalla completa. Se pierden al volver al portal, recargar o cerrar sesión: no se guardan en el servidor.</p>
     </section>
   `,
   styles: `

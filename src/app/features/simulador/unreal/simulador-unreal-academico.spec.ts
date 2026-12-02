@@ -407,7 +407,8 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
       p.pagina.alternarPantallaCompleta();
       await pasar(p);
       expect(p.pagina.pantallaCompleta()).toBeFalse();
-      expect(p.pagina.estado()).toContain('sigues en el modo académico');
+      expect(p.pagina.avisoPantalla()).toContain('sigues en el modo académico');
+      expect(raizDe(p).querySelector('[data-prueba="aviso-pantalla-completa"]')).toBeTruthy();
     });
 
     it('intento vencido: el simulador no ofrece R2', async () => {
@@ -420,6 +421,59 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
       await pasar(p);
       expect(p.pagina.puedeFinalizar()).toBeFalse();
       expect(raizDe(p).querySelector('[data-prueba="finalizar-investigacion"]')).toBeNull();
+    });
+
+
+    it('AJ-02: «Conectar ciudad 3D» pide pantalla completa en el mismo clic y conecta aunque el navegador la rechace', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const raiz = raizDe(p).querySelector('.sim') as HTMLElement;
+      const pedir = spyOn(raiz, 'requestFullscreen').and.rejectWith(new TypeError('denegado'));
+      const boton = raizDe(p).querySelector('[data-prueba="conectar-inmersivo"]') as HTMLButtonElement;
+      expect(boton.textContent!.trim()).toBe('Conectar ciudad 3D');
+      boton.click();
+      expect(pedir).toHaveBeenCalledTimes(1); // síncrono: antes de cualquier espera
+      expect(p.fabrica).toHaveBeenCalledTimes(0); // la conexión arranca después (carga de esquemas)
+      for (let i = 0; i < 40 && p.fabrica.calls.count() === 0; i++) await new Promise((r) => setTimeout(r, 25));
+      await p.mundoListo();
+      await pasar(p);
+      expect(p.fabrica).toHaveBeenCalledTimes(1);
+      expect(p.pagina.pantallaCompleta()).toBeFalse();
+      expect(p.pagina.avisoPantalla()).toContain('Puedes activarla con «Pantalla completa»');
+      expect(p.pagina.estado()).not.toContain('pantalla completa'); // no pisa el estado de la conexión
+      p.pagina.desconectar();
+    });
+
+    it('AJ-02: «Conectar sin pantalla completa» conecta en el modo académico sin pedirla', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const pedir = spyOn(raizDe(p).querySelector('.sim') as HTMLElement, 'requestFullscreen').and.resolveTo();
+      (raizDe(p).querySelector('[data-prueba="conectar-academico"]') as HTMLButtonElement).click();
+      expect(pedir).not.toHaveBeenCalled();
+      p.pagina.desconectar();
+    });
+
+    it('AJ-03: libreta y confirmaciones están dentro del elemento de pantalla completa', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      p.pagina.pedirFinalizar();
+      await pasar(p);
+      const sim = raizDe(p).querySelector('.sim') as HTMLElement;
+      expect(sim.querySelector('[data-prueba="confirmacion-finalizar"]')).toBeTruthy();
+      p.pagina.cancelarConfirmacion();
+      p.pagina.pedirVolver();
+      await pasar(p);
+      expect(sim.querySelector('[data-prueba="confirmacion-salir"]')).toBeTruthy();
+    });
+
+    it('Libreta en un caso académico: no promete pistas automáticas', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await p.pagina.conectar();
+      await p.mundoListo();
+      await pasar(p);
+      expect(raizDe(p).querySelector('[data-prueba="panel-libreta"]')!.textContent).toContain('no generan pistas automáticas');
+      expect(raizDe(p).querySelector('[data-prueba="aviso-progreso"]')!.textContent).toContain('no se guardan en el servidor');
+      p.pagina.desconectar();
     });
   });
 });

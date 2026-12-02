@@ -39,7 +39,9 @@ type Seccion = 'libreta-pistas' | 'libreta-conversaciones' | 'libreta-notas';
                 <small>Obtenida: {{ pista.obtenidaEn | date:'short' }}</small></li>
             }
           </ul>
-        } @empty { <p class="vacio">Todavía no has obtenido pistas. Aparecen aquí cuando un personaje te entrega información durante una conversación.</p> }
+        } @empty { <p class="vacio">{{ academico
+          ? 'Las conversaciones de este caso no generan pistas automáticas. Usa «Mis notas» para registrar lo que descubras.'
+          : 'Todavía no has obtenido pistas. Aparecen aquí cuando un personaje te entrega información durante una conversación.' }}</p> }
         @if (!academico) {
         <details><summary>Probar una pista de demostración</summary><p>Este ejemplo no pertenece a un caso ni responde una pregunta académica.</p>
           <button type="button" [disabled]="tieneEjemplo()" (click)="recopilarEjemplo()">Recopilar pista de ejemplo</button></details>
