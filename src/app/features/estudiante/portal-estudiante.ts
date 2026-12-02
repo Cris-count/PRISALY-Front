@@ -24,7 +24,10 @@ import {
   FaseIntentoM5,
   FalloPortal,
   IntentoEstudiante,
+  IntentoPropio,
+  IntentosPropios,
   NarrativaIntentoM5,
+  PerfilEstudiante,
   PortalEstudianteApi,
   ResultadoEstudiante,
 } from './portal-estudiante.api';
@@ -39,7 +42,43 @@ type EstadoSimulador =
   | 'senalizacion-disponible';
 type Aviso = { tipo: 'error' | 'exito' | 'info'; texto: string } | null;
 
-const CLAVE_INTENTOS = 'prisaly.portal.intentos';
+/** Registro local anterior a C2a: ya no se escribe; solo se borra al cerrar sesión por si quedó de una versión previa. */
+const CLAVE_INTENTOS_LEGADO = 'prisaly.portal.intentos';
+
+/** DC-CIERRE-F1-01 (D02) · estado principal del intento vigente de una convocatoria, según C2a y el reloj del servidor. */
+export type EstadoPrincipalIntento = 'EnCurso' | 'TiempoAgotado' | 'Finalizada';
+
+/** Resumen de los intentos propios de una convocatoria (C2a). No decide cuál es el académicamente válido. */
+export interface IntentosConvocatoria {
+  /** El de mayor `numeroIntento`: el que se reanuda o el último registrado. */
+  readonly vigente: IntentoPropio;
+  readonly estado: EstadoPrincipalIntento;
+  /** Bandera de repetición: existe más de un intento en la convocatoria. */
+  readonly repeticion: boolean;
+  readonly total: number;
+}
+
+/** `ahoraServidorEstimado`: reloj del servidor (`ahoraServidor` de C2a más el tiempo transcurrido en el navegador). */
+export function intentosPorConvocatoria(
+  propios: IntentosPropios | null,
+  ahoraServidorEstimado: number,
+): Readonly<Record<string, IntentosConvocatoria>> {
+  const grupos: Record<string, IntentoPropio[]> = {};
+  for (const i of propios?.intentos ?? []) (grupos[i.idConvocatoria] ??= []).push(i);
+  return Object.fromEntries(
+    Object.entries(grupos).map(([id, lista]) => {
+      const vigente = lista.reduce((a, b) => (b.numeroIntento > a.numeroIntento ? b : a));
+      const limite = Date.parse(vigente.limiteTemporal);
+      const estado: EstadoPrincipalIntento =
+        vigente.estado === 'Finalizado'
+          ? 'Finalizada'
+          : !Number.isNaN(limite) && ahoraServidorEstimado >= limite
+            ? 'TiempoAgotado'
+            : 'EnCurso';
+      return [id, { vigente, estado, repeticion: lista.length > 1, total: lista.length }];
+    }),
+  );
+}
 
 /** DC-SIM-UX-03-R1 (OBS-02.5): filtros del panel, derivados solo del estado administrativo de cada sesión. */
 export type FiltroConvocatorias = 'todas' | 'abiertas' | 'proximas' | 'cerradas';
@@ -190,17 +229,33 @@ export class PortalEstudiante implements OnInit {
     const ahora = this.ahora();
     return (this.convocatorias() ?? []).filter((c) => f === 'todas' || grupoConvocatoria(c, ahora) === f);
   });
+  /** C3: nombre y correo de la cuenta de la sesión (M1). Se vacía al cerrar sesión. */
+  protected readonly perfil = signal<PerfilEstudiante | null>(null);
   /**
-   * OBS-02.6 / OBS-03.3: estado real (M5) de los intentos que este navegador recuerda por sesión. M4 no publica el estado
-   * del intento en la lista, así que sin intento recordado no se afirma nada.
+   * C2a: intentos propios según M5 (recuperables desde cualquier navegador). Sustituye al registro en `sessionStorage`.
+   * `null` mientras no se haya podido consultar: entonces no se afirma ningún estado de intento.
    */
-  protected readonly estadosIntento = signal<Readonly<Record<string, { estado: string; limite: string | null }>>>({});
+  protected readonly intentosPropios = signal<IntentosPropios | null>(null);
+  /** Diferencia servidor − navegador al recibir C2a: «Tiempo agotado» se decide con el reloj del servidor. */
+  private desfaseServidor = 0;
+  protected readonly porConvocatoria = computed(() =>
+    intentosPorConvocatoria(this.intentosPropios(), this.ahora() + this.desfaseServidor),
+  );
+  /** Estado del resultado (calificación existente) del intento vigente finalizado; 404 → «Resultado pendiente». */
+  protected readonly resultados = signal<Readonly<Record<string, 'publicado' | 'pendiente'>>>({});
+  /** C1: título real del caso por intento (expediente). Sin título disponible se conserva el texto genérico. */
+  protected readonly titulos = signal<Readonly<Record<string, string>>>({});
+  protected readonly tituloActual = computed(() => {
+    const id = this.intento()?.idIntento;
+    return id ? (this.titulos()[id] ?? null) : null;
+  });
   /** Tras finalizar la investigación desde el simulador (OBS-04.7) se reanuda ese intento: no se crea otro. */
   private reanudarSesion: string | null = null;
 
   ngOnInit(): void {
     const estado = (history.state ?? {}) as { reanudarSesion?: unknown };
     this.reanudarSesion = typeof estado.reanudarSesion === 'string' ? estado.reanudarSesion : null;
+    this.cargarPerfil();
     this.cargarConvocatorias();
     const reloj = setInterval(() => this.ahora.set(Date.now()), 30_000);
     this.destroyRef.onDestroy(() => clearInterval(reloj));
@@ -215,8 +270,21 @@ export class PortalEstudiante implements OnInit {
     return ESTADO_SESION[c.estadoSesion] ?? c.estadoSesion;
   }
 
-  protected intentoGuardado(c: ConvocatoriaEstudiante): string | null {
-    return this.leerIntentos()[c.idSesion] ?? null;
+  protected intentosDe(c: ConvocatoriaEstudiante): IntentosConvocatoria | null {
+    return this.porConvocatoria()[c.idConvocatoria] ?? null;
+  }
+
+  protected tituloDe(c: ConvocatoriaEstudiante): string | null {
+    const vigente = this.intentosDe(c)?.vigente;
+    return vigente ? (this.titulos()[vigente.idIntento] ?? null) : null;
+  }
+
+  /** C3: la cabecera solo muestra lo que M1 confirma; un fallo deja el texto genérico y no bloquea el portal. */
+  private cargarPerfil(): void {
+    this.api
+      .perfil()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (p) => this.perfil.set(p), error: () => this.perfil.set(null) });
   }
 
   protected fecha(instante: string | null): string {
@@ -245,7 +313,7 @@ export class PortalEstudiante implements OnInit {
         next: (lista) => {
           this.convocatorias.set(lista);
           this.cargando.set(false);
-          this.leerEstadosIntento(lista);
+          this.cargarIntentosPropios();
           const pendiente = this.reanudarSesion && lista.find((c) => c.idSesion === this.reanudarSesion);
           this.reanudarSesion = null;
           if (pendiente) this.entrar(pendiente);
@@ -254,19 +322,50 @@ export class PortalEstudiante implements OnInit {
       });
   }
 
-  private leerEstadosIntento(lista: readonly ConvocatoriaEstudiante[]): void {
-    for (const c of lista) {
-      const id = this.intentoGuardado(c);
-      if (!id) continue;
-      this.api
-        .intento(id)
-        .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe({
-          next: (i) =>
-            this.estadosIntento.update((m) => ({ ...m, [c.idSesion]: { estado: i.estado, limite: i.limiteTemporal } })),
-          error: () => undefined, // sin dato verificable no se muestra estado
-        });
-    }
+  /**
+   * C2a: estado de los intentos desde el servidor. Para el intento vigente de cada convocatoria se pide además el título
+   * (C1) y, si está finalizado, el estado del resultado con el GET de calificación existente. Un fallo no inventa estados.
+   */
+  private cargarIntentosPropios(): void {
+    this.api
+      .intentosPropios()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          const servidor = Date.parse(r.ahoraServidor);
+          this.desfaseServidor = Number.isNaN(servidor) ? 0 : servidor - Date.now();
+          this.intentosPropios.set(r);
+          for (const g of Object.values(this.porConvocatoria())) {
+            this.cargarTitulo(g.vigente.idIntento);
+            if (g.vigente.estado === 'Finalizado') this.cargarEstadoResultado(g.vigente.idIntento);
+          }
+        },
+        error: (e: unknown) => {
+          this.intentosPropios.set(null);
+          if (e instanceof FalloPortal && e.estado === 401) this.fallo(e);
+        },
+      });
+  }
+
+  private cargarTitulo(idIntento: string): void {
+    if (this.titulos()[idIntento]) return;
+    this.api
+      .expediente(idIntento)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (e) => this.titulos.update((m) => ({ ...m, [idIntento]: e.titulo })),
+        error: () => undefined, // sin título publicable se mantiene el texto genérico
+      });
+  }
+
+  private cargarEstadoResultado(idIntento: string): void {
+    this.api
+      .resultado(idIntento)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => this.resultados.update((m) => ({ ...m, [idIntento]: r ? 'publicado' : 'pendiente' })),
+        error: () => undefined,
+      });
   }
 
   protected entrar(c: ConvocatoriaEstudiante): void {
@@ -283,8 +382,8 @@ export class PortalEstudiante implements OnInit {
   }
 
   private abrirIntento(c: ConvocatoriaEstudiante, intento: IntentoEstudiante): void {
-    this.guardarIntento(c.idSesion, intento.idIntento);
     this.intento.set(intento);
+    this.cargarTitulo(intento.idIntento);
     if (intento.estado === 'EnCurso')
       this.reloj.registrar(intento.idIntento, intento.limiteTemporal, intento.ahoraServidor, intento.inicio);
     this.seleccion.set(
@@ -518,8 +617,12 @@ export class PortalEstudiante implements OnInit {
     if (this.cerrandoSesion()) return;
     this.cerrandoSesion.set(true);
     const limpiar = () => {
-      sessionStorage.removeItem(CLAVE_INTENTOS);
+      sessionStorage.removeItem(CLAVE_INTENTOS_LEGADO);
       this.reloj.limpiar();
+      this.perfil.set(null);
+      this.intentosPropios.set(null);
+      this.titulos.set({});
+      this.resultados.set({});
       this.contextoVisor.actual.set(null);
       this.contextoVisor.aplicado = null;
       this.convocatorias.set(null);
@@ -612,7 +715,13 @@ export class PortalEstudiante implements OnInit {
     // la ruta vuelve a comprobar la titularidad con P1 (M5).
     if (this.visorQaHabilitado && i && s && this.narrativa()?.idIntento === i.idIntento) {
       void this.router.navigate(['/simulador-unreal'], {
-        state: { idIntento: i.idIntento, idSesion: s.idSesion, idCaso: s.idCaso, tituloCaso: 'Caso situacional' },
+        state: {
+          idIntento: i.idIntento,
+          idSesion: s.idSesion,
+          idCaso: s.idCaso,
+          // C1: sin título aquí, la guarda del visor lo pide al expediente.
+          tituloCaso: this.tituloActual(),
+        },
       });
       return;
     }
@@ -631,20 +740,5 @@ export class PortalEstudiante implements OnInit {
       return;
     }
     this.aviso.set({ tipo: 'error', texto: mensajePortal(e, vencido) });
-  }
-
-  private leerIntentos(): Record<string, string> {
-    try {
-      return JSON.parse(sessionStorage.getItem(CLAVE_INTENTOS) ?? '{}') as Record<string, string>;
-    } catch {
-      return {};
-    }
-  }
-
-  private guardarIntento(idSesion: string, idIntento: string): void {
-    sessionStorage.setItem(
-      CLAVE_INTENTOS,
-      JSON.stringify({ ...this.leerIntentos(), [idSesion]: idIntento }),
-    );
   }
 }

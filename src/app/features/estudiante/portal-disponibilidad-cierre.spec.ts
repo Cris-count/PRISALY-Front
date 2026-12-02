@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from './portal-api-f1.testing';
 import { VISOR_QA_HABILITADO } from '../simulador/unreal/acceso-simulador';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -14,7 +15,7 @@ describe('Cierre: simulador pendiente no bloquea el portal', () => {
       providers: [
         provideRouter([]),
         { provide: VISOR_QA_HABILITADO, useValue: true },
-        { provide: PortalEstudianteApi, useValue: { convocatorias: () => of([]) } },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, convocatorias: () => of([]) } },
         { provide: SESION_VISUAL_UNREAL, useValue: visual },
       ],
     });
@@ -72,7 +73,7 @@ describe('FE-UX-03: portal estudiantil sin sesión (obs. 2 de DC-OPS-81)', () =>
       providers: [
         provideRouter([]),
         { provide: VISOR_QA_HABILITADO, useValue: true },
-        { provide: PortalEstudianteApi, useValue: { convocatorias } },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, convocatorias } },
         { provide: SESION_VISUAL_UNREAL, useValue: null },
       ],
     });

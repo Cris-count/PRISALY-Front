@@ -102,15 +102,24 @@ function exploracion(
   contexto: ContextoAcademicoUnreal,
   salida: () => UrlTree,
 ): Observable<boolean | UrlTree> {
-  return forkJoin([api.narrativa(s.idIntento), api.convocatorias()]).pipe(
-    map(([n, convocatorias]) => {
+  // DC-CIERRE-F1-01 C1: sin título recibido del portal se pide el expediente (solo idIntento y título); si no está
+  // disponible se conserva el texto genérico. No cambia la autorización: la deciden P1 y las convocatorias propias.
+  const titulo$ =
+    typeof s.tituloCaso === 'string' && s.tituloCaso
+      ? of<string | null>(s.tituloCaso)
+      : api.expediente(s.idIntento).pipe(
+          map((e) => e.titulo as string | null),
+          catchError(() => of<string | null>(null)),
+        );
+  return forkJoin([api.narrativa(s.idIntento), api.convocatorias(), titulo$]).pipe(
+    map(([n, convocatorias, titulo]) => {
       const propia = convocatorias.some((c) => c.idSesion === s.idSesion && c.idCaso === s.idCaso);
       if (n.idIntento !== s.idIntento || !propia) return salida();
       contexto.actual.set({
         idIntento: s.idIntento,
         idSesion: s.idSesion,
         idCaso: s.idCaso,
-        tituloCaso: typeof s.tituloCaso === 'string' && s.tituloCaso ? s.tituloCaso : 'Caso situacional',
+        tituloCaso: titulo ?? 'Caso situacional',
       });
       return true;
     }),

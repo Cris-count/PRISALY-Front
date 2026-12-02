@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from './portal-api-f1.testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -52,7 +53,7 @@ describe('RF-22 · tarjetas del portal', () => {
     TestBed.configureTestingModule({
       imports: [PortalEstudiante],
       providers: [provideRouter([]), { provide: VISOR_QA_HABILITADO, useValue: false },
-        { provide: PortalEstudianteApi, useValue: api }, { provide: SESION_VISUAL_UNREAL, useValue: null }],
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...api } }, { provide: SESION_VISUAL_UNREAL, useValue: null }],
     });
     const f = TestBed.createComponent(PortalEstudiante);
     const c = f.componentInstance as unknown as { ahora: { set(v: number): void } };

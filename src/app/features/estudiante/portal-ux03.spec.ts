@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from './portal-api-f1.testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -28,7 +29,7 @@ describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
       providers: [
         provideRouter([]),
         { provide: VISOR_QA_HABILITADO, useValue: false },
-        { provide: PortalEstudianteApi, useValue: api },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...api } },
         { provide: SESION_VISUAL_UNREAL, useValue: null },
       ],
     });
@@ -66,6 +67,7 @@ describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
     const t = crear({ convocatorias: () => of([]), cerrarSesion: cerrar });
     const router = TestBed.inject(Router);
     const navegar = spyOn(router, 'navigate').and.resolveTo(true);
+    // Registro local de una versión anterior (antes de C2a): se borra igualmente al cerrar sesión.
     sessionStorage.setItem('prisaly.portal.intentos', JSON.stringify({ [S]: I }));
     TestBed.inject(ContextoAcademicoUnreal).actual.set({ idIntento: I, idSesion: S, idCaso: C, tituloCaso: 'Caso' });
     t.$('portal-salir')!.click();
@@ -100,16 +102,18 @@ describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
     expect(t.$('temporizador')!.textContent).toContain('Agotado');
   });
 
-  it('OBS-02.6: la tarjeta muestra el estado real del intento recordado y no ofrece «continuar» uno finalizado', () => {
-    sessionStorage.setItem('prisaly.portal.intentos', JSON.stringify({ [S]: I }));
-    const intento = jasmine.createSpy('intento').and.returnValue(
-      of({ idIntento: I, estado: 'Finalizado', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }));
-    const t = crear({ convocatorias: () => of([conv(S, 'EnCurso')]), intento });
+  it('OBS-02.6 (C2a): la tarjeta muestra el estado real del intento según el servidor y no ofrece «continuar» uno finalizado', () => {
+    const ahora = new Date().toISOString();
+    const t = crear({
+      convocatorias: () => of([conv(S, 'EnCurso')]),
+      intentosPropios: () => of({ ahoraServidor: ahora, intentos: [{ idConvocatoria: S, idSesion: S, idIntento: I, numeroIntento: 1,
+        estado: 'Finalizado', motivoFinalizacion: 'ENTREGA_ESTUDIANTE', fase: null, inicio: ahora, limiteTemporal: ahora, fin: ahora }] }),
+      resultado: () => of(null),
+    });
     t.f.detectChanges();
-    sessionStorage.removeItem('prisaly.portal.intentos');
-    expect(intento).toHaveBeenCalledOnceWith(I);
-    expect(t.$('portal-estado-intento')!.textContent).toContain('Tu intento: finalizado');
+    expect(t.$('portal-estado-intento')!.textContent).toContain('Intento 1: finalizado');
     expect(t.$('portal-entrar')!.textContent!.trim()).toBe('Iniciar otro intento');
+    expect(sessionStorage.getItem('prisaly.portal.intentos')).toBeNull();
   });
 
   it('tras R2 desde el simulador reanuda el mismo intento (no crea otro) y abre el cuestionario', () => {

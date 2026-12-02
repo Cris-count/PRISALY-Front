@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from '../../estudiante/portal-api-f1.testing';
 import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -84,7 +85,7 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
         { provide: SESION_VISUAL_UNREAL, useValue: asignacion },
         { provide: CARGAR_ESQUEMAS_UNREAL, useValue: async () => esquemas },
         { provide: FABRICA_REPRODUCTOR_UNREAL, useValue: fabrica },
-        { provide: PortalEstudianteApi, useValue: portal },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...portal } },
         { provide: CasosM3Api, useValue: m3 },
         ...(retardos ? [{ provide: RETARDOS_RECONEXION_UNREAL, useValue: retardos }] : []),
       ],

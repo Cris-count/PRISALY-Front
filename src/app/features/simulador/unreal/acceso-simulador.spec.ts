@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from '../../estudiante/portal-api-f1.testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom, isObservable, of, throwError } from 'rxjs';
@@ -37,7 +38,7 @@ describe('Visor académico protegido', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: router },
-        { provide: PortalEstudianteApi, useValue: api },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...api } },
         { provide: VISOR_QA_HABILITADO, useValue: habilitado },
         { provide: DEMOSTRACIONES_HABILITADAS, useValue: false },
       ],
@@ -77,17 +78,18 @@ describe('Visor académico protegido', () => {
 
 describe('Visor académico en EXPLORACION (DC-DIA-INTEGRACION-03, R2)', () => {
   const otro = '22222222-2222-4222-8222-222222222222';
-  function montar(narrativa: () => unknown, convocatorias: unknown[]) {
+  function montar(narrativa: () => unknown, convocatorias: unknown[], extra: Record<string, unknown> = {}) {
     const api = {
       contenido: () => throwError(() => new FalloPortal(409, 'CUESTIONARIO_NO_INICIADO')),
       narrativa: jasmine.createSpy().and.callFake(narrativa),
       convocatorias: () => of(convocatorias),
+      ...extra,
     };
     const salida = {} as UrlTree;
     TestBed.configureTestingModule({
       providers: [
         { provide: Router, useValue: { getCurrentNavigation: () => ({ extras: { state: { idIntento: id, idSesion: id, idCaso: id } } }), createUrlTree: () => salida } },
-        { provide: PortalEstudianteApi, useValue: api },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...api } },
         { provide: VISOR_QA_HABILITADO, useValue: true },
         { provide: DEMOSTRACIONES_HABILITADAS, useValue: false },
       ],
@@ -100,6 +102,21 @@ describe('Visor académico en EXPLORACION (DC-DIA-INTEGRACION-03, R2)', () => {
     expect(await firstValueFrom(x.result as any)).toBeTrue();
     expect(x.api.narrativa).toHaveBeenCalledOnceWith(id);
     expect(TestBed.inject(ContextoAcademicoUnreal).actual()?.idIntento).toBe(id);
+    // C1 no disponible (404 EXPEDIENTE_NO_DISPONIBLE): se conserva el texto genérico.
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()?.tituloCaso).toBe('Caso situacional');
+  });
+  it('C1: sin título del portal, el visor usa el título real del expediente', async () => {
+    const expediente = jasmine.createSpy('expediente').and.returnValue(of({ idIntento: id, titulo: 'Herida en urgencias' }));
+    const x = montar(() => of({ idIntento: id }), [{ idSesion: id, idCaso: id }], { expediente });
+    expect(await firstValueFrom(x.result as any)).toBeTrue();
+    expect(expediente).toHaveBeenCalledOnceWith(id);
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()?.tituloCaso).toBe('Herida en urgencias');
+  });
+  it('C1: el expediente no sustituye la autorización (P1 403 sigue cerrando el visor)', async () => {
+    const expediente = () => of({ idIntento: id, titulo: 'Herida en urgencias' });
+    const x = montar(() => throwError(() => new FalloPortal(403, 'FORBIDDEN')), [{ idSesion: id, idCaso: id }], { expediente });
+    expect(await firstValueFrom(x.result as any)).toBe(x.salida);
+    expect(TestBed.inject(ContextoAcademicoUnreal).actual()).toBeNull();
   });
   it('intento ajeno (P1 403) no abre el visor', async () => {
     const x = montar(() => throwError(() => new FalloPortal(403, 'FORBIDDEN')), [{ idSesion: id, idCaso: id }]);

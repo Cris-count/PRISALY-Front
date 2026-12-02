@@ -8,8 +8,14 @@
       </div>
     </div>
     <div class="cuenta">
-      <!-- OBS-02.3: M1 no publica nombre ni correo para la sesión estudiantil; solo se afirma lo verificable. -->
-      <span class="sesion" data-prueba="portal-sesion"><span class="punto" aria-hidden="true"></span>Sesión de estudiante activa</span>
+      <!-- C3: nombre y correo de la cuenta autenticada (M1). Sin respuesta, solo se afirma la sesión activa. -->
+      <span class="sesion" data-prueba="portal-sesion"><span class="punto" aria-hidden="true"></span>
+        @if (perfil(); as p) {
+          <strong data-prueba="portal-nombre">{{ p.nombre }}</strong>&nbsp;·&nbsp;<span data-prueba="portal-correo">{{ p.correo }}</span>
+        } @else {
+          Sesión de estudiante activa
+        }
+      </span>
       <button type="button" class="salir" (click)="salir()" [disabled]="cerrandoSesion()" data-prueba="portal-salir">
         {{ cerrandoSesion() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
       </button>
@@ -74,7 +80,7 @@
                 @for (c of visibles(); track c.idConvocatoria) {
                   <li class="tarjeta" data-prueba="portal-convocatoria">
                     <div class="tarjeta-cabecera">
-                      <h2>Sesión académica</h2>
+                      <h2 data-prueba="portal-titulo-convocatoria">{{ tituloDe(c) ?? 'Sesión académica' }}</h2>
                       <span class="estado" [attr.data-estado]="vencida(c) ? 'PlazoVencido' : c.estadoSesion" data-prueba="portal-estado-sesion">{{
                         estadoSesion(c)
                       }}</span>
@@ -93,10 +99,16 @@
                         <dd>{{ minutos(c.tiempoMaximoParticipacionSegundos) }}</dd>
                       </div>
                     </dl>
-                    @if (estadosIntento()[c.idSesion]; as ei) {
-                      <p class="estado-intento" data-prueba="portal-estado-intento">
-                        Tu intento: {{ ei.estado === 'Finalizado' ? 'finalizado' : 'en curso' }}
-                        @if (ei.estado !== 'Finalizado' && ei.limite) { · hasta {{ fecha(ei.limite) }} }
+                    @if (intentosDe(c); as ic) {
+                      <!-- C2a (D02): estado principal, estado del resultado y bandera de repetición, sin juzgar validez. -->
+                      <p class="estado-intento" data-prueba="portal-estado-intento" [attr.data-estado]="ic.estado">
+                        Intento {{ ic.vigente.numeroIntento }}:
+                        {{ ic.estado === 'Finalizada' ? 'finalizado' : ic.estado === 'TiempoAgotado' ? 'tiempo agotado' : 'en curso' }}
+                        @if (ic.estado === 'EnCurso') { · hasta {{ fecha(ic.vigente.limiteTemporal) }} }
+                        @if (ic.estado === 'Finalizada' && resultados()[ic.vigente.idIntento]; as r) {
+                          <span data-prueba="portal-estado-resultado">· {{ r === 'publicado' ? 'Resultado publicado' : 'Resultado pendiente' }}</span>
+                        }
+                        @if (ic.repeticion) { <span data-prueba="portal-repeticion">· Repetición</span> }
                       </p>
                     }
                     <div class="acciones">
@@ -120,9 +132,9 @@
                           [disabled]="cargando()"
                           data-prueba="portal-entrar"
                         >
-                          {{ estadosIntento()[c.idSesion]?.estado === 'Finalizado' ? 'Iniciar otro intento' : 'Iniciar o continuar' }}
+                          {{ intentosDe(c)?.estado === 'Finalizada' ? 'Iniciar otro intento' : 'Iniciar o continuar' }}
                         </button>
-                        @if (estadosIntento()[c.idSesion]?.estado === 'Finalizado') {
+                        @if (intentosDe(c)?.estado === 'Finalizada') {
                           <p class="nota-contrato">Solo si tu docente habilitó una repetición; si no, el servidor lo indicará.</p>
                         }
                       } @else if (c.estadoSesion === 'SinIniciar') {
@@ -130,16 +142,18 @@
                       } @else if (c.estadoSesion === 'Finalizado') {
                         <p>El periodo de participación terminó.</p>
                       }
-                      @if (intentoGuardado(c); as id) {
+                      @if (intentosDe(c)?.vigente; as v) {
+                        @if (v.estado === 'Finalizado') {
                         <button
                           type="button"
                           class="secundario"
-                          (click)="verResultado(id)"
+                          (click)="verResultado(v.idIntento)"
                           [disabled]="cargando()"
                           data-prueba="portal-ver-resultado"
                         >
                           Ver resultado
                         </button>
+                        }
                       }
                     </div>
                   </li>
@@ -148,8 +162,8 @@
                 }
               </ul>
               <p class="nota-contrato" data-prueba="portal-nota-titulos">
-                M4 entrega al estudiante el horario y el estado de cada sesión, no el título del caso ni el estado de tu
-                intento. El estado del intento aparece al abrir la actividad; el título del caso, con el cuestionario.
+                El estado de tus intentos y el título del caso los informa el servidor; si una actividad todavía no tiene
+                intento, verás el horario y el estado de la sesión.
               </p>
             }
           }
@@ -161,7 +175,7 @@
           <section aria-labelledby="titulo-exploracion" data-prueba="portal-exploracion">
             <div class="encabezado">
               <div>
-                <p class="etiqueta">Investigación del caso</p>
+                <p class="etiqueta" data-prueba="portal-titulo-exploracion">Investigación del caso{{ tituloActual() ? ' · ' + tituloActual() : '' }}</p>
                 <h1 id="titulo-exploracion">Explora el caso y habla con los personajes</h1>
                 <p class="descripcion">
                   Cuando termines de investigar, finaliza la investigación para pasar al cuestionario.

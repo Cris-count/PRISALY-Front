@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from './portal-api-f1.testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
@@ -43,7 +44,7 @@ describe('Portal estudiantil · fases del intento (R2)', () => {
       providers: [
         provideRouter([]),
         { provide: VISOR_QA_HABILITADO, useValue: false },
-        { provide: PortalEstudianteApi, useValue: api },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...api } },
         { provide: SESION_VISUAL_UNREAL, useValue: null },
       ],
     });
