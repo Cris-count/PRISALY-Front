@@ -11,6 +11,11 @@ import type { ConfiguracionVisorUnreal } from '../app/features/simulador/unreal/
  */
 export const environment = {
   ...qa,
+  /**
+   * DC-CIERRE-DOCENTE-02: este QA es el candidato con correo real (Gmail). El Backend retira el endpoint de acceso
+   * rápido (`PRISALY_QA_ACCESO_RAPIDO_ENABLED=false`) y el portal tampoco muestra el bloque «Acceso rápido QA».
+   */
+  accesoRapidoQa: false,
   simuladorUnrealLocal: true,
   simuladorUnreal: {
     origenVisor: 'http://localhost:18375',
