@@ -433,9 +433,19 @@ export class PortalEstudiante implements OnInit {
     });
   }
 
+  /** DC-SIM-UX-03-R2: «Finalizar intento» es irreversible; se confirma y se avisa si quedan preguntas sin responder. */
+  protected readonly confirmandoFinalizar = signal(false);
+  protected readonly sinResponder = computed(() => Math.max(0, this.totalPreguntas() - this.respondidas()));
+
+  protected pedirFinalizarIntento(): void {
+    this.aviso.set(null);
+    this.confirmandoFinalizar.set(true);
+  }
+
   protected finalizar(): void {
     const intento = this.intento();
     if (!intento || this.cargando()) return;
+    this.confirmandoFinalizar.set(false);
     this.cargando.set(true);
     this.aviso.set(null);
     this.api
@@ -444,6 +454,7 @@ export class PortalEstudiante implements OnInit {
       .subscribe({
         next: () => {
           this.cargando.set(false);
+          this.reloj.limpiar(); // intento finalizado: ya no corre tiempo para él
           this.vista.set('finalizado');
           this.aviso.set({
             tipo: 'exito',
@@ -482,6 +493,7 @@ export class PortalEstudiante implements OnInit {
 
   protected volver(): void {
     this.reloj.limpiar();
+    this.confirmandoFinalizar.set(false);
     this.vista.set('convocatorias');
     this.intento.set(null);
     this.contenido.set(null);

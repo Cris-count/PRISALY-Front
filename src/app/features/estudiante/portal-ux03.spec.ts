@@ -125,4 +125,33 @@ describe('Portal estudiantil · DC-SIM-UX-03-R1', () => {
     expect(iniciar).toHaveBeenCalledOnceWith(S);
     expect(contenido).toHaveBeenCalledOnceWith(I);
   });
+
+  it('R2 · «Finalizar intento» pide confirmación y avisa de preguntas sin responder; en cuestionario no ofrece el simulador', () => {
+    const finalizar = jasmine.createSpy('finalizar').and.returnValue(of(undefined));
+    const contenido = {
+      idIntento: I, idSesion: S,
+      caso: { idCaso: C, titulo: 'Caso QA', historia: 'Historia', desarrolloSituacional: 'Desarrollo del docente', escenarios: [
+        { idEscenario: 'e', titulo: 'E', contexto: null, instrucciones: null, orden: 1, preguntas: [
+          { idPregunta: 'p1', enunciado: '¿Uno?', orden: 1, opciones: [{ idOpcion: 'o1', texto: 'Sí', orden: 1 }] },
+          { idPregunta: 'p2', enunciado: '¿Dos?', orden: 2, opciones: [{ idOpcion: 'o2', texto: 'No', orden: 1 }] }] }] },
+    };
+    const t = crear({
+      convocatorias: () => of([conv(S, 'EnCurso')]),
+      iniciarOReanudar: () => of({ idIntento: I, estado: 'EnCurso', inicio: null, limiteTemporal: null, respuestas: [], ahoraServidor: null }),
+      fase: () => of({ idIntento: I, estadoIntento: 'EnCurso', fase: 'CUESTIONARIO' }),
+      contenido: () => of(contenido), finalizar,
+    });
+    (t.$('portal-entrar') as HTMLButtonElement).click();
+    t.f.detectChanges();
+    expect(t.$('portal-desarrollo')!.textContent).toContain('Desarrollo del docente');
+    expect(t.$('portal-simulador')).toBeNull();
+    expect(t.$('portal-investigacion-cerrada')).toBeTruthy();
+    (t.$('portal-finalizar') as HTMLButtonElement).click();
+    t.f.detectChanges();
+    expect(finalizar).not.toHaveBeenCalled();
+    expect(t.$('portal-confirmar-finalizar-intento')!.textContent).toContain('Tienes 2 preguntas sin responder');
+    (t.$('portal-confirmar-finalizar') as HTMLButtonElement).click();
+    t.f.detectChanges();
+    expect(finalizar).toHaveBeenCalledOnceWith(I);
+  });
 });

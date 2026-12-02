@@ -272,6 +272,11 @@
               </div>
             </div>
 
+            @if (fase() === 'CUESTIONARIO') {
+              <p class="nota-contrato" data-prueba="portal-investigacion-cerrada">
+                La investigación de este intento terminó: el simulador 3D ya no está disponible para él.
+              </p>
+            } @else {
             <aside
               class="simulador"
               data-prueba="portal-simulador"
@@ -331,11 +336,18 @@
                 </button>
               </div>
             </aside>
+            }
 
             @if (c.caso.historia) {
               <article class="historia">
                 <h2>Historia</h2>
                 <p>{{ c.caso.historia }}</p>
+              </article>
+            }
+            @if (c.caso.desarrolloSituacional) {
+              <article class="historia" data-prueba="portal-desarrollo">
+                <h2>Desarrollo situacional</h2>
+                <p>{{ c.caso.desarrolloSituacional }}</p>
               </article>
             }
 
@@ -377,17 +389,35 @@
               </article>
             }
 
+            @if (confirmandoFinalizar()) {
+              <div class="aviso info" role="alertdialog" aria-labelledby="confirmar-finalizar" data-prueba="portal-confirmar-finalizar-intento">
+                <p id="confirmar-finalizar">
+                  <strong>¿Finalizar el intento?</strong> Tus respuestas se enviarán y ya no podrás cambiarlas.
+                  @if (sinResponder() > 0) {
+                    Tienes {{ sinResponder() }} {{ sinResponder() === 1 ? 'pregunta' : 'preguntas' }} sin responder.
+                  }
+                </p>
+                <div class="acciones">
+                  <button type="button" class="secundario" (click)="confirmandoFinalizar.set(false)" [disabled]="cargando()">
+                    Seguir respondiendo
+                  </button>
+                  <button type="button" (click)="finalizar()" [disabled]="cargando()" data-prueba="portal-confirmar-finalizar">
+                    {{ cargando() ? 'Finalizando…' : 'Sí, finalizar' }}
+                  </button>
+                </div>
+              </div>
+            }
             <div class="pie">
               <button type="button" class="secundario" (click)="volver()" [disabled]="cargando()">
                 Volver
               </button>
               <button
                 type="button"
-                (click)="finalizar()"
-                [disabled]="cargando() || guardando() !== null"
+                (click)="pedirFinalizarIntento()"
+                [disabled]="cargando() || guardando() !== null || confirmandoFinalizar()"
                 data-prueba="portal-finalizar"
               >
-                {{ cargando() ? 'Finalizando…' : 'Finalizar intento' }}
+                Finalizar intento
               </button>
             </div>
           </section>
