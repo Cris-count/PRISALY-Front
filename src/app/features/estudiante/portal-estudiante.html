@@ -179,8 +179,8 @@
             </div>
             @if (vencidoEnExploracion()) {
               <p class="aviso error" role="alert" data-prueba="portal-intento-vencido">
-                El tiempo máximo de este intento terminó el {{ fecha(intento()?.limiteTemporal ?? null) }}. El servidor ya no
-                permite pasar al cuestionario de este intento. Consulta con tu docente.
+                El tiempo máximo de este intento terminó el {{ fecha(intento()?.limiteTemporal ?? null) }} y el servidor ya
+                no permite pasar al cuestionario de este intento. Consulta con tu docente.
               </p>
             }
 
