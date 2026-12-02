@@ -129,6 +129,8 @@ describe('DC-CIERRE-DOCENTE-01 casos del docente por título', () => {
 
   it('sesiones: carga los casos y solo ofrece los publicados, por título', async () => {
     const f = montar(PanelSesionesM4);
+    (raiz(f).querySelector('[data-prueba="vista-programar"]') as HTMLButtonElement).click();
+    f.detectChanges();
     await Promise.resolve();
     http.expectOne({ method: 'GET', url: `${B}/v1/casos` }).flush({ items: CASOS });
     f.detectChanges();
@@ -149,6 +151,8 @@ describe('DC-CIERRE-DOCENTE-01 casos del docente por título', () => {
 
   it('sesiones: sin casos publicados explica cómo continuar y permite actualizar', async () => {
     const f = montar(PanelSesionesM4);
+    (raiz(f).querySelector('[data-prueba="vista-programar"]') as HTMLButtonElement).click();
+    f.detectChanges();
     await Promise.resolve();
     http.expectOne(`${B}/v1/casos`).flush({ items: [CASOS[1]] });
     f.detectChanges();
@@ -163,6 +167,8 @@ describe('DC-CIERRE-DOCENTE-01 casos del docente por título', () => {
 
   it('sesiones: un fallo del listado se muestra sin inventar casos', async () => {
     const f = montar(PanelSesionesM4);
+    (raiz(f).querySelector('[data-prueba="vista-programar"]') as HTMLButtonElement).click();
+    f.detectChanges();
     await Promise.resolve();
     http
       .expectOne(`${B}/v1/casos`)

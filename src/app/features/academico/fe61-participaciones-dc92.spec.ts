@@ -542,7 +542,7 @@ describe('FE-61 DD-09 integración en el detalle de la sesión (PanelSesionesM4)
     const raiz = f.nativeElement as HTMLElement;
     expect(raiz.querySelector('app-panel-participaciones-dc92')).toBeNull();
     [...raiz.querySelectorAll('button')]
-      .find((b) => b.textContent?.includes('Consultar sesiones'))!
+      .find((b) => b.textContent?.includes('Actualizar'))!
       .click();
     f.detectChanges();
     http.expectOne(`${B}/m4/sesiones`).flush([
@@ -582,6 +582,8 @@ describe('FE-61 DD-09 integración en el detalle de la sesión (PanelSesionesM4)
       tiempoMaximoParticipacionSegundos: 1800,
       lugarFisico: null,
     });
+    f.detectChanges();
+    http.match((r) => r.url.endsWith('/convocatorias')).forEach((r) => r.flush([]));
     f.detectChanges();
     const seccion = raiz.querySelector('app-panel-participaciones-dc92');
     expect(seccion).not.toBeNull();

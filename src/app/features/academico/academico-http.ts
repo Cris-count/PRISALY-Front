@@ -53,6 +53,13 @@ const RUTAS_AUTORIZADAS: readonly { metodo: string; ruta: RegExp }[] = [
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/escenarios$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/escenarios/${UUID}/preguntas$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}/opciones$`) },
+  // DC-CIERRE-FUNCIONAL-04: edición, eliminación y orden de preguntas y opciones en borrador (mismo controlador).
+  { metodo: 'PATCH', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}$`) },
+  { metodo: 'DELETE', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}$`) },
+  { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/escenarios/${UUID}/preguntas/orden$`) },
+  { metodo: 'PATCH', ruta: new RegExp(`^v1/casos/${UUID}/opciones/${UUID}$`) },
+  { metodo: 'DELETE', ruta: new RegExp(`^v1/casos/${UUID}/opciones/${UUID}$`) },
+  { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}/opciones/orden$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/publicar$`) },
   { metodo: 'GET', ruta: new RegExp(`^v1/casos/${UUID}/rubrica$`) },
   { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/rubrica$`) },

@@ -3,8 +3,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,10 +18,19 @@ import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_SESION, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
 import { EstudiantePersonal } from './estudiantes-personal.api';
 import { PanelEstudiantesDocente } from './panel-estudiantes-docente';
-import { ETIQUETA_ESTADO, MENSAJES_M4, mensajeM4 } from './panel-sesiones-m4';
+import { convocatoriaVigente, ETIQUETA_ESTADO, MENSAJES_M4, partesM4 } from './panel-sesiones-m4';
 import { admiteCambios, Convocatoria, SesionAcademica, SesionesM4Api } from './sesiones-m4.api';
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** `detalle`: dato técnico secundario (HTTP y código); nunca es el mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
+
+/** DC-CIERRE-FUNCIONAL-04: resultado de la convocatoria de un estudiante, tal como lo decidió M4. */
+export interface ResultadoConvocatoria {
+  readonly nombre: string;
+  readonly correo: string;
+  readonly ok: boolean;
+  readonly texto: string;
+}
 
 /**
  * FE-53-E · DC-CIERRE-DOCENTE-01. Convocatorias de una sesión (M4). Los estudiantes se eligen por
@@ -46,11 +58,25 @@ export class PanelConvocatoriasM4 {
   protected readonly convocatorias = signal<readonly Convocatoria[] | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly aviso = signal<Aviso>(null);
+  /** DC-CIERRE-FUNCIONAL-04: el dashboard carga las sesiones al verificar la sesión (también tras recargar). */
+  readonly cargarAlIniciar = input(false);
+  /** Paso de revisión antes de confirmar la convocatoria. */
+  protected readonly revisando = signal(false);
+  protected readonly resultados = signal<readonly ResultadoConvocatoria[]>([]);
+  protected readonly abiertas = computed(() => (this.sesiones() ?? []).filter((s) => admiteCambios(s.estado)));
+  protected readonly cerradas = computed(() => (this.sesiones() ?? []).filter((s) => !admiteCambios(s.estado)));
+  protected readonly vigentes = computed(() => (this.convocatorias() ?? []).filter(convocatoriaVigente).length);
   /** FE-55: sesión activa compartida por URL con el panel de sesiones. */
   private readonly paramSesion = new ParametroRecorrido(PARAM_SESION);
   private sesionPendiente: string | null = null;
 
   constructor() {
+    effect(() => {
+      if (this.sesionValida() && this.cargarAlIniciar())
+        untracked(() => {
+          if (this.sesiones() === null && !this.ocupado()) this.cargarSesiones();
+        });
+    });
     this.paramSesion
       .invalidaciones()
       .pipe(takeUntilDestroyed())
@@ -85,6 +111,16 @@ export class PanelConvocatoriasM4 {
 
   protected alElegir(lista: readonly EstudiantePersonal[]): void {
     this.elegidos.set(lista);
+    if (lista.length === 0) this.revisando.set(false);
+  }
+
+  /** Muestra la selección para revisarla antes de enviarla a M4. */
+  protected revisar(): void {
+    if (this.elegidos().length > 0) this.revisando.set(true);
+  }
+
+  protected volverASeleccion(): void {
+    this.revisando.set(false);
   }
 
   /** DC-CIERRE-DOCENTE-02: nombre y correo que devuelve M4 al titular; nunca el identificador. */
@@ -137,6 +173,10 @@ export class PanelConvocatoriasM4 {
       this.terminar(null);
       return;
     }
+    if (this.seleccionada()?.id !== s.id) {
+      this.resultados.set([]);
+      this.revisando.set(false);
+    }
     this.seleccionada.set(s);
     this.paramSesion.fijar(s.id);
     this.iniciar();
@@ -179,6 +219,17 @@ export class PanelConvocatoriasM4 {
         const ko = resultados
           .filter((r) => !r.ok)
           .map((r) => `${r.e.nombre}: ${this.textoFallo(r.error)}`);
+        // DC-CIERRE-FUNCIONAL-04: resultado por estudiante. Un correo que falla no deshace la convocatoria:
+        // M7 la registra en la misma transacción como envío pendiente (bandeja de salida).
+        this.resultados.set(
+          resultados.map((r) => ({
+            nombre: r.e.nombre,
+            correo: r.e.correo,
+            ok: r.ok,
+            texto: r.ok ? 'Convocado; notificación por correo registrada.' : this.textoFallo(r.error),
+          })),
+        );
+        this.revisando.set(false);
         this.selector()?.limpiarSeleccion();
         const partes = [
           ok.length ? `Convocados y verificados en el servidor: ${ok.join(', ')}.` : '',
@@ -193,7 +244,7 @@ export class PanelConvocatoriasM4 {
     const fallo = aFalloAcademico(e);
     return fallo.estado === 409 && !(fallo.codigo && MENSAJES_M4[fallo.codigo])
       ? 'ya estaba convocado o la sesión no admite cambios.'
-      : mensajeM4(e, 'el servidor rechazó la convocatoria por una regla académica.');
+      : partesM4(e, 'el servidor rechazó la convocatoria por una regla académica.').texto;
   }
 
   protected fecha(instante: string | null): string {
@@ -221,13 +272,14 @@ export class PanelConvocatoriasM4 {
 
   private fallar(e: unknown): void {
     const fallo = aFalloAcademico(e);
+    const partes = partesM4(
+      e,
+      'El servidor rechazó la convocatoria por una regla académica (por ejemplo, estudiante ya convocado o sesión iniciada).',
+    );
     const texto =
       fallo.estado === 404 && !(fallo.codigo && MENSAJES_M4[fallo.codigo])
-        ? `La sesión o el estudiante no existen. (HTTP 404${fallo.codigo ? ` · ${fallo.codigo}` : ''})`
-        : mensajeM4(
-            e,
-            'El servidor rechazó la convocatoria por una regla académica (por ejemplo, estudiante ya convocado o sesión iniciada).',
-          );
-    this.terminar({ tipo: 'error', texto });
+        ? 'La sesión o el estudiante no existen.'
+        : partes.texto;
+    this.terminar({ tipo: 'error', texto, detalle: partes.detalle });
   }
 }

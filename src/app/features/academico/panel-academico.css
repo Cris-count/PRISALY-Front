@@ -326,3 +326,74 @@ a.boton {
   color: #fff;
   text-decoration: none;
 }
+
+/* DC-CIERRE-FUNCIONAL-04: herramientas por pregunta y opción (estilo tarjeta de formulario). */
+.herramientas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.herramientas button {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+}
+.opciones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0;
+}
+.opciones li .herramientas {
+  margin-left: auto;
+}
+.opciones li form {
+  flex: 1 1 100%;
+}
+button.secundario {
+  background: #fff;
+  color: #1f3b63;
+  border: 1px solid #9fb3cf;
+}
+/* DC-CIERRE-FUNCIONAL-04: sesiones (pestañas, filtros, resumen de convocados). */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid #dbe2ec;
+  padding-bottom: 0.35rem;
+}
+.pestanas button[aria-selected='true'] {
+  background: #1f3b63;
+  color: #fff;
+}
+.filtros-sesiones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+}
+.resumen-convocados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+.resumen-convocados div {
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  background: #edf4ff;
+}
+.resumen-convocados dt {
+  font-size: 0.75rem;
+}
+.resumen-convocados dd {
+  margin: 0;
+  font-weight: 700;
+}
+.resultado-convocatoria li[data-resultado='error'] {
+  color: #b42318;
+}
+.resultado-convocatoria li[data-resultado='ok'] {
+  color: #1d6b45;
+}

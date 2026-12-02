@@ -238,6 +238,17 @@ describe('FE-54 interceptor académico: rutas de contenido', () => {
     expect(esRutaAcademicaAutorizada('POST', `v1/casos/${C}/narrativa`)).toBeFalse();
   });
 
+  it('DC-CIERRE-FUNCIONAL-04: autoriza la edición, eliminación y orden de preguntas y opciones', () => {
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/preguntas/${P}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/preguntas/${P}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PUT', `v1/casos/${C}/escenarios/${E}/preguntas/orden`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/opciones/${O}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/opciones/${O}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PUT', `v1/casos/${C}/preguntas/${P}/opciones/orden`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/escenarios/${E}`)).toBeFalse();
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/opciones/x`)).toBeFalse();
+  });
+
   it('añade Bearer al alta de escenario con opt-in QA', () => {
     TestBed.configureTestingModule({
       providers: [
@@ -458,7 +469,7 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     [400, 'INVALID_CASE_REQUEST', 'validaciones del servidor'],
     [401, 'UNAUTHENTICATED', 'Inicia sesión de nuevo'],
     [403, 'FORBIDDEN', 'propietario del caso'],
-    [404, 'ELEMENT_NOT_IN_CASE', 'no pertenece a este caso'],
+    [404, 'ELEMENT_NOT_IN_CASE', 'ya no existe en este caso'],
     [409, 'SCENARIO_ORDER_IN_USE', 'ese orden'],
     [409, 'SCENARIO_ADD_REQUIRES_DRAFT', 'caso en borrador'],
   ] as const) {
@@ -602,5 +613,108 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     f.detectChanges();
     expect(formulario(f, 'Consultar contenido')).toBeUndefined();
     expect(texto(f)).toContain('Preguntas y respuestas');
+  });
+
+  describe('DC-CIERRE-FUNCIONAL-04: tarjetas editables en borrador', () => {
+    const O2 = '77777777-7777-4777-8777-777777777777';
+    const P2 = '88888888-8888-4888-8888-888888888888';
+    const DOS_OPCIONES = structuredClone(ESCENARIO) as typeof ESCENARIO;
+    (DOS_OPCIONES.preguntas[0].opciones as unknown[]).push({
+      idOpcion: O2,
+      texto: 'Distractor',
+      esCorrecta: false,
+      explicacion: 'No aplica',
+      orden: 2,
+    });
+    const boton = (raiz: ParentNode, prueba: string) =>
+      raiz.querySelector(`[data-prueba="${prueba}"]`) as HTMLButtonElement;
+
+    function releer(f: ComponentFixture<PanelContenidoM3>, cuerpo = contenido([DOS_OPCIONES])): void {
+      http.expectOne(URL_CONTENIDO).flush(cuerpo, { headers: { ETag: V3 } });
+      f.detectChanges();
+    }
+
+    it('edita enunciado y ayuda con If-Match y muestra lo que relee del servidor', () => {
+      const f = montar();
+      cargar(f);
+      boton(el(f), 'editar-pregunta-boton').click();
+      f.detectChanges();
+      const form = el(f).querySelector('[data-prueba="editar-pregunta"]') as HTMLFormElement;
+      escribir(f, form, 'enunciado', 'Enunciado nuevo');
+      escribir(f, form, 'textoAyuda', 'Pista');
+      enviar(f, form);
+      const r = http.expectOne({ method: 'PATCH', url: `${B}/v1/casos/${C}/preguntas/${P}` });
+      expect(r.request.headers.get('If-Match')).toBe(V1);
+      expect(r.request.body).toEqual({ enunciado: 'Enunciado nuevo', textoAyuda: 'Pista' });
+      r.flush({ id: P }, { headers: { ETag: V2 } });
+      const editado = structuredClone(ESCENARIO) as typeof ESCENARIO;
+      editado.preguntas[0].enunciado = 'Enunciado nuevo';
+      releer(f, contenido([editado]));
+      expect(texto(f)).toContain('Pregunta actualizada en el servidor');
+      expect(texto(f)).toContain('Enunciado nuevo');
+      expect(el(f).querySelector('[data-prueba="editar-pregunta"]')).toBeNull();
+    });
+
+    it('traslada la respuesta correcta a otra opción (selección única)', () => {
+      const f = montar();
+      cargar(f, contenido([DOS_OPCIONES]));
+      // Solo la opción incorrecta ofrece «Marcar como correcta».
+      expect(el(f).querySelectorAll('[data-prueba="marcar-correcta"]').length).toBe(1);
+      boton(el(f), 'marcar-correcta').click();
+      const r = http.expectOne({ method: 'PATCH', url: `${B}/v1/casos/${C}/opciones/${O2}` });
+      expect(r.request.body).toEqual({ esCorrecta: true });
+      r.flush({ id: O2 }, { headers: { ETag: V2 } });
+      releer(f);
+      expect(texto(f)).toContain('Respuesta correcta actualizada en el servidor');
+    });
+
+    it('elimina una pregunta solo tras confirmar', () => {
+      const f = montar();
+      cargar(f);
+      const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+      boton(el(f), 'eliminar-pregunta').click();
+      http.expectNone({ method: 'DELETE' });
+      expect(confirmar.calls.mostRecent().args[0]).toContain('y sus 1 opción');
+      confirmar.and.returnValue(true);
+      boton(el(f), 'eliminar-pregunta').click();
+      const r = http.expectOne({ method: 'DELETE', url: `${B}/v1/casos/${C}/preguntas/${P}` });
+      expect(r.request.headers.get('If-Match')).toBe(V1);
+      r.flush({ id: P }, { headers: { ETag: V2 } });
+      const sinPreguntas = structuredClone(ESCENARIO) as { preguntas: unknown[] };
+      sinPreguntas.preguntas = [];
+      releer(f, contenido([sinPreguntas]));
+      expect(el(f).querySelectorAll('[data-prueba="pregunta"]').length).toBe(0);
+      expect(texto(f)).toContain('Pregunta eliminada en el servidor');
+    });
+
+    it('reordena opciones y preguntas enviando el orden completo', () => {
+      const f = montar();
+      const dosPreguntas = structuredClone(DOS_OPCIONES) as typeof ESCENARIO;
+      (dosPreguntas.preguntas as unknown[]).push({ idPregunta: P2, enunciado: 'Segunda', orden: 2, opciones: [] });
+      cargar(f, contenido([dosPreguntas]));
+      const primera = el(f).querySelector('[data-prueba="pregunta"]')!;
+      expect(boton(primera, 'subir-opcion').disabled).toBeTrue();
+      boton(primera, 'bajar-opcion').click();
+      const ro = http.expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/preguntas/${P}/opciones/orden` });
+      expect(ro.request.body).toEqual({ orden: [O2, O] });
+      ro.flush({ id: P }, { headers: { ETag: V2 } });
+      releer(f, contenido([dosPreguntas]));
+      expect(boton(el(f), 'subir-pregunta').disabled).toBeTrue();
+      boton(el(f), 'bajar-pregunta').click();
+      const rp = http.expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/escenarios/${E}/preguntas/orden` });
+      expect(rp.request.body).toEqual({ orden: [P2, P] });
+      expect(rp.request.headers.get('If-Match')).toBe(V3);
+      rp.flush({ code: 'ORDER_SET_MISMATCH' }, { status: 409, statusText: 'Conflict' });
+      f.detectChanges();
+      expect(texto(f)).toContain('cambiaron mientras las reordenabas');
+      expect(el(f).querySelector('.detalle-tecnico')?.textContent).toContain('ORDER_SET_MISMATCH');
+    });
+
+    it('un caso publicado no ofrece editar, mover ni eliminar', () => {
+      const f = montar();
+      cargar(f, contenido([DOS_OPCIONES], 'PUBLICADO'));
+      for (const prueba of ['editar-pregunta-boton', 'eliminar-pregunta', 'marcar-correcta', 'eliminar-opcion', 'bajar-opcion'])
+        expect(el(f).querySelector(`[data-prueba="${prueba}"]`)).withContext(prueba).toBeNull();
+    });
   });
 });

@@ -92,10 +92,28 @@ export function grupoConvocatoria(c: ConvocatoriaEstudiante, ahora: number): Exc
 
 const ESTADO_SESION: Readonly<Record<string, string>> = {
   SinIniciar: 'Programada',
-  EnCurso: 'Abierta',
+  EnCurso: 'Disponible',
   Finalizado: 'Cerrada',
   Finalizada: 'Cerrada',
 };
+
+const ESTADO_INTENTO: Readonly<Record<string, string>> = {
+  EnCurso: 'En curso',
+  TiempoAgotado: 'Tiempo agotado',
+  Finalizada: 'Finalizada',
+};
+
+/** Estado visible de una convocatoria: el del intento propio si existe; si no, el de la sesión. */
+export function estadoTarjeta(
+  c: ConvocatoriaEstudiante,
+  intentos: IntentosConvocatoria | null,
+  vencida: boolean,
+): string {
+  if (c.estadoSesion === 'SinIniciar') return 'Programada';
+  if (intentos && ESTADO_INTENTO[intentos.estado]) return ESTADO_INTENTO[intentos.estado];
+  if (vencida) return 'Cerrada';
+  return ESTADO_SESION[c.estadoSesion] ?? c.estadoSesion;
+}
 
 /**
  * DC-CIERRE-INTEGRAL-01-R2 (RF-22): una sesión `EnCurso` cuyo `finPrevisto` ya llegó sigue abierta administrativamente
@@ -265,9 +283,12 @@ export class PortalEstudiante implements OnInit {
     return plazoVencido(c, this.ahora());
   }
 
+  /**
+   * DC-CIERRE-FUNCIONAL-04: estado de la tarjeta (Programada, Disponible, En curso, Tiempo agotado, Finalizada,
+   * Cerrada) a partir de lo que informan M4 (sesión) y C2a (intentos propios). Solo presenta; el Backend decide.
+   */
   protected estadoSesion(c: ConvocatoriaEstudiante): string {
-    if (this.vencida(c)) return 'Plazo vencido';
-    return ESTADO_SESION[c.estadoSesion] ?? c.estadoSesion;
+    return estadoTarjeta(c, this.intentosDe(c), this.vencida(c));
   }
 
   protected intentosDe(c: ConvocatoriaEstudiante): IntentosConvocatoria | null {

@@ -62,16 +62,16 @@ describe('RF-22 · tarjetas del portal', () => {
     return { f, c, api, raiz, $ };
   }
 
-  it('sesión abierta y vigente: «Abierta» e «Iniciar o continuar»; al vencer con el portal abierto cambia sola', () => {
+  it('sesión abierta y vigente: «Disponible» e «Iniciar o continuar»; al vencer con el portal abierto cambia sola', () => {
     const t = crear([conv('EnCurso')], () => of(null));
     t.c.ahora.set(T_FIN - 1000);
     t.f.detectChanges();
-    expect(t.$('portal-estado-sesion')!.textContent!.trim()).toBe('Abierta');
+    expect(t.$('portal-estado-sesion')!.textContent!.trim()).toBe('Disponible');
     expect(t.$('portal-entrar')).not.toBeNull();
     expect(t.$('portal-retomar')).toBeNull();
     t.c.ahora.set(T_FIN); // el reloj de presentación avanza sin recargar
     t.f.detectChanges();
-    expect(t.$('portal-estado-sesion')!.textContent!.trim()).toBe('Plazo vencido');
+    expect(t.$('portal-estado-sesion')!.textContent!.trim()).toBe('Cerrada');
     expect(t.$('portal-entrar')).toBeNull();
     expect(t.$('portal-plazo-vencido')!.textContent).toContain('puedes retomar tu intento');
     expect(t.$('portal-retomar')).not.toBeNull();

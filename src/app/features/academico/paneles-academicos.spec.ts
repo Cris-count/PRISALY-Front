@@ -1,6 +1,7 @@
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Provider, signal, Type, WritableSignal } from '@angular/core';
+import { EnvironmentProviders, Provider, signal, Type, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideApiConfig } from '../../core/config/api.config';
 import { EstadoSesionPersonal } from '../autenticacion/m1-personal.models';
@@ -38,7 +39,7 @@ function valida(): EstadoSesionPersonal {
   } as EstadoSesionPersonal;
 }
 
-function montar<T>(tipo: Type<T>, extra: Provider[] = []): ComponentFixture<T> {
+function montar<T>(tipo: Type<T>, extra: (Provider | EnvironmentProviders)[] = []): ComponentFixture<T> {
   estado = signal(valida());
   TestBed.configureTestingModule({
     imports: [tipo],
@@ -399,6 +400,42 @@ describe('FE-53-D PanelSesionesM4', () => {
     tiempoMaximoParticipacionSegundos: 1800,
     lugarFisico: null,
   };
+  const S2 = '99999999-9999-4999-8999-999999999999';
+  const E1 = '12121212-1212-4212-8212-121212121212';
+  const URL_CONV = `${B}/m4/sesiones/${S}/convocatorias`;
+  const convocatoria = (id: string, nombre: string, correo: string) => ({
+    id,
+    sesionId: S,
+    estudianteId: E1,
+    convocadoEn: '2026-12-01T12:00:00Z',
+    estadoAutorizacion: 'Autorizado',
+    fechaRetiro: null,
+    estudianteNombre: nombre,
+    estudianteCorreo: correo,
+  });
+  const el = (f: ComponentFixture<unknown>) => f.nativeElement as HTMLElement;
+  const prueba = (f: ComponentFixture<unknown>, id: string) =>
+    el(f).querySelector(`[data-prueba="${id}"]`) as HTMLElement | null;
+
+  /** Responde todas las consultas de convocados pendientes de una sesión (detalle y recuento). */
+  function convocados(f: ComponentFixture<unknown>, lista: unknown[] = [], id = S): void {
+    http.match(`${B}/m4/sesiones/${id}/convocatorias`).forEach((r) => r.flush(lista));
+    f.detectChanges();
+  }
+
+  function listar(f: ComponentFixture<PanelSesionesM4>, lista: unknown[] = [sesion]): void {
+    boton(f, 'Actualizar')!.click();
+    http.expectOne(`${B}/m4/sesiones`).flush(lista);
+    f.detectChanges();
+  }
+
+  function detalle(f: ComponentFixture<PanelSesionesM4>, s = sesion, lista: unknown[] = []): void {
+    listar(f, [s]);
+    convocados(f, lista);
+    boton(f, 'Ver detalle')!.click();
+    http.expectOne(`${B}/m4/sesiones/${S}`).flush(s);
+    convocados(f, lista);
+  }
 
   /** DC-CIERRE-DOCENTE-01: el caso se elige por su título entre los casos publicados propios. */
   function elegirCasoPublicado(f: ComponentFixture<PanelSesionesM4>): void {
@@ -408,17 +445,16 @@ describe('FE-53-D PanelSesionesM4', () => {
       tiempoEstimadoSegundos: 600,
       estado: 'PUBLICADO',
     });
+    prueba(f, 'vista-programar')!.click();
     f.detectChanges();
     expect(texto(f)).not.toContain(C);
     boton(f, 'Caso QA publicado')!.click();
     f.detectChanges();
-    expect(
-      (f.nativeElement as HTMLElement).querySelector('[data-prueba="caso-elegido"]')?.textContent,
-    ).toContain('Caso QA publicado');
+    expect(prueba(f, 'caso-elegido')?.textContent).toContain('Caso QA publicado');
   }
 
   it('valida el rango de fechas antes de enviar', () => {
-    const f = montar(PanelSesionesM4);
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
     elegirCasoPublicado(f);
     escribir(f, 'input[formControlName="titulo"]', 'Sesión QA');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T10:00');
@@ -428,8 +464,8 @@ describe('FE-53-D PanelSesionesM4', () => {
     expect(texto(f)).toContain('posterior al inicio');
   });
 
-  it('programa la sesión y recarga el listado real', () => {
-    const f = montar(PanelSesionesM4);
+  it('programa la sesión, recarga el listado real y abre su detalle sin convocados', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
     elegirCasoPublicado(f);
     escribir(f, 'input[formControlName="titulo"]', 'Sesión QA');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T08:00');
@@ -445,39 +481,126 @@ describe('FE-53-D PanelSesionesM4', () => {
     expect(post.request.body.casoId).toBe(C);
     post.flush(sesion, { status: 201, statusText: 'Created' });
     http.expectOne(`${B}/m4/sesiones`).flush([sesion]);
-    f.detectChanges();
+    convocados(f);
     expect(texto(f)).toContain('Sesión programada');
+    expect(prueba(f, 'convocados-detalle')).not.toBeNull();
+    expect(prueba(f, 'sin-convocados')?.textContent).toContain('Convócalos antes de iniciarla');
+    expect(prueba(f, 'ir-convocatorias')?.textContent).toContain('Convocar estudiantes');
+  });
+
+  it('DC-CIERRE-FUNCIONAL-04: «Mis sesiones» busca, filtra y cuenta convocados del servidor', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
+    listar(f, [sesion, { ...sesion, id: S2, titulo: 'Taller avanzado', estado: 'EnCurso' }]);
+    convocados(f, [convocatoria('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Ana', 'ana@example.invalid')]);
+    convocados(f, [], S2);
+    const cuentas = [...el(f).querySelectorAll('[data-prueba="convocados-sesion"]')].map((c) => c.textContent?.trim());
+    expect(cuentas).toEqual(['1', '0']);
+    expect(texto(f)).toContain('30 min');
+    const buscar = prueba(f, 'buscar-sesion') as HTMLInputElement;
+    buscar.value = 'taller';
+    buscar.dispatchEvent(new Event('input'));
+    f.detectChanges();
+    expect(el(f).querySelectorAll('[data-prueba="fila-sesion"]').length).toBe(1);
+    buscar.value = '';
+    buscar.dispatchEvent(new Event('input'));
+    const filtro = prueba(f, 'filtro-estado') as HTMLSelectElement;
+    filtro.value = 'SinIniciar';
+    filtro.dispatchEvent(new Event('change'));
+    f.detectChanges();
+    expect(el(f).querySelectorAll('[data-prueba="fila-sesion"]').length).toBe(1);
     expect(texto(f)).toContain('Sesión QA');
   });
 
-  it('solo ofrece la transición siguiente y muestra un 409 como rechazo', () => {
-    const f = montar(PanelSesionesM4);
-    boton(f, 'Consultar sesiones')!.click();
-    http.expectOne(`${B}/m4/sesiones`).flush([sesion]);
-    f.detectChanges();
-    boton(f, 'Ver detalle')!.click();
-    http.expectOne(`${B}/m4/sesiones/${S}`).flush(sesion);
-    f.detectChanges();
+  it('DC-CIERRE-FUNCIONAL-04: iniciar sin convocados advierte y solo actúa tras confirmar', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
+    detalle(f);
     expect(boton(f, 'Pasar a «En curso»')).toBeDefined();
     expect(boton(f, 'Pasar a «Finalizado»')).toBeUndefined();
+    const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+    boton(f, 'Pasar a «En curso»')!.click();
+    expect(confirmar.calls.mostRecent().args[0]).toContain('no tiene estudiantes convocados');
+    http.expectNone({ method: 'PATCH' });
+    confirmar.and.returnValue(true);
     boton(f, 'Pasar a «En curso»')!.click();
     const patch = http.expectOne({ method: 'PATCH', url: `${B}/m4/sesiones/${S}/estado` });
     expect(patch.request.body).toEqual({ nuevoEstado: 'EnCurso' });
     patch.flush({ code: 'M4-REGLA' }, { status: 409, statusText: 'Conflict' });
     f.detectChanges();
-    expect(texto(f)).toContain('regla académica');
+    const aviso = el(f).querySelector('p.mensaje.error')!;
+    expect(aviso.textContent).toContain('regla académica');
+    expect(aviso.querySelector('.detalle-tecnico')?.textContent).toContain('HTTP 409');
   });
 
-  it('una sesión iniciada no ofrece edición', () => {
-    const f = montar(PanelSesionesM4);
-    boton(f, 'Consultar sesiones')!.click();
-    http.expectOne(`${B}/m4/sesiones`).flush([{ ...sesion, estado: 'EnCurso' }]);
-    f.detectChanges();
-    boton(f, 'Ver detalle')!.click();
-    http.expectOne(`${B}/m4/sesiones/${S}`).flush({ ...sesion, estado: 'EnCurso' });
-    f.detectChanges();
+  it('DC-CIERRE-FUNCIONAL-04: el detalle muestra a los convocados con nombre y correo tras recargar', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
+    detalle(f, sesion, [convocatoria('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', 'Ana Pérez', 'ana@example.invalid')]);
+    const fila = prueba(f, 'convocado')!;
+    expect(fila.textContent).toContain('Ana Pérez');
+    expect(fila.textContent).toContain('ana@example.invalid');
+    expect(fila.textContent).toContain('Autorizado');
+    expect(texto(f)).not.toContain(E1);
+    const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+    boton(f, 'Pasar a «En curso»')!.click();
+    expect(confirmar.calls.mostRecent().args[0]).toContain('1 estudiante convocado');
+  });
+
+  it('una sesión iniciada no ofrece edición y mantiene el historial de convocados', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([])]);
+    detalle(f, { ...sesion, estado: 'EnCurso' } as typeof sesion);
     expect(boton(f, 'Guardar programación')).toBeUndefined();
     expect(texto(f)).toContain('ya no admite cambios');
+    expect(prueba(f, 'ir-convocatorias')?.textContent).toContain('Ver historial de convocatorias');
+    expect(prueba(f, 'sin-convocados')?.textContent).toContain('programa una nueva sesión');
+    const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+    boton(f, 'Pasar a «Finalizado»')!.click();
+    // Sin DD-09 en este entorno de prueba no se afirma que no haya intentos.
+    expect(confirmar.calls.mostRecent().args[0]).toContain('No se pudo verificar si hay intentos en curso');
+    expect(confirmar.calls.mostRecent().args[0]).toContain('no cierra los intentos vigentes');
+  });
+
+  it('DC-CIERRE-FUNCIONAL-04: con DD-09 une participación, intentos y evaluación y advierte intentos en curso', () => {
+    const f = montar(PanelSesionesM4, [provideRouter([]), provideCapacidadesDc99({ consultaParticipaciones: true })]);
+    const enCurso = { ...sesion, estado: 'EnCurso' } as typeof sesion;
+    listar(f, [enCurso]);
+    convocados(f);
+    boton(f, 'Ver detalle')!.click();
+    http.expectOne(`${B}/m4/sesiones/${S}`).flush(enCurso);
+    const ID_CONV = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    http.match(URL_CONV).forEach((r) => r.flush([convocatoria(ID_CONV, 'Ana Pérez', 'ana@example.invalid')]));
+    http.expectOne(`${B}/v1/docente/sesiones/${S}/participaciones`).flush({
+      items: [
+        {
+          idConvocatoria: ID_CONV,
+          idEstudiante: E1,
+          nombreEstudiante: 'Ana Pérez',
+          caso: 'Caso',
+          sesion: 'Sesión QA',
+          fechaSesion: null,
+          estadoConvocatoria: 'Autorizado',
+          fechaRetiro: null,
+          idParticipacion: null,
+          fechaIngreso: null,
+          numeroIntentos: 1,
+          estadoParticipacion: 'PARTICIPACION_INICIADA',
+          idIntentoConsiderado: null,
+          inicioIntento: null,
+          finIntento: null,
+          estadoEvaluacion: 'SIN_EVALUAR',
+          calificacionPublicada: null,
+          fechaPublicacion: null,
+        },
+      ],
+    });
+    f.detectChanges();
+    const fila = prueba(f, 'convocado')!;
+    expect(fila.textContent).toContain('Participación iniciada');
+    expect(fila.textContent).toContain('Sin evaluar');
+    expect(prueba(f, 'resumen-convocados')?.textContent).toContain('Intentos en curso');
+    expect(prueba(f, 'evaluacion-m6')).not.toBeNull();
+    const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+    boton(f, 'Pasar a «Finalizado»')!.click();
+    expect(confirmar.calls.mostRecent().args[0]).toContain('Hay 1 estudiante con un intento en curso');
+    http.expectNone({ method: 'PATCH' });
   });
 });
 
@@ -565,6 +688,13 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     expect(boton(f, 'Convocar seleccionados (0)')!.disabled).toBeTrue();
     buscarYElegir(f, 'QA', [LUCIA, MARIO], ['Lucía QA', 'Mario QA']);
     boton(f, 'Convocar seleccionados (2)')!.click();
+    f.detectChanges();
+    // DC-CIERRE-FUNCIONAL-04: primero se revisa la selección; nada se envía hasta confirmar.
+    http.expectNone({ method: 'POST' });
+    const revision = (f.nativeElement as HTMLElement).querySelector('[data-prueba="revision-convocatoria"]')!;
+    expect(revision.textContent).toContain('Lucía QA · lucia@example.invalid');
+    expect(revision.textContent).toContain('Mario QA · mario@example.invalid');
+    boton(f, 'Confirmar convocatoria')!.click();
     const p1 = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` });
     expect(p1.request.body).toEqual({ estudianteId: P });
     p1.flush(convocatoria(OTRO, LUCIA), { status: 201, statusText: 'Created' });
@@ -576,6 +706,9 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
       .flush([convocatoria(OTRO, LUCIA), convocatoria(YO, MARIO)]);
     f.detectChanges();
     expect(texto(f)).toContain('Convocados y verificados en el servidor: Lucía QA, Mario QA.');
+    const resultado = (f.nativeElement as HTMLElement).querySelectorAll('[data-prueba="resultado-convocatoria"] li[data-resultado="ok"]');
+    expect(resultado.length).toBe(2);
+    expect(texto(f)).toContain('Convocados vigentes: 2');
     expect(texto(f)).toContain('Lucía QA · lucia@example.invalid');
     expect(texto(f)).toContain('Mario QA · mario@example.invalid');
     // Los ya convocados no se pueden volver a elegir y no se muestra ningún identificador.
@@ -606,12 +739,17 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     abrir(f);
     buscarYElegir(f, 'lucia@example.invalid', [LUCIA], ['Lucía QA']);
     boton(f, 'Convocar seleccionados (1)')!.click();
+    f.detectChanges();
+    boton(f, 'Confirmar convocatoria')!.click();
     http
       .expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` })
       .flush({ code: 'M4-DUPLICADA' }, { status: 409, statusText: 'Conflict' });
     http.expectOne(`${B}/m4/sesiones/${S}/convocatorias`).flush([]);
     f.detectChanges();
     expect(texto(f)).toContain('No convocados: Lucía QA: ya estaba convocado');
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('[data-prueba="resultado-convocatoria"] li[data-resultado="error"]')?.textContent,
+    ).toContain('Lucía QA · lucia@example.invalid');
   });
 
   it('no permite elegir a un estudiante sin acceso habilitado', () => {
@@ -630,5 +768,9 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     abrir(f, { ...sesion, estado: 'EnCurso' });
     expect(boton(f, 'Convocar seleccionados')).toBeUndefined();
     expect(texto(f)).toContain('no admite nuevas convocatorias');
+    // DC-CIERRE-FUNCIONAL-04: la sesión iniciada aparece como «Solo historial» y explica cómo continuar.
+    expect((f.nativeElement as HTMLElement).querySelector('[data-prueba="sesiones-cerradas"]')?.textContent).toContain('Sesión QA');
+    expect(texto(f)).toContain('programa una sesión nueva');
+    expect(texto(f)).not.toContain('HTTP');
   });
 });

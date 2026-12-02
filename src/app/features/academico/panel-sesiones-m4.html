@@ -17,50 +17,91 @@
         aria-live="polite"
       >
         {{ a.texto }}
+        @if (a.detalle) {
+          <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small>
+        }
       </p>
     }
     @if (ocupado()) {
       <p role="status">Procesando…</p>
     }
 
-    <div class="fila">
-      <div class="acciones">
-        <button type="button" (click)="listar()" [disabled]="ocupado()">Consultar sesiones</button>
-      </div>
-      @if (sesiones(); as lista) {
-        @if (lista.length === 0) {
-          <p>No hay sesiones programadas.</p>
-        } @else {
-          <table class="tabla" aria-label="Sesiones programadas">
-            <thead>
-              <tr>
-                <th>Título</th>
-                <th>Estado</th>
-                <th>Inicio</th>
-                <th>Fin</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of lista; track s.id) {
-                <tr>
-                  <td>{{ s.titulo }}</td>
-                  <td>{{ etiqueta[s.estado] }}</td>
-                  <td>{{ fecha(s.fechaInicio) }}</td>
-                  <td>{{ fecha(s.fechaFin) }}</td>
-                  <td>
-                    <button type="button" (click)="consultar(s.id)" [disabled]="ocupado()">
-                      Ver detalle
-                    </button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
+    <div class="pestanas" role="tablist" aria-label="Espacios de sesiones">
+      <button type="button" role="tab" [attr.aria-selected]="vista() === 'mis-sesiones'" (click)="mostrar('mis-sesiones')" data-prueba="vista-mis-sesiones">
+        Mis sesiones
+      </button>
+      <button type="button" role="tab" [attr.aria-selected]="vista() === 'programar'" (click)="mostrar('programar')" data-prueba="vista-programar">
+        Programar sesión
+      </button>
+      @if (seleccionada(); as actual) {
+        <button type="button" role="tab" [attr.aria-selected]="vista() === 'detalle'" (click)="mostrar('detalle')" data-prueba="vista-detalle">
+          Detalle: {{ actual.titulo }}
+        </button>
       }
     </div>
 
+    @if (vista() === 'mis-sesiones') {
+    <div class="fila" data-prueba="mis-sesiones">
+      <div class="filtros-sesiones">
+        <label
+          >Buscar por título o caso
+          <input type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" data-prueba="buscar-sesion" />
+        </label>
+        <label
+          >Estado
+          <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)" data-prueba="filtro-estado">
+            <option value="todas">Todos</option>
+            @for (e of estados; track e) {
+              <option [value]="e">{{ etiqueta[e] }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" class="secundario" (click)="listar()" [disabled]="ocupado()">Actualizar</button>
+      </div>
+      @if (sesiones(); as lista) {
+        @if (lista.length === 0) {
+          <p data-prueba="sin-sesiones">Aún no tienes sesiones. Prográmalas en «Programar sesión».</p>
+        } @else {
+          <div class="tabla-scroll">
+          <table class="tabla" aria-label="Mis sesiones">
+            <thead>
+              <tr>
+                <th>Título</th>
+                <th>Caso</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+                <th>Duración máx.</th>
+                <th>Estado</th>
+                <th>Convocados</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (s of visibles(); track s.id) {
+                <tr data-prueba="fila-sesion">
+                  <td>{{ s.titulo }}</td>
+                  <td>{{ tituloCaso(s.casoId) }}</td>
+                  <td>{{ fecha(s.fechaInicio) }}</td>
+                  <td>{{ fecha(s.fechaFin) }}</td>
+                  <td>{{ duracion(s.tiempoMaximoParticipacionSegundos) }}</td>
+                  <td>{{ etiqueta[s.estado] }}</td>
+                  <td data-prueba="convocados-sesion">{{ convocadosDe(s.id) }}</td>
+                  <td>
+                    <button type="button" (click)="consultar(s.id)" [disabled]="ocupado()">Ver detalle</button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8">Ninguna sesión coincide con la búsqueda.</td></tr>
+              }
+            </tbody>
+          </table>
+          </div>
+        }
+      }
+    </div>
+    }
+
+    @if (vista() === 'programar') {
     <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
       <h3>Programar sesión</h3>
       <p id="casos-programables">1. Elige el caso publicado de la sesión:</p>
@@ -131,8 +172,9 @@
         <button type="submit" [disabled]="ocupado()">Programar sesión</button>
       </div>
     </form>
+    }
 
-    @if (seleccionada(); as s) {
+    @if (vista() === 'detalle' && seleccionada(); as s) {
       <div class="fila">
         <h3>Detalle de la sesión</h3>
         <table class="tabla" aria-label="Detalle de la sesión">
@@ -150,6 +192,22 @@
               <td>{{ etiqueta[s.estado] }}</td>
             </tr>
             <tr>
+              <th>Inicio y fin planificados</th>
+              <td>{{ fecha(s.fechaInicio) }} — {{ fecha(s.fechaFin) }}</td>
+            </tr>
+            @if (s.lugarFisico) {
+              <tr>
+                <th>Lugar</th>
+                <td>{{ s.lugarFisico }}</td>
+              </tr>
+            }
+            @if (s.mensajePersonalizado) {
+              <tr>
+                <th>Mensaje</th>
+                <td>{{ s.mensajePersonalizado }}</td>
+              </tr>
+            }
+            <tr>
               <th>Inicio real</th>
               <td>{{ fecha(s.fechaInicioReal) }}</td>
             </tr>
@@ -163,6 +221,77 @@
             </tr>
           </tbody>
         </table>
+
+        <div class="fila" data-prueba="convocados-detalle">
+          <h3>Estudiantes convocados</h3>
+          @if (falloConvocados(); as f) {
+            <p class="mensaje error" role="status">{{ f }}</p>
+          } @else if (resumenConvocados(); as r) {
+            <dl class="resumen-convocados" data-prueba="resumen-convocados">
+              <div><dt>Convocados</dt><dd>{{ r.convocados }}</dd></div>
+              @if (r.seguimiento) {
+                <div><dt>Intentos en curso</dt><dd>{{ r.enCurso }}</dd></div>
+                <div><dt>Participaciones finalizadas</dt><dd>{{ r.finalizados }}</dd></div>
+                <div><dt>Notas publicadas</dt><dd>{{ r.publicadas }}</dd></div>
+              }
+            </dl>
+            @if (r.convocados === 0) {
+              <p class="mensaje" data-prueba="sin-convocados">
+                @if (admiteCambios(s.estado)) {
+                  Esta sesión aún no tiene estudiantes convocados. Convócalos antes de iniciarla: después M4 ya no lo admite.
+                } @else {
+                  Esta sesión no tiene estudiantes convocados y ya no admite convocatorias. Para convocar, programa una nueva sesión.
+                }
+              </p>
+            }
+            @if (falloSeguimiento()) {
+              <p class="mensaje" role="status">No se pudo consultar el seguimiento de participación; se muestran solo las convocatorias.</p>
+            }
+            @if ((convocados() ?? []).length > 0) {
+              <div class="tabla-scroll">
+                <table class="tabla" aria-label="Estudiantes convocados">
+                  <thead>
+                    <tr>
+                      <th>Estudiante</th>
+                      <th>Correo</th>
+                      <th>Convocatoria</th>
+                      <th>Participación</th>
+                      <th>Intentos</th>
+                      <th>Evaluación</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of convocados() ?? []; track c.convocatoria.id) {
+                      <tr data-prueba="convocado">
+                        <td>{{ c.convocatoria.estudianteNombre ?? 'Estudiante' }}</td>
+                        <td>{{ c.convocatoria.estudianteCorreo ?? '—' }}</td>
+                        <td>{{ estadoConvocatoria(c.convocatoria) }}</td>
+                        <td>{{ c.participacion ? etiquetaParticipacion(c.participacion.estadoParticipacion) : '—' }}</td>
+                        <td>{{ c.participacion ? c.participacion.numeroIntentos : '—' }}</td>
+                        <td>
+                          @if (c.participacion; as fp) {
+                            {{ etiquetaEvaluacion(fp.estadoEvaluacion) }}
+                            @if (fp.calificacionPublicada !== null) { · {{ fp.calificacionPublicada }} }
+                          } @else {
+                            —
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          } @else {
+            <p role="status">Consultando convocados…</p>
+          }
+          <div class="acciones">
+            <a class="boton" routerLink="/dashboard/convocatorias" [queryParams]="{ sesion: s.id }" data-prueba="ir-convocatorias">
+              {{ admiteCambios(s.estado) ? 'Convocar estudiantes' : 'Ver historial de convocatorias' }}
+            </a>
+            <button type="button" class="secundario" (click)="cargarConvocados(s)" [disabled]="ocupado()">Actualizar convocados</button>
+          </div>
+        </div>
 
         @if (!admiteCambios(s.estado)) {
           <p class="mensaje">
@@ -204,7 +333,8 @@
           }
         </div>
 
-        <!-- FE-61 Fase 2 · DD-09/DD-11: deshabilitado salvo capacidad explícita del entorno. -->
+        <!-- FE-61 Fase 2 · DD-09/DD-11 + M6: evaluación de intentos, publicación y reporte CSV. -->
+        <h3 data-prueba="evaluacion-m6">Evaluación (M6) y reporte</h3>
         <app-panel-participaciones-dc92 [idSesion]="s.id" [idCaso]="s.casoId" />
       </div>
     }
