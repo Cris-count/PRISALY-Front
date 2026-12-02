@@ -176,3 +176,74 @@ Medidas del visor académico (`0e5383d`): 1920×1080 → 1394×784 (antes, `d88e
 - **MUNDO-24:** paquete `b79df26`, D3D11, Wilbur 8898/8899 en marcha a las 11:13 UTC del 2 de diciembre. Si el equipo se
   reinicia, hay que levantar el QA (`docker compose -p prisaly-narrativa-qa … up -d --wait`) y ejecutar
   `Iniciar-PRISALY-MUNDO24.ps1 -Paquete …`.
+
+---
+
+# DC-SIM-UX-03-R2 · Ajustes finales (2026-12-02)
+
+Candidato: `f8b21408e2818b96f4956c45b347b65160b8cde8` (código). Evidencias en `../dc-sim-ux-03-r2/`. Numeración:
+AJ-01 a AJ-05 como en la orden; AJ-06 a AJ-14 corresponden, en orden, a las secciones 5 a 15.
+
+## Diagnóstico exacto de pantalla completa (AJ-01)
+
+- La funcionalidad existía y funcionaba con un clic real (probado en R1), pero **solo el botón secundario «Conectar en
+  pantalla completa» la pedía**.
+- El botón principal «Conectar ciudad 3D», el que se pulsó en la revisión, llamaba a `conectar()` y nunca la solicitaba.
+- No era un rechazo del navegador ni una pérdida de activación: la llamada de `conectarInmersivo()` ya era síncrona dentro
+  del clic.
+- Se encontró otro defecto: la libreta y las confirmaciones (finalizar, salir) estaban fuera de `.sim`, el elemento que
+  pasa a pantalla completa, así que no se habrían visto en el modo inmersivo.
+
+## Estado
+
+| AJ | Estado | Detalle y evidencia |
+|---|---|---|
+| AJ-01 Diagnóstico | IMPLEMENTADO Y PROBADO | Causa descrita arriba |
+| AJ-02 Activación al iniciar | IMPLEMENTADO Y PROBADO | «Conectar ciudad 3D» → `requestFullscreen` síncrono en el clic → conexión. Con MUNDO-24 real: pantalla completa y vídeo de 1365×768 en un solo clic (captura 02). Si se rechaza, aviso discreto propio y activación manual (prueba unitaria). «Conectar sin pantalla completa» como alternativa (usada en la regresión RV-11.3) |
+| AJ-03 Modo inmersivo | IMPLEMENTADO Y PROBADO | Vídeo, reloj, conexión, conversaciones, ubicación, Caso, Recorrido, Libreta, Ayuda, diálogo, «Finalizar investigación» y salida. Libreta y confirmaciones dentro del elemento en pantalla completa (capturas 03, 04 y 06) |
+| AJ-04 Salida | IMPLEMENTADO Y PROBADO (con limitación) | Botón y control del navegador (`exitFullscreen`): vuelve al modo académico con conexión, ubicación, progreso (1 de 2), reloj y foco; no crea reproductor (captura 05). **Esc real: NO EJECUTADO**; en Chrome headless, Esc por CDP no sale de pantalla completa (lo gestiona el navegador). Es una limitación de la automatización, no de Angular: el estado se sincroniza con `fullscreenchange` |
+| AJ-05 Pruebas | IMPLEMENTADO Y PROBADO | Botón de conexión, activación manual, rechazo, conversación con texto largo (28 % del vídeo, sin que el HUD la tape), expediente, libreta, foco, W, A, S, D y E, reconexión y R2 desde el HUD (`r2-pruebas.txt`) |
+| AJ-06 Tiempo | IMPLEMENTADO Y PROBADO | El reloj no se reinicia con pantalla completa, salida, herramientas, desconexión, portal, reentrada ni cuestionario (2:46:49 → 2:46:17 → 2:46:01); se detiene al finalizar. Avisos de 10, 5 y 1 minutos y agotado en pruebas unitarias con límites controlados; el de 5 min, físico (R1) |
+| AJ-07 Mensajes de progreso | IMPLEMENTADO Y PROBADO | Distingue lo que se conserva en la página (edificios, desconectar y reconectar, pantalla completa) de lo que se pierde (portal, recarga, cierre de sesión); no afirma persistencia en el servidor. La advertencia de salida se mantiene |
+| AJ-08 Libreta | IMPLEMENTADO Y PROBADO | Las pistas solo existen en el catálogo de la demostración (marcas de sus decisiones); los guiones de casos académicos no tienen decisiones y **no generan pistas**. El texto lo dice y remite a «Mis notas». No se inventan pistas (captura 03) |
+| AJ-09 Ubicación | Sin cambios necesarios | Solo eventos confirmados: al conectar, «Sin ubicación confirmada»; dentro, «Interior: Hospital Central»; al salir de una zona, «En recorrido»; al reconectar, «Plaza Central recuperada»; al reentrar, vuelve a «Sin ubicación confirmada». Si Unreal no emite `zona.entro` (el avatar ya estaba en la zona), no se infiere. Paciente de la demostración: corregido en R1 |
+| AJ-10 Cuestionario | IMPLEMENTADO Y PROBADO | Ya existían: título real, historia, contexto e instrucciones, opción única con guardado automático, progreso y temporizador. Añadido: el **desarrollo situacional** (llegaba y no se mostraba). En cuestionario ya no se ofrece el simulador cerrado por R4. Sin cambios en preguntas, tipos, puntuaciones ni persistencia. No hay preguntas abiertas en el contrato |
+| AJ-11 Finalización y resultados | IMPLEMENTADO Y PROBADO | «Finalizar intento» era inmediato: ahora confirma y avisa de preguntas sin responder (sin cambiar la regla) (captura 08). Finalizado → evaluación pendiente → resultado liberado (capturas 09–11). Sin cambios en M6 |
+| AJ-12 Autenticación | IMPLEMENTADO Y PROBADO | Tras cerrar sesión, 401 y portal protegido; `sessionStorage` vacío; el estudiante siguiente no ve datos, narrativa ni intentos del anterior. Se respetó el enfriamiento de códigos de M1 |
+| AJ-13 Accesibilidad | Revisión automatizada, no auditoría formal | Contraste calculado: 0 incumplimientos AA en 88 textos (los textos sobre degradados quedan fuera). 0 controles sin nombre y 0 imágenes sin `alt`. Foco con Tab visible (3 px `#b45309`). Lector de pantalla y táctil: NO EJECUTADOS (`r2-a11y.txt`). Responsive: el diseño no cambió desde las mediciones de `0e5383d` (6 resoluciones) |
+| AJ-14 Regresiones y estabilidad | IMPLEMENTADO Y PROBADO | Ver abajo. Sin errores JS en la página durante RV-11.3. Mensajes de depuración de Unreal: incidencia externa pendiente |
+
+## Regresiones sobre `f8b2140` (MUNDO-24 `b79df26`, D3D11, QA aislado)
+
+- **Narrativa:** portal → simulador → pantalla completa → conversación → salida → R2 desde el HUD → cuestionario →
+  respuestas → confirmación → finalizado → evaluación pendiente → M6 evalúa y libera (201/201) → resultado 5.0 → cierre de
+  sesión. **Correcta.**
+- **Tradicional SIN_FASES** (caso sin guion): sin residuos del estudiante anterior → cuestionario directo (sin
+  exploración, con reloj y desarrollo) → finalizado → 201/201 → resultado 5.0. **Correcta.**
+- **RV-11.3:** reentrada con conversación abierta → escena reiniciada y el avatar camina. **Correcta.**
+
+## Pruebas técnicas (`f8b2140`, 2026-12-02 12:0x UTC)
+
+- Suite completa ChromeHeadless: **931/931** (926 anteriores + 5 nuevas). Ningún fallo en la ejecución final; durante el
+  trabajo se corrigió un tiempo de espera en una prueba nueva.
+- `tsc` de la app y de las pruebas: OK.
+- Compilación de producción: OK; CSS del simulador 7,65 kB y del portal 7,92 kB (el error salta a partir de 8 kB; no se
+  cambiaron los límites).
+- CI remoto: NO EJECUTADO (requiere un PR a `develop`, que no está autorizado).
+
+## Pendientes
+
+- C1, C2 y C3 (sección F de R1), sin cambios: los audita Codex.
+- La política de la transcripción del portal (OBS-01.4) sigue pendiente de decisión académica.
+- Validación humana del Esc real y de la experiencia en pantalla completa.
+
+## Actividad para la revisión humana (no usada en las pruebas)
+
+- `estudiante.r2.dc@prisaly.test`, sesión `76ef2f91-f868-4182-bd58-93ae63ae3baf`, intento
+  `dea0386b-7af4-459d-a4ac-5911585d6faf` en EXPLORACION.
+- Vence el 2026-12-03 a las 08:18 UTC (03:18 hora de Colombia).
+- La actividad anterior (`estudiante.ux03.dc`) ya está finalizada.
+- Acceso: http://localhost:18375 → «Ingresar como estudiante»; el código llega a Mailpit (http://localhost:18330).
+- **Imagen desplegada:** `prisaly-alineacion-frontend:f8b21408e2818b96f4956c45b347b65160b8cde8`.
+- **Recuperación:** poner `PRISALY_FRONTEND_SHA` en `0e5383d4ee038787fdae36d091166e3dfc80870a`, `d88e6ece…` o `e140ae97…`
+  y ejecutar `docker compose -p prisaly-narrativa-qa -f compose.yaml -f compose.narrativa.yaml -f compose.integracion.yaml up -d --no-deps frontend`.

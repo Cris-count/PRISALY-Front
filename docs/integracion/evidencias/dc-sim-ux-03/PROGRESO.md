@@ -35,3 +35,11 @@ Actualizar en cada hito. Sirve para retomar sin repetir trabajo.
 ## Precaución
 
 M1 limita las solicitudes de código (429 AUTH_RATE_LIMITED y enfriamiento de ~60 s por correo): espaciar los inicios de sesión.
+
+## DC-SIM-UX-03-R2 (2026-12-02 ~12:35 UTC)
+
+- Hecho: AJ-01–AJ-14 (ver RESULTADO.md, sección R2). Commits `9f62815` (pantalla completa y mensajes) y `f8b2140`
+  (cuestionario), más el de documentación.
+- Imagen desplegada: `f8b2140`. Suite: 931/931. Regresiones narrativa, SIN_FASES y RV-11.3: correctas.
+- Actividad para DC: `estudiante.r2.dc@prisaly.test` (vence 2026-12-03 08:18 UTC).
+- Siguiente: validación humana; contratos C1–C3 y OBS-01.4, pendientes de autorización.
