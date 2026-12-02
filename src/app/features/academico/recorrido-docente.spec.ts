@@ -499,7 +499,7 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
         .flush(contenido([...opciones]), { headers: { ETag: ETAG } });
       f.detectChanges();
       expect(el(f).querySelector('[data-prueba="observaciones"]')?.textContent).toContain(esperado);
-      expect(texto(f)).toContain('exactamente una correcta');
+      expect(texto(f)).toContain('exactamente una respuesta correcta');
       expect(boton(f, 'Añadir opción')).toBeDefined();
     });
   }

@@ -1,8 +1,9 @@
 <section class="panel" aria-labelledby="contenido-m3-titulo">
-  <h2 id="contenido-m3-titulo">Contenido del caso</h2>
+  <h2 id="contenido-m3-titulo">{{ enConstructor() ? 'Preguntas y respuestas' : 'Contenido del caso' }}</h2>
   <p class="etiqueta-real">
-    Escenarios, preguntas y opciones leídos del servidor. El servidor solo permite añadir contenido
-    a casos en borrador; no hay edición ni eliminación publicadas.
+    Organiza las preguntas en escenarios y añade a cada una sus opciones de respuesta. Cada pregunta
+    necesita exactamente una respuesta correcta. Lo guardado no se puede editar ni eliminar: si una
+    opción quedó mal, añade la correcta.
   </p>
 
   @if (!sesionValida()) {
@@ -17,57 +18,60 @@
         aria-live="polite"
       >
         {{ a.texto }}
+        @if (a.detalle) {
+          <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small>
+        }
       </p>
     }
     @if (ocupado()) {
       <p role="status">Cargando…</p>
     }
 
-    <form class="fila" [formGroup]="formConsultar" (ngSubmit)="consultarPorId()">
-      <h3>Consultar contenido</h3>
-      @if (!listadoHabilitado) {
-        <label
-          >Identificador del caso (UUID)
-          <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
-        </label>
-        @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
-          <span class="error-campo">Introduce un UUID válido.</span>
-        }
-        <div class="acciones">
-          <button type="submit" [disabled]="ocupado()">Consultar contenido</button>
-        </div>
-      } @else if (store.falloListado(); as f) {
-        <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
-      } @else if (store.casos().length === 0) {
-        <p class="etiqueta-real">Aún no tienes casos. Créalos en «Casos académicos».</p>
-      }
-      @if (store.casos().length > 0) {
-        <p>{{ listadoHabilitado ? 'Elige el caso:' : 'Casos de esta sesión (no es un listado del servidor):' }}</p>
-        <ul>
-          @for (c of store.casos(); track c.idCaso) {
-            <li>
-              <button type="button" (click)="consultar(c.idCaso)" [disabled]="ocupado()">
-                {{ c.titulo }} · {{ c.estado }}
-              </button>
-            </li>
+    @if (!enConstructor()) {
+      <form class="fila" [formGroup]="formConsultar" (ngSubmit)="consultarPorId()">
+        <h3>Consultar contenido</h3>
+        @if (!listadoHabilitado) {
+          <label
+            >Identificador del caso (UUID)
+            <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
+          </label>
+          @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
+            <span class="error-campo">Introduce un UUID válido.</span>
           }
-        </ul>
-      }
-    </form>
+          <div class="acciones">
+            <button type="submit" [disabled]="ocupado()">Consultar contenido</button>
+          </div>
+        } @else if (store.falloListado(); as f) {
+          <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+        } @else if (store.casos().length === 0) {
+          <p class="etiqueta-real">Aún no tienes casos. Créalos en «Casos académicos».</p>
+        }
+        @if (store.casos().length > 0) {
+          <p>{{ listadoHabilitado ? 'Elige el caso:' : 'Casos de esta sesión (no es un listado del servidor):' }}</p>
+          <ul>
+            @for (c of store.casos(); track c.idCaso) {
+              <li>
+                <button type="button" (click)="consultar(c.idCaso)" [disabled]="ocupado()">
+                  {{ c.titulo }} · {{ c.estado }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </form>
+    } @else if (!contenido() && !ocupado()) {
+      <p class="etiqueta-real">Elige o crea un caso en «Información general» para añadir preguntas.</p>
+    }
 
     @if (contenido(); as c) {
       <div class="fila" data-prueba="contenido-caso">
-        <h3>{{ c.titulo }}</h3>
-        <p>
-          Estado: <strong>{{ c.estado }}</strong> · Tiempo estimado:
-          {{ c.tiempoEstimadoSegundos / 60 }} min
-        </p>
-        @if (c.historia) {
-          <p><strong>Historia:</strong> {{ c.historia }}</p>
-        }
-        @if (c.desarrolloSituacional) {
-          <p><strong>Desarrollo situacional:</strong> {{ c.desarrolloSituacional }}</p>
-        }
+        <div class="cabecera-contenido">
+          <h3>{{ c.titulo }}</h3>
+          <p class="progreso-preguntas" data-prueba="progreso-preguntas">
+            {{ preguntasListas() }} de {{ preguntas().length }}
+            {{ preguntas().length === 1 ? 'pregunta lista' : 'preguntas listas' }}
+          </p>
+        </div>
         @if (!esBorrador()) {
           <p class="mensaje">
             Caso en estado {{ c.estado }}: el servidor no admite añadir contenido.
@@ -80,14 +84,9 @@
         }
         @if (estadoDesactualizado(); as nuevo) {
           <p class="mensaje error" role="alert" data-prueba="estado-desactualizado">
-            El servidor informó el estado {{ nuevo }} para este caso desde otra operación. Recarga
-            el contenido antes de continuar.
+            El caso pasó a {{ nuevo }} desde otra operación. Recarga el contenido antes de continuar.
           </p>
         }
-        <p class="etiqueta-real" data-prueba="requisitos-publicacion">
-          Para publicar, el servidor exige al menos una pregunta, que cada pregunta tenga opciones
-          con exactamente una correcta y una rúbrica con al menos un criterio.
-        </p>
         <div class="acciones">
           <button type="button" (click)="recargar()" [disabled]="ocupado()">
             Recargar contenido
@@ -95,8 +94,8 @@
         </div>
 
         @if (observaciones().length > 0) {
-          <div data-prueba="observaciones">
-            <p>Contenido incompleto (informativo; el servidor valida al publicar):</p>
+          <div class="pendientes" data-prueba="observaciones">
+            <p><strong>Pendiente antes de publicar:</strong></p>
             <ul>
               @for (o of observaciones(); track $index) {
                 <li>{{ o }}</li>
@@ -105,9 +104,9 @@
           </div>
         }
 
-        @for (e of c.escenarios; track e.idEscenario) {
-          <article class="fila" data-prueba="escenario">
-            <h4>Escenario {{ e.orden ?? '—' }} · {{ e.titulo || 'Sin título' }}</h4>
+        @for (e of c.escenarios; track e.idEscenario; let ie = $index) {
+          <article class="fila bloque-escenario" data-prueba="escenario">
+            <h4>Escenario {{ ie + 1 }} · {{ e.titulo || 'Sin título' }}</h4>
             @if (e.contexto) {
               <p><strong>Contexto:</strong> {{ e.contexto }}</p>
             }
@@ -117,30 +116,83 @@
             @if (e.activo === false) {
               <p>Inactivo</p>
             }
-            @for (p of e.preguntas; track p.idPregunta) {
-              <div data-prueba="pregunta">
-                <p>
-                  <strong>Pregunta {{ p.orden ?? '—' }}:</strong> {{ p.enunciado }}
-                  @if (p.estadoEdicion) {
-                    <span> · {{ p.estadoEdicion }}</span>
-                  }
-                </p>
+            @for (p of e.preguntas; track p.idPregunta; let ip = $index) {
+              <div
+                class="tarjeta-pregunta"
+                data-prueba="pregunta"
+                [attr.data-estado]="estadoPregunta(p)"
+              >
+                <div class="cabecera-pregunta">
+                  <p>
+                    <strong>Pregunta {{ ip + 1 }}:</strong> {{ p.enunciado }}
+                  </p>
+                  <span class="estado-pregunta" data-prueba="estado-pregunta">
+                    {{ textoEstadoPregunta[estadoPregunta(p)] }}
+                  </span>
+                </div>
                 @if (p.textoAyuda) {
-                  <p>Ayuda: {{ p.textoAyuda }}</p>
+                  <p class="etiqueta-real">Ayuda: {{ p.textoAyuda }}</p>
                 }
-                <ul>
+                <ul class="opciones">
                   @for (o of p.opciones ?? []; track o.idOpcion) {
-                    <li data-prueba="opcion">
-                      {{ o.orden ?? '—' }}. {{ o.texto }}
+                    <li data-prueba="opcion" [class.correcta]="o.esCorrecta">
+                      <span>{{ o.texto }}</span>
                       <strong>{{ o.esCorrecta ? '(correcta)' : '(incorrecta)' }}</strong>
                       @if (o.explicacion) {
-                        — {{ o.explicacion }}
+                        <small> — {{ o.explicacion }}</small>
                       }
                     </li>
                   } @empty {
                     <li>Sin opciones.</li>
                   }
                 </ul>
+                @if (editable()) {
+                  @if (preguntaActiva() === p.idPregunta) {
+                    <form class="fila form-opcion" [formGroup]="formOpcion" (ngSubmit)="agregarOpcion()">
+                      <h3>Añadir opción de respuesta</h3>
+                      <label>Texto de la opción <input formControlName="texto" /></label>
+                      <label
+                        >Explicación (la verá el estudiante al revisar)
+                        <textarea formControlName="explicacion" rows="2"></textarea>
+                      </label>
+                      @if (activaConCorrecta()) {
+                        <p class="etiqueta-real" data-prueba="ya-tiene-correcta">
+                          Esta pregunta ya tiene su respuesta correcta: la nueva opción se guardará como
+                          incorrecta.
+                        </p>
+                      } @else {
+                        <label class="marca-correcta"
+                          ><input type="checkbox" formControlName="esCorrecta" /> Es la respuesta
+                          correcta</label
+                        >
+                        <p class="etiqueta-real">
+                          Esta pregunta aún no tiene respuesta correcta. Marca la casilla en la opción
+                          correcta.
+                        </p>
+                      }
+                      @if (formOpcion.touched && formOpcion.invalid) {
+                        <span class="error-campo">El texto y la explicación son obligatorios.</span>
+                      }
+                      <div class="acciones">
+                        <button type="submit" [disabled]="ocupado()">Guardar opción</button>
+                        <button type="button" (click)="cerrarOpcion()" [disabled]="ocupado()">
+                          Cerrar
+                        </button>
+                      </div>
+                    </form>
+                  } @else {
+                    <div class="acciones">
+                      <button
+                        type="button"
+                        (click)="abrirOpcion(p.idPregunta)"
+                        [disabled]="ocupado()"
+                        data-prueba="abrir-opcion"
+                      >
+                        Añadir opción
+                      </button>
+                    </div>
+                  }
+                }
               </div>
             } @empty {
               <p>Sin preguntas.</p>
@@ -152,24 +204,6 @@
       </div>
 
       @if (editable()) {
-        <form class="fila" [formGroup]="formEscenario" (ngSubmit)="agregarEscenario()">
-          <h3>Añadir escenario</h3>
-          <div class="campos">
-            <label>Título <input formControlName="titulo" /></label>
-            <label>Orden <input formControlName="orden" inputmode="numeric" /></label>
-          </div>
-          <label>Contexto <textarea formControlName="contexto" rows="2"></textarea></label>
-          <label
-            >Instrucciones <textarea formControlName="instrucciones" rows="2"></textarea>
-          </label>
-          @if (formEscenario.touched && formEscenario.invalid) {
-            <span class="error-campo">El orden es obligatorio y debe ser un número entero.</span>
-          }
-          <div class="acciones">
-            <button type="submit" [disabled]="ocupado()">Añadir escenario</button>
-          </div>
-        </form>
-
         @if (c.escenarios.length > 0) {
           <form class="fila" [formGroup]="formPregunta" (ngSubmit)="agregarPregunta()">
             <h3>Añadir pregunta</h3>
@@ -177,20 +211,17 @@
               >Escenario
               <select formControlName="idEscenario">
                 <option value="">Selecciona un escenario</option>
-                @for (e of c.escenarios; track e.idEscenario) {
+                @for (e of c.escenarios; track e.idEscenario; let ie = $index) {
                   <option [value]="e.idEscenario">
-                    {{ e.orden ?? '—' }} · {{ e.titulo || e.idEscenario }}
+                    {{ ie + 1 }} · {{ e.titulo || 'Sin título' }}
                   </option>
                 }
               </select>
             </label>
             <label>Enunciado <textarea formControlName="enunciado" rows="2"></textarea></label>
-            <div class="campos">
-              <label>Texto de ayuda <input formControlName="textoAyuda" /></label>
-              <label>Orden <input formControlName="orden" inputmode="numeric" /></label>
-            </div>
+            <label>Texto de ayuda (opcional) <input formControlName="textoAyuda" /></label>
             @if (formPregunta.touched && formPregunta.invalid) {
-              <span class="error-campo">Escenario, enunciado y orden entero son obligatorios.</span>
+              <span class="error-campo">El escenario y el enunciado son obligatorios.</span>
             }
             <div class="acciones">
               <button type="submit" [disabled]="ocupado()">Añadir pregunta</button>
@@ -198,36 +229,24 @@
           </form>
         }
 
-        @if (preguntas().length > 0) {
-          <form class="fila" [formGroup]="formOpcion" (ngSubmit)="agregarOpcion()">
-            <h3>Añadir opción de respuesta</h3>
-            <label
-              >Pregunta
-              <select formControlName="idPregunta">
-                <option value="">Selecciona una pregunta</option>
-                @for (p of preguntas(); track p.idPregunta) {
-                  <option [value]="p.idPregunta">{{ p.orden ?? '—' }} · {{ p.enunciado }}</option>
-                }
-              </select>
-            </label>
-            <label>Texto <input formControlName="texto" /></label>
-            <label>Explicación <textarea formControlName="explicacion" rows="2"></textarea></label>
-            <div class="campos">
-              <label
-                ><input type="checkbox" formControlName="esCorrecta" /> Es la opción correcta</label
-              >
-              <label>Orden <input formControlName="orden" inputmode="numeric" /></label>
-            </div>
-            @if (formOpcion.touched && formOpcion.invalid) {
-              <span class="error-campo"
-                >Pregunta, texto, explicación y orden entero son obligatorios.</span
-              >
-            }
-            <div class="acciones">
-              <button type="submit" [disabled]="ocupado()">Añadir opción</button>
-            </div>
-          </form>
-        }
+        <form class="fila" [formGroup]="formEscenario" (ngSubmit)="agregarEscenario()">
+          <h3>Añadir escenario</h3>
+          <p class="etiqueta-real">
+            Un escenario agrupa preguntas sobre una misma situación del caso (por ejemplo,
+            «Urgencias» o «Entrevista con la familia»).
+          </p>
+          <label>Título <input formControlName="titulo" /></label>
+          <label>Contexto <textarea formControlName="contexto" rows="2"></textarea></label>
+          <label
+            >Instrucciones <textarea formControlName="instrucciones" rows="2"></textarea>
+          </label>
+          @if (formEscenario.touched && formEscenario.invalid) {
+            <span class="error-campo">El título del escenario es obligatorio.</span>
+          }
+          <div class="acciones">
+            <button type="submit" [disabled]="ocupado()">Añadir escenario</button>
+          </div>
+        </form>
       }
     }
   }

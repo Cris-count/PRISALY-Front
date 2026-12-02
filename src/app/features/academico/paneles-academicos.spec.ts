@@ -240,8 +240,26 @@ describe('FE-53-B PanelCasosM3', () => {
       .expectOne({ method: 'POST', url: `${B}/v1/casos/${C}/publicar` })
       .flush({ code: 'CASE_INCOMPLETE' }, { status: 409, statusText: 'Conflict' });
     f.detectChanges();
-    expect(texto(f)).toContain('requisitos de publicación');
+    expect(texto(f)).toContain('todavía no tiene preguntas');
     expect(texto(f)).not.toContain('Publicación aceptada');
+  });
+
+  it('DC-CIERRE-DOCENTE-03: INCONSISTENT_OPTIONS explica qué corregir, sin el genérico «Actualiza la vista»', () => {
+    const f = montar(PanelCasosM3);
+    escribir(f, 'input[formControlName="idCaso"]', C);
+    enviar(f, 1);
+    http.expectOne(`${B}/v1/casos/${C}`).flush(caso, { headers: { ETag: ETAG } });
+    f.detectChanges();
+    boton(f, 'Solicitar publicación')!.click();
+    http
+      .expectOne({ method: 'POST', url: `${B}/v1/casos/${C}/publicar` })
+      .flush({ code: 'INCONSISTENT_OPTIONS' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    const aviso = (f.nativeElement as HTMLElement).querySelector('p.mensaje.error')!;
+    expect(aviso.textContent).toContain('exactamente una respuesta correcta');
+    expect(aviso.textContent).not.toContain('Actualiza la vista');
+    // El código queda solo como detalle técnico secundario.
+    expect(aviso.querySelector('.detalle-tecnico')?.textContent).toContain('HTTP 409 · INCONSISTENT_OPTIONS');
   });
 
   it('acceso no autorizado', () => {

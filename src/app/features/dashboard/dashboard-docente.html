@@ -226,8 +226,8 @@
     </header>
     @if (seccion().ruta === 'casos-academicos') {
       <app-recorrido-docente etapa="casos" />
-      <app-panel-casos-m3 />
-      <app-panel-contenido-m3 />
+      <!-- DC-CIERRE-DOCENTE-03: los paneles existentes organizados por etapas. -->
+      <app-constructor-caso-etapas />
     }
     @if (!operativo()) {
       <app-estado-panel

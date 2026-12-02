@@ -5,6 +5,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -12,23 +13,24 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { switchMap } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
-import { aFalloAcademico, esUuid, mensajeFallo, UUID_RE } from './academico-http';
+import { aFalloAcademico, detalleTecnico, esUuid, mensajeFallo, UUID_RE } from './academico-http';
 import { CambiosSinGuardarService } from './cambios-sin-guardar';
 import { CasoDocente, CasoPatch, CasosM3Api } from './casos-m3.api';
 import { CasosSesionStore } from './casos-sesion.store';
 import { ConstructorCasoVisual } from './constructor-caso-visual';
 import { PARAM_CASO, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
+import { MENSAJES_PUBLICACION } from './requisitos-publicacion';
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** `detalle`: dato técnico secundario (HTTP y código); nunca es el mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
 
+/**
+ * DC-CIERRE-DOCENTE-03: los códigos de publicación de M3 (INCONSISTENT_OPTIONS, INVALID_QUESTION…) tienen mensaje
+ * propio; antes caían en el genérico «Actualiza la vista», que no decía qué corregir.
+ */
 const MENSAJES_M3: Readonly<Record<string, string>> = {
+  ...MENSAJES_PUBLICACION,
   CASE_CONFLICT: 'Ya existe un caso con ese identificador.',
-  CASE_INCOMPLETE:
-    'El caso no cumple los requisitos de publicación (contenido o rúbrica incompletos).',
-  INCOMPLETE_RUBRIC: 'La rúbrica del caso está incompleta.',
-  ALREADY_PUBLISHED: 'El caso ya está publicado.',
-  CASE_NOT_EDITABLE: 'El caso no es editable en su estado actual.',
-  EVALUABLE_CONTENT_LOCKED: 'El contenido evaluable está bloqueado.',
   STALE_CASE: 'Otra persona o pestaña modificó el caso. Vuelve a consultarlo antes de guardar.',
   IF_MATCH_REQUIRED: 'Falta la versión del caso. Consúltalo antes de guardar.',
 };
@@ -49,6 +51,11 @@ export class PanelCasosM3 {
   private readonly sesion = inject(SesionPersonalM1);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly store = inject(CasosSesionStore);
+  /**
+   * DC-CIERRE-DOCENTE-03: dentro del constructor por etapas este panel es «Información general». La publicación y el
+   * diseño 3D tienen sus propias etapas, así que aquí no se repiten.
+   */
+  readonly enConstructor = input(false);
   /** Con el listado M3 publicado, los casos propios se cargan del servidor al abrir el panel. */
   protected readonly listadoHabilitado = this.store.listadoHabilitado;
   /** DC-CIERRE-DOCENTE-01: filtro local por título o estado; no consulta al servidor. */
@@ -79,7 +86,9 @@ export class PanelCasosM3 {
   protected readonly siguientePaso = computed(() => {
     const estado = this.caso()?.estado;
     if (estado === 'BORRADOR')
-      return 'Siguiente paso: añade escenarios, preguntas y opciones en «Contenido del caso», configura la rúbrica y después solicita la publicación.';
+      return this.enConstructor()
+        ? 'Siguiente paso: continúa con las etapas del constructor (escenarios, personajes, diálogos, preguntas y rúbrica) y publica el caso en «Publicación».'
+        : 'Siguiente paso: añade escenarios, preguntas y opciones en «Contenido del caso», configura la rúbrica y después solicita la publicación.';
     if (estado === 'PUBLICADO')
       return 'Caso publicado: ya puede programarse una sesión en «Sesiones». El contenido evaluable queda bloqueado.';
     if (estado === 'ARCHIVADO') return 'Caso archivado: no admite cambios ni nuevas sesiones.';
@@ -299,9 +308,6 @@ export class PanelCasosM3 {
     const fallo = aFalloAcademico(e);
     if (fallo.estado === 412 || fallo.estado === 428) this.requiereReconsulta.set(true);
     const texto = (fallo.codigo && MENSAJES_M3[fallo.codigo]) || mensajeFallo(fallo);
-    this.terminar({
-      tipo: 'error',
-      texto: `${texto}${fallo.estado > 0 ? ` (HTTP ${fallo.estado}${fallo.codigo ? ` · ${fallo.codigo}` : ''})` : ''}`,
-    });
+    this.terminar({ tipo: 'error', texto, detalle: detalleTecnico(fallo) });
   }
 }

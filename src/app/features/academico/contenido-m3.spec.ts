@@ -324,7 +324,6 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
   function altaEscenario(f: ComponentFixture<PanelContenidoM3>): HTMLFormElement {
     const form = formulario(f, 'Añadir escenario')!;
     escribir(f, form, 'titulo', 'Nuevo');
-    escribir(f, form, 'orden', '2');
     enviar(f, form);
     return form;
   }
@@ -360,9 +359,10 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     const f = montar();
     cargar(f);
     const form = formulario(f, 'Añadir escenario')!;
-    escribir(f, form, 'orden', 'uno');
     enviar(f, form);
-    expect(texto(f)).toContain('número entero');
+    expect(texto(f)).toContain('El título del escenario es obligatorio');
+    // DC-CIERRE-DOCENTE-03: el orden ya no se escribe a mano.
+    expect(form.querySelector('[formcontrolname="orden"]')).toBeNull();
   });
 
   it('tras un alta relee el contenido y usa el ETag de la relectura, no el del 201', () => {
@@ -513,10 +513,11 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     const fp = formulario(f, 'Añadir pregunta')!;
     escribir(f, fp, 'idEscenario', E);
     escribir(f, fp, 'enunciado', 'Nueva pregunta');
-    escribir(f, fp, 'orden', '2');
     enviar(f, fp);
     const rp = http.expectOne(`${B}/v1/casos/${C}/escenarios/${E}/preguntas`);
     const idP = (rp.request.body as { idPregunta: string }).idPregunta;
+    // Orden calculado: siguiente posición libre del escenario.
+    expect((rp.request.body as { orden: number }).orden).toBe(2);
     rp.flush({ id: idP }, { status: 201, statusText: 'Created', headers: { ETag: V2 } });
     const conPregunta = structuredClone(ESCENARIO) as typeof ESCENARIO;
     conPregunta.preguntas.push({
@@ -531,11 +532,19 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     expect(texto(f)).toContain('Pregunta guardada en el servidor');
     expect(texto(f)).toContain('no tiene opciones de respuesta');
 
+    // El formulario de opción se abre dentro de la pregunta; sin correcta aún, se propone como correcta.
+    const pregunta = [...el(f).querySelectorAll('[data-prueba="pregunta"]')][1] as HTMLElement;
+    expect(pregunta.querySelector('[data-prueba="estado-pregunta"]')?.textContent).toContain(
+      'Faltan las opciones',
+    );
+    (pregunta.querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
     const fo = formulario(f, 'Añadir opción')!;
-    escribir(f, fo, 'idPregunta', idP);
+    const casilla = fo.querySelector('[formcontrolname="esCorrecta"]') as HTMLInputElement;
+    expect(casilla.checked).toBeTrue();
+    casilla.click();
     escribir(f, fo, 'texto', 'Respuesta');
     escribir(f, fo, 'explicacion', 'Motivo');
-    escribir(f, fo, 'orden', '1');
     enviar(f, fo);
     const ro = http.expectOne(`${B}/v1/casos/${C}/preguntas/${idP}/opciones`);
     expect(ro.request.headers.get('If-Match')).toBe(V2);
@@ -562,5 +571,36 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     http.expectOne(URL_CONTENIDO).flush(contenido([conOpcion]), { headers: { ETag: V3 } });
     f.detectChanges();
     expect(texto(f)).toContain('Opción guardada en el servidor');
+  });
+
+  it('DC-CIERRE-DOCENTE-03: una pregunta con su correcta no ofrece marcar otra', () => {
+    const f = montar();
+    cargar(f);
+    const pregunta = el(f).querySelector('[data-prueba="pregunta"]') as HTMLElement;
+    expect(pregunta.getAttribute('data-estado')).toBe('lista');
+    (pregunta.querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    const fo = formulario(f, 'Añadir opción')!;
+    expect(fo.querySelector('[formcontrolname="esCorrecta"]')).toBeNull();
+    expect(fo.querySelector('[data-prueba="ya-tiene-correcta"]')).not.toBeNull();
+    escribir(f, fo, 'texto', 'Distractor');
+    escribir(f, fo, 'explicacion', 'No aplica');
+    enviar(f, fo);
+    const ro = http.expectOne(`${B}/v1/casos/${C}/preguntas/${P}/opciones`);
+    expect(ro.request.body).toEqual(
+      jasmine.objectContaining({ texto: 'Distractor', esCorrecta: false, orden: 2 }),
+    );
+    ro.flush({ code: 'CONTENT_CONFLICT' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texto(f)).toContain('una sola respuesta correcta');
+    expect(texto(f)).not.toContain('verificado por relectura');
+  });
+
+  it('DC-CIERRE-DOCENTE-03: en el constructor no repite el selector de casos', () => {
+    const f = montar();
+    f.componentRef.setInput('enConstructor', true);
+    f.detectChanges();
+    expect(formulario(f, 'Consultar contenido')).toBeUndefined();
+    expect(texto(f)).toContain('Preguntas y respuestas');
   });
 });

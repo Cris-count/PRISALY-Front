@@ -16,6 +16,9 @@
         aria-live="polite"
       >
         {{ a.texto }}
+        @if (a.detalle) {
+          <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small>
+        }
       </p>
     }
     @if (ocupado()) {
@@ -129,15 +132,11 @@
             </tr>
             <tr>
               <th>Estado</th>
-              <td>{{ c.estado }}</td>
+              <td data-prueba="estado-caso">{{ c.estado }}</td>
             </tr>
             <tr>
               <th>Tiempo estimado</th>
               <td>{{ c.tiempoEstimadoSegundos / 60 }} min</td>
-            </tr>
-            <tr>
-              <th>Versión (ETag)</th>
-              <td>{{ etag() ? 'recibida' : 'no disponible' }}</td>
             </tr>
           </tbody>
         </table>
@@ -172,23 +171,27 @@
             <button type="submit" [disabled]="ocupado() || requiereReconsulta() || !etag()">
               Guardar cambios
             </button>
-            <button
-              type="button"
-              (click)="publicar()"
-              [disabled]="ocupado() || requiereReconsulta() || !etag()"
-            >
-              Solicitar publicación
-            </button>
+            @if (!enConstructor()) {
+              <button
+                type="button"
+                (click)="publicar()"
+                [disabled]="ocupado() || requiereReconsulta() || !etag()"
+              >
+                Solicitar publicación
+              </button>
+            }
           </div>
         </form>
-        @if (constructorDe() === c.idCaso) {
-          <app-constructor-caso-visual [idCaso]="c.idCaso" />
-        } @else {
-          <div class="acciones">
-            <button type="button" (click)="constructorDe.set(c.idCaso)" data-prueba="abrir-constructor-visual">
-              Diseñar el caso en la ciudad 3D
-            </button>
-          </div>
+        @if (!enConstructor()) {
+          @if (constructorDe() === c.idCaso) {
+            <app-constructor-caso-visual [idCaso]="c.idCaso" />
+          } @else {
+            <div class="acciones">
+              <button type="button" (click)="constructorDe.set(c.idCaso)" data-prueba="abrir-constructor-visual">
+                Diseñar el caso en la ciudad 3D
+              </button>
+            </div>
+          }
         }
       </div>
     }

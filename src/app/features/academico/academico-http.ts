@@ -235,6 +235,14 @@ export function mensajeFallo(fallo: FalloAcademico): string {
   }
 }
 
+/**
+ * DC-CIERRE-DOCENTE-03: estado HTTP y código del servidor como dato técnico secundario (para soporte), nunca como
+ * mensaje principal para el docente. Cadena vacía si no hubo respuesta del servidor.
+ */
+export function detalleTecnico(fallo: FalloAcademico): string {
+  return fallo.estado > 0 ? `HTTP ${fallo.estado}${fallo.codigo ? ` · ${fallo.codigo}` : ''}` : '';
+}
+
 export const UUID_RE = new RegExp(`^${UUID}$`);
 
 export function esUuid(valor: unknown): valor is string {

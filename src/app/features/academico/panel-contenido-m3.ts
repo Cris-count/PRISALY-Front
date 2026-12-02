@@ -5,6 +5,7 @@ import {
   DestroyRef,
   effect,
   inject,
+  input,
   signal,
   untracked,
 } from '@angular/core';
@@ -12,7 +13,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, switchMap } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
-import { aFalloAcademico, FalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
+import { aFalloAcademico, detalleTecnico, FalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
 import {
   CasoContenido,
   CasosM3Api,
@@ -22,8 +23,10 @@ import {
 } from './casos-m3.api';
 import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_CASO, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
+import { estadoPregunta, EstadoPregunta, TEXTO_ESTADO_PREGUNTA } from './requisitos-publicacion';
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** `detalle`: dato técnico secundario (HTTP y código); nunca es el mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
 
 /** Códigos publicados por `CasoGestionExceptionHandler` para contenido (Backend 773818c). */
 export const MENSAJES_CONTENIDO: Readonly<Record<string, string>> = {
@@ -34,27 +37,29 @@ export const MENSAJES_CONTENIDO: Readonly<Record<string, string>> = {
   CASE_NOT_FOUND: 'El caso no existe o no es accesible.',
   ELEMENT_NOT_IN_CASE: 'El escenario o la pregunta no pertenece a este caso.',
   SCENARIO_ID_IN_USE: 'Ya existe un escenario con ese identificador.',
-  SCENARIO_ORDER_IN_USE: 'Ya existe un escenario con ese orden en el caso.',
+  SCENARIO_ORDER_IN_USE:
+    'Otro escenario ocupó esa posición mientras trabajabas (ya existe ese orden). Recarga el contenido y vuelve a añadirlo.',
   QUESTION_ID_IN_USE: 'Ya existe una pregunta con ese identificador.',
-  QUESTION_ORDER_IN_USE: 'Ya existe una pregunta con ese orden en el escenario.',
+  QUESTION_ORDER_IN_USE:
+    'Otra pregunta ocupó esa posición mientras trabajabas (ya existe ese orden). Recarga el contenido y vuelve a añadirla.',
   OPTION_ID_IN_USE: 'Ya existe una opción con ese identificador.',
-  CONTENT_CONFLICT: 'El contenido entra en conflicto con elementos existentes.',
+  CONTENT_CONFLICT:
+    'El servidor no aceptó el cambio: cada pregunta admite una sola respuesta correcta y cada elemento una posición propia. Recarga el contenido y revisa la pregunta.',
   SCENARIO_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir escenarios a un caso en borrador.',
   QUESTION_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir preguntas a un caso en borrador.',
   OPTION_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir opciones a un caso en borrador.',
   EVALUABLE_CONTENT_LOCKED: 'El contenido evaluable está bloqueado.',
   CASE_NOT_EDITABLE: 'El caso no es editable en su estado actual.',
-  INVALID_QUESTION: 'El servidor rechazó la pregunta por una regla de contenido.',
-  INCONSISTENT_OPTIONS: 'El servidor rechazó las opciones por una regla de contenido.',
+  INVALID_QUESTION: 'La pregunta necesita al menos una opción de respuesta.',
+  INCONSISTENT_OPTIONS: 'Cada pregunta necesita exactamente una respuesta correcta.',
   STALE_CASE:
     'Otra persona o pestaña modificó el caso. Vuelve a consultar el contenido antes de guardar.',
   IF_MATCH_REQUIRED: 'Falta la versión del caso. Consulta el contenido antes de guardar.',
 };
 
-const ENTERO = /^-?\d{1,9}$/;
-
-function entero(valor: string): number {
-  return Number.parseInt(valor, 10);
+/** Siguiente posición libre: el docente no escribe órdenes (evita los 409 de orden repetido). */
+function siguienteOrden(ordenes: readonly (number | null | undefined)[]): number {
+  return ordenes.reduce<number>((max, o) => (typeof o === 'number' && o > max ? o : max), 0) + 1;
 }
 
 /**
@@ -78,6 +83,11 @@ export class PanelContenidoM3 {
   private readonly sesion = inject(SesionPersonalM1);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly store = inject(CasosSesionStore);
+  /**
+   * DC-CIERRE-DOCENTE-03: dentro del constructor por etapas el caso ya se eligió en «Información general»
+   * (parámetro `?caso=`), así que el panel no repite el selector de casos.
+   */
+  readonly enConstructor = input(false);
 
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly contenido = signal<CasoContenido | null>(null);
@@ -113,28 +123,43 @@ export class PanelContenidoM3 {
     () => this.contenido()?.escenarios.flatMap((e) => e.preguntas) ?? [],
   );
 
-  /** Observaciones neutrales de lo que falta; la completitud la decide el Backend al publicar. */
+  /** Observaciones de lo que falta; la completitud la decide el Backend al publicar. */
   protected readonly observaciones = computed<readonly string[]>(() => {
     const c = this.contenido();
     if (!c) return [];
     if (c.escenarios.length === 0) return ['El caso no tiene escenarios.'];
     const lista: string[] = [];
     for (const e of c.escenarios) {
-      const nombre = e.titulo || e.idEscenario;
+      const nombre = e.titulo || `Escenario ${e.orden ?? ''}`.trim();
       if (e.preguntas.length === 0) lista.push(`El escenario «${nombre}» no tiene preguntas.`);
       for (const p of e.preguntas) {
-        const opciones = p.opciones ?? [];
-        // Refleja `CasoValidation.assertValidSingleChoiceQuestion` (Backend 773818c); solo informa.
-        const correctas = opciones.filter((o) => o.esCorrecta).length;
-        if (opciones.length === 0)
+        // Refleja `CasoValidation.assertValidSingleChoiceQuestion` (M3); solo informa.
+        const estado = estadoPregunta(p);
+        if (estado === 'sin-opciones')
           lista.push(`La pregunta «${p.enunciado}» no tiene opciones de respuesta.`);
-        else if (correctas === 0)
+        else if (estado === 'sin-correcta')
           lista.push(`La pregunta «${p.enunciado}» no tiene ninguna opción marcada como correcta.`);
-        else if (correctas > 1)
+        else if (estado === 'varias-correctas')
           lista.push(`La pregunta «${p.enunciado}» tiene más de una opción marcada como correcta.`);
       }
     }
     return lista;
+  });
+
+  protected readonly estadoPregunta = estadoPregunta;
+  protected readonly textoEstadoPregunta: Readonly<Record<EstadoPregunta, string>> =
+    TEXTO_ESTADO_PREGUNTA;
+  protected readonly preguntasListas = computed(
+    () => this.preguntas().filter((p) => estadoPregunta(p) === 'lista').length,
+  );
+
+  /** Pregunta cuyo formulario de opción está abierto (el formulario se muestra dentro de la pregunta). */
+  protected readonly preguntaActiva = signal<string | null>(null);
+  /** La pregunta activa ya tiene su respuesta correcta: la base de datos no admite una segunda. */
+  protected readonly activaConCorrecta = computed(() => {
+    const id = this.preguntaActiva();
+    const p = this.preguntas().find((x) => x.idPregunta === id);
+    return !!p && (p.opciones ?? []).some((o) => o.esCorrecta);
   });
 
   protected readonly formConsultar = new FormGroup({
@@ -145,13 +170,9 @@ export class PanelContenidoM3 {
   });
 
   protected readonly formEscenario = new FormGroup({
-    titulo: new FormControl('', { nonNullable: true }),
+    titulo: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     contexto: new FormControl('', { nonNullable: true }),
     instrucciones: new FormControl('', { nonNullable: true }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
   protected readonly formPregunta = new FormGroup({
@@ -161,10 +182,6 @@ export class PanelContenidoM3 {
     }),
     enunciado: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     textoAyuda: new FormControl('', { nonNullable: true }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
   protected readonly formOpcion = new FormGroup({
@@ -175,10 +192,6 @@ export class PanelContenidoM3 {
     texto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     esCorrecta: new FormControl(false, { nonNullable: true }),
     explicacion: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
   /** DC-CIERRE-DOCENTE-02: con listado M3 no se pide el identificador del caso. */
@@ -260,7 +273,7 @@ export class PanelContenidoM3 {
             titulo: v.titulo.trim() || null,
             contexto: v.contexto.trim() || null,
             instrucciones: v.instrucciones.trim() || null,
-            orden: entero(v.orden),
+            orden: siguienteOrden(this.contenido()?.escenarios.map((e) => e.orden) ?? []),
           },
           version,
         ),
@@ -283,7 +296,11 @@ export class PanelContenidoM3 {
             idPregunta: crypto.randomUUID(),
             enunciado: v.enunciado.trim(),
             textoAyuda: v.textoAyuda.trim() || null,
-            orden: entero(v.orden),
+            orden: siguienteOrden(
+              this.contenido()
+                ?.escenarios.find((e) => e.idEscenario === v.idEscenario)
+                ?.preguntas.map((p) => p.orden) ?? [],
+            ),
           },
           version,
         ),
@@ -308,7 +325,11 @@ export class PanelContenidoM3 {
             texto: v.texto.trim(),
             esCorrecta: v.esCorrecta,
             explicacion: v.explicacion.trim(),
-            orden: entero(v.orden),
+            orden: siguienteOrden(
+              (this.preguntas().find((p) => p.idPregunta === v.idPregunta)?.opciones ?? []).map(
+                (o) => o.orden,
+              ),
+            ),
           },
           version,
         ),
@@ -319,6 +340,20 @@ export class PanelContenidoM3 {
       'Opción guardada',
       () => this.formOpcion.reset({ idPregunta: v.idPregunta, esCorrecta: false }),
     );
+  }
+
+  /** Abre el formulario de opción dentro de la pregunta elegida. */
+  protected abrirOpcion(idPregunta: string): void {
+    this.preguntaActiva.set(idPregunta);
+    const p = this.preguntas().find((x) => x.idPregunta === idPregunta);
+    // Sin respuesta correcta todavía, la nueva opción se propone como correcta (el docente puede desmarcarla).
+    const proponerCorrecta = !!p && !(p.opciones ?? []).some((o) => o.esCorrecta);
+    this.formOpcion.reset({ idPregunta, texto: '', explicacion: '', esCorrecta: proponerCorrecta });
+  }
+
+  protected cerrarOpcion(): void {
+    this.preguntaActiva.set(null);
+    this.formOpcion.reset({ idPregunta: '', esCorrecta: false });
   }
 
   /**
@@ -368,7 +403,9 @@ export class PanelContenidoM3 {
             const f = aFalloAcademico(e);
             this.terminar({
               tipo: 'error',
-              texto: `El servidor creó el elemento, pero no se pudo releer el contenido (${this.detalle(f)}). Recarga antes de continuar.`,
+              texto:
+                'El servidor creó el elemento, pero no se pudo releer el contenido. Recarga antes de continuar.',
+              detalle: this.detalle(f),
             });
             return;
           }
@@ -421,14 +458,12 @@ export class PanelContenidoM3 {
           : f.estado === 404
             ? MENSAJES_CONTENIDO['CASE_NOT_FOUND']
             : f.estado === 409
-              ? 'El servidor rechazó la operación por una regla del caso.'
+              ? 'El servidor no aplicó el cambio por una regla del caso. Recarga el contenido y revísalo.'
               : mensajeFallo(f));
-    this.terminar({ tipo: 'error', texto: `${texto} (${this.detalle(f)})` });
+    this.terminar({ tipo: 'error', texto, detalle: this.detalle(f) });
   }
 
   private detalle(f: FalloAcademico): string {
-    return f.estado > 0
-      ? `HTTP ${f.estado}${f.codigo ? ` · ${f.codigo}` : ''}`
-      : 'sin respuesta válida';
+    return detalleTecnico(f) || 'sin respuesta válida';
   }
 }
