@@ -103,6 +103,17 @@ export const MAPEO_RUTAS_PERSONAL_OFICIAL: Readonly<Record<string, MapeoRutaPers
     resolucion: RESOLUCION_FE58,
     verificacionQa: 'pendiente',
   },
+  // DC-CIERRE-DOCENTE-01: el Backend exige un docente o administrador activo; el menú la ofrece a
+  // quien gestiona sesiones, porque los estudiantes se buscan y registran para convocarlos.
+  estudiantes: {
+    ruta: 'estudiantes',
+    permisosBackend: [],
+    rolBackend: null,
+    aprobado: { permisos: ['GESTIONAR_SESION'] },
+    habilitada: false,
+    resolucion: RESOLUCION_FE58,
+    verificacionQa: 'pendiente',
+  },
   configuracion: {
     ruta: 'configuracion',
     permisosBackend: [],

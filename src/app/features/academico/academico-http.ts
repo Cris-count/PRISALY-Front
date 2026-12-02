@@ -71,6 +71,9 @@ const RUTAS_AUTORIZADAS: readonly { metodo: string; ruta: RegExp }[] = [
   // DC-99 P-78 (PRISALY_M1_ALTA_ESTUDIANTES_ENABLED): alta y búsqueda por correo exacto.
   { metodo: 'POST', ruta: /^v1\/admin\/estudiantes$/ },
   { metodo: 'GET', ruta: /^v1\/admin\/estudiantes$/ },
+  // DC-CIERRE-DOCENTE-01 (mismo interruptor): alta y búsqueda por nombre o correo del personal docente.
+  { metodo: 'POST', ruta: /^v1\/personal\/estudiantes$/ },
+  { metodo: 'GET', ruta: /^v1\/personal\/estudiantes$/ },
   // DC-99 D-05 (PRISALY_M1_ACTIVACION_DOCENTE_ENABLED + V020): (re)emisión y revocación.
   { metodo: 'POST', ruta: new RegExp(`^v1/admin/docentes/${UUID}/activacion$`) },
   { metodo: 'DELETE', ruta: new RegExp(`^v1/admin/docentes/${UUID}/activacion$`) },

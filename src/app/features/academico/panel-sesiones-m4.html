@@ -63,8 +63,8 @@
 
     <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
       <h3>Programar sesión</h3>
+      <p id="casos-programables">1. Elige el caso publicado de la sesión:</p>
       @if (casosPublicados().length > 0) {
-        <p id="casos-programables">Elige un caso publicado que ya consultaste:</p>
         <div class="acciones" role="group" aria-labelledby="casos-programables" data-prueba="casos-publicados">
           @for (c of casosPublicados(); track c.idCaso) {
             <button type="button" (click)="usarCaso(c.idCaso)" [attr.aria-pressed]="casoParaProgramar() === c.idCaso">
@@ -72,17 +72,33 @@
             </button>
           }
         </div>
+      } @else if (cargandoCasos()) {
+        <p role="status">Cargando tus casos…</p>
+      } @else {
+        <p class="mensaje" data-prueba="sin-casos-publicados">
+          Aún no tienes casos publicados. Crea y publica uno en «Casos académicos».
+        </p>
       }
-      <label>
-        Identificador del caso publicado
-        <input formControlName="casoId" autocomplete="off" spellcheck="false" aria-describedby="caso-programacion-ayuda" />
-      </label>
-      <p id="caso-programacion-ayuda" class="etiqueta-real">
-        Al elegir un caso se completa este campo. Si el caso aún no aparece, consúltalo en Casos académicos.
+      @if (falloCasos(); as f) {
+        <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+      }
+      <p class="etiqueta-real" aria-live="polite" data-prueba="caso-elegido">
+        @if (tituloCasoElegido(); as t) {
+          Caso elegido: <strong>{{ t }}</strong>
+        } @else if (casoParaProgramar()) {
+          Caso elegido desde Casos académicos.
+        } @else {
+          Ningún caso elegido.
+        }
+        @if (listadoCasos) {
+          <button type="button" class="secundario" (click)="cargarCasos()" [disabled]="cargandoCasos()">
+            Actualizar casos
+          </button>
+        }
       </p>
       @if (casosNoPublicados().length > 0) {
         <p class="etiqueta-real" data-prueba="casos-no-publicados">
-          Casos recordados aún no publicados (M4 los rechaza):
+          Tus casos aún no publicados (no se pueden programar):
           @for (c of casosNoPublicados(); track c.idCaso; let ultimo = $last) {
             {{ c.titulo }} · {{ c.estado }}{{ ultimo ? '' : '; ' }}
           }
@@ -107,7 +123,7 @@
           @if (formCrear.hasError('rango')) {
             La fecha de fin debe ser posterior al inicio.
           } @else {
-            Caso (UUID), título, fechas y tiempo máximo son obligatorios.
+            Elige un caso publicado e indica título, fechas y tiempo máximo.
           }
         </span>
       }
@@ -122,12 +138,12 @@
         <table class="tabla" aria-label="Detalle de la sesión">
           <tbody>
             <tr>
-              <th>Identificador</th>
-              <td class="mono">{{ s.id }}</td>
+              <th>Título</th>
+              <td>{{ s.titulo }}</td>
             </tr>
             <tr>
               <th>Caso</th>
-              <td class="mono">{{ s.casoId }}</td>
+              <td data-prueba="caso-de-sesion">{{ tituloCaso(s.casoId) }}</td>
             </tr>
             <tr>
               <th>Estado</th>

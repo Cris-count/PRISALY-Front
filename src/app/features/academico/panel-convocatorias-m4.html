@@ -50,8 +50,8 @@
       <div class="fila">
         <h3>Convocatorias de «{{ s.titulo }}»</h3>
         <p class="etiqueta-real">
-          Caso <span class="mono" data-prueba="caso-de-sesion">{{ s.casoId }}</span>. Las
-          convocatorias pertenecen a esta sesión.
+          Caso <strong data-prueba="caso-de-sesion">{{ tituloCaso(s.casoId) }}</strong>. Las
+          convocatorias pertenecen a esta sesión. Elige a los estudiantes por nombre o correo.
         </p>
         @if (convocatorias(); as lista) {
           @if (lista.length === 0) {
@@ -69,7 +69,7 @@
               <tbody>
                 @for (c of lista; track c.id) {
                   <tr>
-                    <td class="mono">{{ c.estudianteId }}</td>
+                    <td>{{ estudiante(c.estudianteId) }}</td>
                     <td>{{ fecha(c.convocadoEn) }}</td>
                     <td>{{ c.estadoAutorizacion ?? '—' }}</td>
                     <td>{{ fecha(c.fechaRetiro) }}</td>
@@ -81,18 +81,21 @@
         }
 
         @if (admiteCambios(s.estado)) {
-          <form class="fila" [formGroup]="form" (ngSubmit)="convocar()">
-            <label
-              >Identificador del estudiante (UUID)
-              <input formControlName="estudianteId" autocomplete="off" spellcheck="false" />
-            </label>
-            @if (form.controls.estudianteId.touched && form.controls.estudianteId.invalid) {
-              <span class="error-campo">Introduce un UUID válido.</span>
-            }
-            <div class="acciones">
-              <button type="submit" [disabled]="ocupado()">Convocar estudiante</button>
-            </div>
-          </form>
+          <app-panel-estudiantes-docente
+            [seleccionable]="true"
+            [excluidos]="idsConvocados()"
+            (seleccion)="alElegir($event)"
+          />
+          <div class="acciones">
+            <button
+              type="button"
+              (click)="convocar()"
+              [disabled]="ocupado() || elegidos().length === 0"
+              data-prueba="convocar-seleccionados"
+            >
+              Convocar seleccionados ({{ elegidos().length }})
+            </button>
+          </div>
         } @else {
           <p class="mensaje">La sesión ya se inició o finalizó: no admite nuevas convocatorias.</p>
         }

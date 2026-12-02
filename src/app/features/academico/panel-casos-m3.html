@@ -51,24 +51,49 @@
     </form>
 
     <form class="fila" [formGroup]="formConsultar" (ngSubmit)="consultarPorId()">
-      <h3>Consultar caso</h3>
-      <label
-        >Identificador del caso (UUID)
-        <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
-      </label>
-      @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
-        <span class="error-campo">Introduce un UUID válido.</span>
+      <h3>{{ listadoHabilitado ? 'Mis casos' : 'Consultar caso' }}</h3>
+      @if (!listadoHabilitado) {
+        <!-- Sin listado en el servidor, el identificador es la única forma de volver a un caso. -->
+        <label
+          >Identificador del caso (UUID)
+          <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
+        </label>
+        @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
+          <span class="error-campo">Introduce un UUID válido.</span>
+        }
+        <div class="acciones"><button type="submit" [disabled]="ocupado()">Consultar</button></div>
       }
-      <div class="acciones"><button type="submit" [disabled]="ocupado()">Consultar</button></div>
       @if (store.casos().length > 0) {
-        <p>Casos de esta sesión:</p>
-        <ul>
-          @for (c of store.casos(); track c.idCaso) {
+        @if (listadoHabilitado) {
+          <!-- DC-CIERRE-DOCENTE-01: búsqueda por título o estado sobre el listado M3 propio. -->
+          <label
+            >Buscar caso
+            <input
+              type="search"
+              [value]="filtroCasos()"
+              (input)="filtroCasos.set($any($event.target).value)"
+              placeholder="Título o estado"
+              autocomplete="off"
+              data-prueba="buscar-caso"
+            />
+          </label>
+        } @else {
+          <p>Casos de esta sesión:</p>
+        }
+        <ul data-prueba="lista-casos">
+          @for (c of casosFiltrados(); track c.idCaso) {
             <li>
-              <button type="button" (click)="consultar(c.idCaso)" [disabled]="ocupado()">
+              <button
+                type="button"
+                (click)="consultar(c.idCaso)"
+                [disabled]="ocupado()"
+                [attr.aria-pressed]="caso()?.idCaso === c.idCaso"
+              >
                 {{ c.titulo }} · {{ c.estado }}
               </button>
             </li>
+          } @empty {
+            <li>Ningún caso coincide con «{{ filtroCasos() }}».</li>
           }
         </ul>
       } @else {
@@ -88,10 +113,12 @@
         <h3>Detalle</h3>
         <table class="tabla" aria-label="Detalle del caso">
           <tbody>
-            <tr>
-              <th>Identificador</th>
-              <td class="mono">{{ c.idCaso }}</td>
-            </tr>
+            @if (!listadoHabilitado) {
+              <tr>
+                <th>Identificador</th>
+                <td class="mono">{{ c.idCaso }}</td>
+              </tr>
+            }
             <tr>
               <th>Título</th>
               <td>{{ c.titulo }}</td>

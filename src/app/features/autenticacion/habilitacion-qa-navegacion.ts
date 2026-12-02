@@ -12,6 +12,7 @@ export const RUTAS_AUTORIZADAS_QA_NAVEGACION: readonly string[] = [
   'casos-academicos',
   'rubricas',
   'sesiones',
+  'estudiantes',
   'convocatorias',
 ];
 

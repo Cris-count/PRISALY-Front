@@ -5,24 +5,29 @@ import {
   DestroyRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
-import { aFalloAcademico, UUID_RE } from './academico-http';
+import { aFalloAcademico } from './academico-http';
+import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_SESION, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
+import { EstudiantePersonal } from './estudiantes-personal.api';
+import { PanelEstudiantesDocente } from './panel-estudiantes-docente';
 import { ETIQUETA_ESTADO, MENSAJES_M4, mensajeM4 } from './panel-sesiones-m4';
 import { admiteCambios, Convocatoria, SesionAcademica, SesionesM4Api } from './sesiones-m4.api';
 
 type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
 
 /**
- * FE-53-E. Convocatorias de una sesión (M4). M4 no publica un listado de estudiantes: el
- * identificador del estudiante se introduce explícitamente. No incorpora M5 ni el acceso estudiantil.
+ * FE-53-E · DC-CIERRE-DOCENTE-01. Convocatorias de una sesión (M4). Los estudiantes se eligen por
+ * nombre o correo (`GET /v1/personal/estudiantes`); el identificador se maneja internamente. M4 recibe
+ * una convocatoria por estudiante y decide las reglas (sesión sin iniciar, duplicados).
  */
 @Component({
   selector: 'app-panel-convocatorias-m4',
-  imports: [ReactiveFormsModule],
+  imports: [PanelEstudiantesDocente],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-convocatorias-m4.html',
   styleUrl: './panel-academico.css',
@@ -31,6 +36,7 @@ export class PanelConvocatoriasM4 {
   private readonly api = inject(SesionesM4Api);
   private readonly sesion = inject(SesionPersonalM1);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly casos = inject(CasosSesionStore);
 
   protected readonly etiqueta = ETIQUETA_ESTADO;
   protected readonly admiteCambios = admiteCambios;
@@ -70,12 +76,32 @@ export class PanelConvocatoriasM4 {
       });
   }
 
-  protected readonly form = new FormGroup({
-    estudianteId: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(UUID_RE)],
-    }),
-  });
+  /** Estudiantes elegidos en el selector y nombres conocidos para mostrar el listado sin identificadores. */
+  protected readonly elegidos = signal<readonly EstudiantePersonal[]>([]);
+  private readonly conocidos = signal<ReadonlyMap<string, EstudiantePersonal>>(new Map());
+  protected readonly idsConvocados = computed(() =>
+    (this.convocatorias() ?? []).map((c) => c.estudianteId),
+  );
+  private readonly selector = viewChild(PanelEstudiantesDocente);
+
+  protected alElegir(lista: readonly EstudiantePersonal[]): void {
+    this.elegidos.set(lista);
+    const m = new Map(this.conocidos());
+    for (const e of lista) m.set(e.idEstudiante.toLowerCase(), e);
+    this.conocidos.set(m);
+  }
+
+  /** Nombre y correo del convocado si se conocen en esta pantalla; nunca el identificador. */
+  protected estudiante(id: string): string {
+    const e = this.conocidos().get(id.toLowerCase());
+    return e ? `${e.nombre} · ${e.correo}` : 'Estudiante convocado (búscalo para ver sus datos)';
+  }
+
+  /** Título del caso de la sesión si es uno de los casos propios recordados; nunca el identificador. */
+  protected tituloCaso(idCaso: string): string {
+    const id = idCaso.toLowerCase();
+    return this.casos.casos().find((c) => c.idCaso.toLowerCase() === id)?.titulo ?? 'publicado';
+  }
 
   protected cargarSesiones(): void {
     this.iniciar();
@@ -135,25 +161,43 @@ export class PanelConvocatoriasM4 {
       });
   }
 
+  /** Una convocatoria M4 por estudiante, en orden; el resultado se resume por nombre. */
   protected convocar(): void {
     const s = this.seleccionada();
-    this.form.markAllAsTouched();
-    if (!s || this.form.invalid || this.ocupado() || !admiteCambios(s.estado)) return;
+    const lista = this.elegidos();
+    if (!s || lista.length === 0 || this.ocupado() || !admiteCambios(s.estado)) return;
     this.iniciar();
-    this.api
-      .convocar(s.id, this.form.controls.estudianteId.value.trim())
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.form.reset({ estudianteId: '' });
-          // Persistencia: se vuelve a consultar el listado del servidor.
-          this.seleccionar(s, {
-            tipo: 'exito',
-            texto: 'Estudiante convocado y verificado en el servidor.',
-          });
-        },
-        error: (e: unknown) => this.fallar(e),
+    from(lista)
+      .pipe(
+        concatMap((e) =>
+          this.api.convocar(s.id, e.idEstudiante).pipe(
+            map(() => ({ e, ok: true as const, error: null as unknown })),
+            catchError((error: unknown) => of({ e, ok: false as const, error })),
+          ),
+        ),
+        toArray(),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((resultados) => {
+        const ok = resultados.filter((r) => r.ok).map((r) => r.e.nombre);
+        const ko = resultados
+          .filter((r) => !r.ok)
+          .map((r) => `${r.e.nombre}: ${this.textoFallo(r.error)}`);
+        this.selector()?.limpiarSeleccion();
+        const partes = [
+          ok.length ? `Convocados y verificados en el servidor: ${ok.join(', ')}.` : '',
+          ko.length ? `No convocados: ${ko.join(' · ')}` : '',
+        ].filter(Boolean);
+        // Persistencia: se vuelve a consultar el listado del servidor.
+        this.seleccionar(s, { tipo: ko.length ? 'error' : 'exito', texto: partes.join(' ') });
       });
+  }
+
+  private textoFallo(e: unknown): string {
+    const fallo = aFalloAcademico(e);
+    return fallo.estado === 409 && !(fallo.codigo && MENSAJES_M4[fallo.codigo])
+      ? 'ya estaba convocado o la sesión no admite cambios.'
+      : mensajeM4(e, 'el servidor rechazó la convocatoria por una regla académica.');
   }
 
   protected fecha(instante: string | null): string {

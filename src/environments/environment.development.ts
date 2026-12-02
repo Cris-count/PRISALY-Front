@@ -20,6 +20,7 @@ export const environment = {
     'casos-academicos',
     'rubricas',
     'sesiones',
+    'estudiantes',
     'convocatorias',
   ],
   /** Ciudad 3D contra la señalización local de PS2-LAB-03; solo en http://127.0.0.1:4213. */

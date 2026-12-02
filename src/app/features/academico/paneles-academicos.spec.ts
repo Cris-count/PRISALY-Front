@@ -1,10 +1,12 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal, Type, WritableSignal } from '@angular/core';
+import { Provider, signal, Type, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideApiConfig } from '../../core/config/api.config';
 import { EstadoSesionPersonal } from '../autenticacion/m1-personal.models';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
+import { provideCapacidadesDc99 } from './capacidades-dc99';
+import { CasosSesionStore } from './casos-sesion.store';
 import { PanelAdministracionM1 } from './panel-administracion-m1';
 import { PanelCasosM3 } from './panel-casos-m3';
 import { PanelConvocatoriasM4 } from './panel-convocatorias-m4';
@@ -36,7 +38,7 @@ function valida(): EstadoSesionPersonal {
   } as EstadoSesionPersonal;
 }
 
-function montar<T>(tipo: Type<T>): ComponentFixture<T> {
+function montar<T>(tipo: Type<T>, extra: Provider[] = []): ComponentFixture<T> {
   estado = signal(valida());
   TestBed.configureTestingModule({
     imports: [tipo],
@@ -45,6 +47,7 @@ function montar<T>(tipo: Type<T>): ComponentFixture<T> {
       provideHttpClientTesting(),
       provideApiConfig(B),
       { provide: SesionPersonalM1, useValue: { estado } },
+      ...extra,
     ],
   });
   http = TestBed.inject(HttpTestingController);
@@ -379,9 +382,26 @@ describe('FE-53-D PanelSesionesM4', () => {
     lugarFisico: null,
   };
 
+  /** DC-CIERRE-DOCENTE-01: el caso se elige por su título entre los casos publicados propios. */
+  function elegirCasoPublicado(f: ComponentFixture<PanelSesionesM4>): void {
+    TestBed.inject(CasosSesionStore).recordar({
+      idCaso: C,
+      titulo: 'Caso QA publicado',
+      tiempoEstimadoSegundos: 600,
+      estado: 'PUBLICADO',
+    });
+    f.detectChanges();
+    expect(texto(f)).not.toContain(C);
+    boton(f, 'Caso QA publicado')!.click();
+    f.detectChanges();
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('[data-prueba="caso-elegido"]')?.textContent,
+    ).toContain('Caso QA publicado');
+  }
+
   it('valida el rango de fechas antes de enviar', () => {
     const f = montar(PanelSesionesM4);
-    escribir(f, 'input[formControlName="casoId"]', C);
+    elegirCasoPublicado(f);
     escribir(f, 'input[formControlName="titulo"]', 'Sesión QA');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T10:00');
     escribir(f, 'input[formControlName="fechaFin"]', '2026-12-01T09:00');
@@ -392,13 +412,19 @@ describe('FE-53-D PanelSesionesM4', () => {
 
   it('programa la sesión y recarga el listado real', () => {
     const f = montar(PanelSesionesM4);
-    escribir(f, 'input[formControlName="casoId"]', C);
+    elegirCasoPublicado(f);
     escribir(f, 'input[formControlName="titulo"]', 'Sesión QA');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T08:00');
     escribir(f, 'input[formControlName="fechaFin"]', '2026-12-01T10:00');
     enviar(f, 0);
+    // El caso elegido se vuelve a consultar en M3 para confirmar que sigue publicado.
+    http.expectOne({ method: 'GET', url: `${B}/v1/casos/${C}` }).flush(
+      { idCaso: C, titulo: 'Caso QA publicado', tiempoEstimadoSegundos: 600, estado: 'PUBLICADO' },
+      { headers: { ETag: ETAG } },
+    );
     const post = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones` });
     expect(post.request.body.fechaInicio).toMatch(/Z$/);
+    expect(post.request.body.casoId).toBe(C);
     post.flush(sesion, { status: 201, statusText: 'Created' });
     http.expectOne(`${B}/m4/sesiones`).flush([sesion]);
     f.detectChanges();
@@ -463,54 +489,110 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     f.detectChanges();
   }
 
-  it('convoca y vuelve a consultar el listado persistido', () => {
-    const f = montar(PanelConvocatoriasM4);
-    abrir(f);
-    expect(texto(f)).toContain('no tiene estudiantes convocados');
-    escribir(f, 'input[formControlName="estudianteId"]', P);
-    enviar(f, 0);
-    http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` }).flush(
-      {
-        id: OTRO,
-        sesionId: S,
-        estudianteId: P,
-        convocadoEn: '2026-11-21T10:00:00Z',
-        estadoAutorizacion: null,
-        fechaRetiro: null,
-      },
-      { status: 201, statusText: 'Created' },
-    );
-    http.expectOne(`${B}/m4/sesiones/${S}/convocatorias`).flush([
-      {
-        id: OTRO,
-        sesionId: S,
-        estudianteId: P,
-        convocadoEn: '2026-11-21T10:00:00Z',
-        estadoAutorizacion: null,
-        fechaRetiro: null,
-      },
-    ]);
-    f.detectChanges();
-    expect(texto(f)).toContain('verificado en el servidor');
-    expect(texto(f)).toContain(P);
+  const LUCIA = {
+    idEstudiante: P,
+    nombre: 'Lucía QA',
+    correo: 'lucia@example.invalid',
+    estado: 'Activo',
+  };
+  const Q2 = '77777777-7777-4777-8777-777777777777';
+  const MARIO = {
+    idEstudiante: Q2,
+    nombre: 'Mario QA',
+    correo: 'mario@example.invalid',
+    estado: 'Activo',
+  };
+  const conAlta = () => [provideCapacidadesDc99({ altaEstudiantes: true })];
+  const convocatoria = (id: string, estudianteId: string) => ({
+    id,
+    sesionId: S,
+    estudianteId,
+    convocadoEn: '2026-11-21T10:00:00Z',
+    estadoAutorizacion: null,
+    fechaRetiro: null,
   });
 
-  it('muestra un 409 de convocatoria como rechazo', () => {
-    const f = montar(PanelConvocatoriasM4);
-    abrir(f);
-    escribir(f, 'input[formControlName="estudianteId"]', P);
+  /** Busca por nombre o correo con el selector y marca a los estudiantes indicados. */
+  function buscarYElegir(
+    f: ComponentFixture<PanelConvocatoriasM4>,
+    q: string,
+    lista: object[],
+    marcar: string[],
+  ): void {
+    escribir(f, '[data-prueba="buscar-estudiante"]', q);
     enviar(f, 0);
+    const get = http.expectOne(
+      (r) => r.method === 'GET' && r.url.startsWith(`${B}/v1/personal/estudiantes`),
+    );
+    expect(get.request.url).toBe(`${B}/v1/personal/estudiantes?q=${encodeURIComponent(q)}`);
+    get.flush({ items: lista });
+    f.detectChanges();
+    for (const nombre of marcar) {
+      const caja = (f.nativeElement as HTMLElement).querySelector(
+        `input[aria-label="Elegir a ${nombre}"]`,
+      ) as HTMLInputElement;
+      caja.checked = true;
+      caja.dispatchEvent(new Event('change'));
+      f.detectChanges();
+    }
+  }
+
+  it('convoca a varios estudiantes elegidos por nombre y vuelve a consultar el listado persistido', () => {
+    const f = montar(PanelConvocatoriasM4, conAlta());
+    abrir(f);
+    expect(texto(f)).toContain('no tiene estudiantes convocados');
+    expect((f.nativeElement as HTMLElement).querySelector('input[formControlName="estudianteId"]')).toBeNull();
+    expect(boton(f, 'Convocar seleccionados (0)')!.disabled).toBeTrue();
+    buscarYElegir(f, 'QA', [LUCIA, MARIO], ['Lucía QA', 'Mario QA']);
+    boton(f, 'Convocar seleccionados (2)')!.click();
+    const p1 = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` });
+    expect(p1.request.body).toEqual({ estudianteId: P });
+    p1.flush(convocatoria(OTRO, P), { status: 201, statusText: 'Created' });
+    const p2 = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` });
+    expect(p2.request.body).toEqual({ estudianteId: Q2 });
+    p2.flush(convocatoria(YO, Q2), { status: 201, statusText: 'Created' });
     http
       .expectOne(`${B}/m4/sesiones/${S}/convocatorias`)
-      .flush({ code: 'M4-DUPLICADA' }, { status: 409, statusText: 'Conflict' });
+      .flush([convocatoria(OTRO, P), convocatoria(YO, Q2)]);
     f.detectChanges();
-    expect(texto(f)).toContain('rechazó la convocatoria');
+    expect(texto(f)).toContain('Convocados y verificados en el servidor: Lucía QA, Mario QA.');
+    expect(texto(f)).toContain('Lucía QA · lucia@example.invalid');
+    expect(texto(f)).toContain('Mario QA · mario@example.invalid');
+    // Los ya convocados no se pueden volver a elegir y no se muestra ningún identificador.
+    expect(texto(f)).toContain('Ya convocado');
+    expect(boton(f, 'Convocar seleccionados (0)')).toBeDefined();
+    expect(texto(f)).not.toContain(P);
+    expect(texto(f)).not.toContain(Q2);
+  });
+
+  it('muestra un 409 de convocatoria como rechazo nombrando al estudiante', () => {
+    const f = montar(PanelConvocatoriasM4, conAlta());
+    abrir(f);
+    buscarYElegir(f, 'lucia@example.invalid', [LUCIA], ['Lucía QA']);
+    boton(f, 'Convocar seleccionados (1)')!.click();
+    http
+      .expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` })
+      .flush({ code: 'M4-DUPLICADA' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${B}/m4/sesiones/${S}/convocatorias`).flush([]);
+    f.detectChanges();
+    expect(texto(f)).toContain('No convocados: Lucía QA: ya estaba convocado');
+  });
+
+  it('no permite elegir a un estudiante sin acceso habilitado', () => {
+    const f = montar(PanelConvocatoriasM4, conAlta());
+    abrir(f);
+    buscarYElegir(f, 'QA', [{ ...LUCIA, estado: 'Suspendido' }], []);
+    const caja = (f.nativeElement as HTMLElement).querySelector(
+      'input[aria-label="Elegir a Lucía QA"]',
+    ) as HTMLInputElement;
+    expect(caja.disabled).toBeTrue();
+    expect(texto(f)).toContain('Acceso no disponible');
   });
 
   it('no ofrece convocar en una sesión iniciada', () => {
     const f = montar(PanelConvocatoriasM4);
     abrir(f, { ...sesion, estado: 'EnCurso' });
-    expect(boton(f, 'Convocar estudiante')).toBeUndefined();
+    expect(boton(f, 'Convocar seleccionados')).toBeUndefined();
     expect(texto(f)).toContain('no admite nuevas convocatorias');
   });
 });

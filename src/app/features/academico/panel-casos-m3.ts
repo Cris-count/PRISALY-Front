@@ -50,6 +50,15 @@ export class PanelCasosM3 {
   protected readonly store = inject(CasosSesionStore);
   /** Con el listado M3 publicado, los casos propios se cargan del servidor al abrir el panel. */
   protected readonly listadoHabilitado = inject(CAPACIDADES_DC99).listadoCasos;
+  /** DC-CIERRE-DOCENTE-01: filtro local por título o estado; no consulta al servidor. */
+  protected readonly filtroCasos = signal('');
+  protected readonly casosFiltrados = computed(() => {
+    const t = this.filtroCasos().trim().toLocaleLowerCase();
+    const lista = this.store.casos();
+    return t
+      ? lista.filter((c) => `${c.titulo} ${c.estado}`.toLocaleLowerCase().includes(t))
+      : lista;
+  });
 
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly caso = signal<CasoDocente | null>(null);
