@@ -1,7 +1,8 @@
 <section class="panel" aria-labelledby="rubrica-m3-titulo">
   <h2 id="rubrica-m3-titulo">Rúbrica del caso</h2>
   <p class="etiqueta-real">
-    Datos reales del servidor. Se guarda con control de versión (If-Match).
+    Define los criterios con los que se evalúa el caso y, si quieres, asocia cada pregunta a un
+    criterio. Para publicar se necesita al menos un criterio.
   </p>
 
   @if (!sesionValida()) {
@@ -16,22 +17,40 @@
         aria-live="polite"
       >
         {{ a.texto }}
+        @if (a.detalle) {
+          <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small>
+        }
       </p>
     }
     @if (ocupado()) {
       <p role="status">Procesando…</p>
     }
 
+    @if (!enConstructor()) {
     <form class="fila" [formGroup]="formCaso" (ngSubmit)="cargarPorId()">
-      <label
-        >Identificador del caso (UUID)
-        <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
-      </label>
-      @if (formCaso.controls.idCaso.touched && formCaso.controls.idCaso.invalid) {
-        <span class="error-campo">Introduce un UUID válido.</span>
+      @if (listadoHabilitado) {
+        <p>Elige el caso cuya rúbrica quieres configurar:</p>
+        @if (store.cargandoListado()) {
+          <p role="status">Cargando tus casos…</p>
+        } @else if (store.casos().length === 0) {
+          <p class="etiqueta-real">Aún no tienes casos. Créalos en «Casos académicos».</p>
+        }
+        @if (store.falloListado(); as f) {
+          <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+        }
+      } @else {
+        <label
+          >Identificador del caso (UUID)
+          <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
+        </label>
+        @if (formCaso.controls.idCaso.touched && formCaso.controls.idCaso.invalid) {
+          <span class="error-campo">Introduce un UUID válido.</span>
+        }
       }
       <div class="acciones">
-        <button type="submit" [disabled]="ocupado()">Cargar rúbrica</button>
+        @if (!listadoHabilitado) {
+          <button type="submit" [disabled]="ocupado()">Cargar rúbrica</button>
+        }
         @for (c of store.casos(); track c.idCaso) {
           <button type="button" (click)="cargar(c.idCaso)" [disabled]="ocupado()">
             {{ c.titulo }}
@@ -39,6 +58,7 @@
         }
       </div>
     </form>
+    }
 
     @if (idCaso() && contenido(); as caso) {
       <p>
@@ -77,7 +97,7 @@
         <div formArrayName="criterios" class="fila">
           @for (c of form.controls.criterios.controls; track c; let i = $index) {
             <div class="campos" [formGroupName]="i">
-              <label>Identificador <input formControlName="id" maxlength="60" /></label>
+              <label>Nombre corto <input formControlName="id" maxlength="60" /></label>
               <label>Descripción <input formControlName="descripcion" /></label>
               <label
                 >Puntaje <input formControlName="puntaje" type="number" min="1" step="1"
@@ -133,7 +153,7 @@
 
         @if (form.touched && form.invalid) {
           <span class="error-campo"
-            >Revisa nombre y criterios (identificador, descripción y puntaje mayor que cero).</span
+            >Revisa el nombre de la rúbrica y los criterios (nombre corto, descripción y puntaje mayor que cero).</span
           >
         }
         <div class="acciones">

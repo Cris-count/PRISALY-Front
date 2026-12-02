@@ -6,11 +6,16 @@ import type { GuionM3 } from '../simulador/narrativa/adaptador-guion-m3';
 import {
   CatalogoCargado, SeleccionCaso, capacidadEfectiva, cargarCatalogoVisual, construirGuion, seleccionDesdeGuion, validarSeleccion,
 } from '../simulador/unreal/caso-visual';
-import { aFalloAcademico, mensajeFallo } from './academico-http';
+import { aFalloAcademico, detalleTecnico, mensajeFallo } from './academico-http';
 import { CasosM3Api, ErrorGuion, GuionGuardado, NarrativaDocente, erroresGuion } from './casos-m3.api';
 
 type Personaje = { nombre: string; rol: string; dialogo: string };
 type EstadoEtapa = 'completa' | 'pendiente' | 'bloqueada';
+/**
+ * DC-CIERRE-DOCENTE-03: parte del constructor que se muestra. `completo` conserva la vista de una sola página; las
+ * demás corresponden a las etapas del constructor docente y comparten el mismo estado (la misma instancia).
+ */
+export type VistaConstructorVisual = 'completo' | 'escenarios' | 'personajes' | 'dialogos' | 'vista-previa';
 interface Etapa { readonly numero: number; readonly titulo: string; readonly estado: EstadoEtapa; readonly detalle: string }
 
 const TEXTO_ESTADO: Record<EstadoEtapa, string> = { completa: 'Completa', pendiente: 'Pendiente', bloqueada: 'Bloqueada' };
@@ -36,14 +41,15 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
     <section class="constructor" aria-labelledby="constructor-visual-titulo" data-prueba="constructor-visual">
       <header class="constructor-cabecera">
         <div>
-          <h3 id="constructor-visual-titulo">Constructor del caso en la ciudad 3D</h3>
-          <p class="etiqueta-real">Elige los edificios y los personajes que participan y escribe lo que dice cada uno. Lo que no elijas queda cerrado o vacío en la simulación.</p>
+          <h3 id="constructor-visual-titulo">{{ tituloVista[vista()] }}</h3>
+          <p class="etiqueta-real">{{ ayudaVista[vista()] }}</p>
         </div>
         <p class="estado-guardado" [attr.data-estado]="estadoGuardado().clave" data-prueba="estado-guardado">
           <span class="punto" aria-hidden="true"></span>{{ estadoGuardado().texto }}
         </p>
       </header>
 
+      @if (vista() === 'completo') {
       <ol class="etapas" aria-label="Etapas del constructor" data-prueba="etapas">
         @for (e of etapas(); track e.numero) {
           <li class="etapa" [attr.data-estado]="e.estado">
@@ -52,6 +58,7 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
           </li>
         }
       </ol>
+      }
 
       @if (noDisponible()) {
         <p class="mensaje" role="status" data-prueba="diseno-no-disponible">
@@ -60,11 +67,13 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
         </p>
       }
       @if (aviso(); as a) {
-        <p class="mensaje" [class.error]="a.tipo === 'error'" [class.exito]="a.tipo === 'exito'" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">{{ a.texto }}</p>
+        <p class="mensaje" [class.error]="a.tipo === 'error'" [class.exito]="a.tipo === 'exito'" [attr.role]="a.tipo === 'error' ? 'alert' : 'status'">{{ a.texto }}
+          @if (a.detalle) { <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small> }</p>
       }
       @if (catalogo(); as cat) {
+        @if (muestra('escenarios')) {
         <fieldset class="etapa-bloque">
-          <legend>2. Edificios</legend>
+          <legend>{{ vista() === 'completo' ? '2. Edificios' : 'Edificios de la ciudad 3D' }}</legend>
           <div class="tarjetas-edificio">
             @for (e of cat.catalogo.edificios; track e.clave) {
               <label class="tarjeta-edificio" [class.seleccionada]="edificios().includes(e.clave)">
@@ -79,38 +88,58 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
             }
           </div>
         </fieldset>
+        }
 
+        @if (muestra('personajes') || muestra('dialogos')) {
+        @if (edificios().length === 0) {
+          <p class="mensaje" data-prueba="sin-edificios">Primero elige al menos un edificio en «Escenarios».</p>
+        } @else if (vista() === 'dialogos' && seleccion().personajes.length === 0) {
+          <p class="mensaje" data-prueba="sin-personajes">Primero elige los personajes en «Personajes».</p>
+        }
         @for (e of cat.catalogo.edificios; track e.clave) {
-          @if (edificios().includes(e.clave)) {
+          @if (edificios().includes(e.clave) && (vista() !== 'dialogos' || ocupacion(e.clave) > 0)) {
             <fieldset class="etapa-bloque">
-              <legend>3–5. Personajes y diálogos · {{ e.nombre }}</legend>
+              <legend>{{ vista() === 'completo' ? '3–5. Personajes y diálogos · ' : '' }}{{ e.nombre }}</legend>
               @for (p of puestosDe(e.clave); track p.clave) {
+                @if (vista() !== 'dialogos' || personajes()[p.clave]) {
                 <div class="puesto" [class.seleccionado]="!!personajes()[p.clave]">
+                  @if (vista() !== 'dialogos') {
                   <label class="opcion">
                     <input type="checkbox" [checked]="!!personajes()[p.clave]" (change)="alternarPuesto(p.clave)"
                       [disabled]="bloqueado()" [attr.data-prueba]="'puesto-' + p.npcId" />
                     <span><strong>{{ modelos[p.modelo] ?? p.modelo }}</strong>
                       <small>{{ personajes()[p.clave] ? 'Participa en el caso' : 'Disponible' }}</small></span>
                   </label>
+                  } @else {
+                    <p class="opcion"><strong>{{ personajes()[p.clave]?.nombre || 'Sin nombre' }}</strong>
+                      <small> · {{ modelos[p.modelo] ?? p.modelo }}{{ personajes()[p.clave]?.rol ? ', ' + personajes()[p.clave]?.rol : '' }}</small></p>
+                  }
                   @if (personajes()[p.clave]; as per) {
                     <div class="campos campos-puesto">
+                      @if (vista() !== 'dialogos') {
                       <label>Nombre del personaje <input [value]="per.nombre" (input)="editar(p.clave, 'nombre', $event)" maxlength="120" [disabled]="bloqueado()" [attr.data-prueba]="'nombre-' + p.npcId" /></label>
                       <label>Rol <input [value]="per.rol" (input)="editar(p.clave, 'rol', $event)" maxlength="120" [disabled]="bloqueado()" [attr.data-prueba]="'rol-' + p.npcId" /></label>
+                      }
+                      @if (vista() !== 'personajes') {
                       <label class="campo-dialogo">Diálogo
                         <textarea rows="4" [value]="per.dialogo" (input)="editar(p.clave, 'dialogo', $event)" [disabled]="bloqueado()"
                           [attr.aria-describedby]="'ayuda-' + p.npcId" [attr.data-prueba]="'dialogo-' + p.npcId"></textarea>
                       </label>
                       <small class="etiqueta-real" [id]="'ayuda-' + p.npcId">Una línea en blanco separa las intervenciones · {{ contarIntervenciones(per.dialogo) }} {{ contarIntervenciones(per.dialogo) === 1 ? 'intervención' : 'intervenciones' }}</small>
+                      }
                     </div>
                   }
                 </div>
+                }
               }
             </fieldset>
           }
         }
+        }
 
+        @if (muestra('vista-previa')) {
         <section class="etapa-bloque revision" aria-labelledby="revision-titulo" data-prueba="revision">
-          <h4 id="revision-titulo">6. Revisión</h4>
+          <h4 id="revision-titulo">{{ vista() === 'completo' ? '6. Revisión' : 'Revisión del diseño' }}</h4>
           @if (resumen().length) {
             <ul class="resumen">
               @for (r of resumen(); track r.edificio) {
@@ -130,14 +159,24 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
             </ul>
           }
         </section>
+        } @else if (erroresLocales().length && hayCambios()) {
+          <ul class="error-campo" data-prueba="errores-locales">
+            @for (err of erroresLocales(); track $index) { <li>{{ describir(err) }}</li> }
+          </ul>
+        }
 
         <div class="acciones">
           <button type="button" (click)="guardar()" [disabled]="bloqueado() || erroresLocales().length > 0 || !hayCambios()" data-prueba="guardar-narrativa">Guardar en el caso</button>
+          @if (muestra('vista-previa')) {
           <button type="button" (click)="vistaPrevia()" [disabled]="bloqueado() || !guardado() || hayCambios()" data-prueba="vista-previa"
-            aria-describedby="ayuda-vista-previa">7. Vista previa en la ciudad 3D</button>
+            aria-describedby="ayuda-vista-previa">{{ vista() === 'completo' ? '7. ' : '' }}Vista previa en la ciudad 3D</button>
+          }
+          @if (vista() === 'completo') {
           <button type="button" (click)="publicar()" [disabled]="!puedePublicar()" data-prueba="publicar-narrativa"
             aria-describedby="ayuda-publicar">Publicar guion para los estudiantes</button>
+          }
         </div>
+        @if (vista() === 'completo') {
         <p class="etiqueta-real" id="ayuda-publicar" data-prueba="estado-publicacion">
           @if (publicado(); as p) {
             Guion publicado: versión {{ p.version }} · huella <span class="mono">{{ p.hashDefinicion.slice(0, 12) }}…</span>.
@@ -147,15 +186,18 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
           }
           Publica antes de programar la sesión; después el guion queda bloqueado.
         </p>
+        }
+        @if (muestra('vista-previa')) {
         <p class="etiqueta-real" id="ayuda-vista-previa">
           @if (noDisponible()) { Sin el diseño 3D habilitado en el servidor no se puede guardar ni abrir la vista previa. }
           @else if (!guardado()) { Guarda el caso para poder verlo en la ciudad 3D. }
           @else if (hayCambios()) { Guarda los cambios: la vista previa muestra la versión guardada en el servidor. }
           @else { La vista previa usa exactamente la versión guardada. }
         </p>
+        }
         @if (guardado(); as g) {
           <p class="etiqueta-real" data-prueba="narrativa-guardada">
-            Guardado en el servidor: versión {{ g.version }} · {{ g.estado }} · huella <span class="mono">{{ g.hashDefinicion.slice(0, 12) }}…</span>
+            Guardado en el servidor: versión {{ g.version }} · {{ g.estado === 'Publicado' ? 'publicado' : 'sin publicar' }}
           </p>
         }
       } @else {
@@ -198,6 +240,26 @@ export const contarIntervenciones = (dialogo: string) => dialogo.split(/\n\s*\n/
 })
 export class ConstructorCasoVisual {
   readonly idCaso = input.required<string>();
+  /** DC-CIERRE-DOCENTE-03: parte visible; el estado no se pierde al cambiar de etapa. */
+  readonly vista = input<VistaConstructorVisual>('completo');
+  protected readonly tituloVista: Readonly<Record<VistaConstructorVisual, string>> = {
+    completo: 'Constructor del caso en la ciudad 3D',
+    escenarios: 'Escenarios',
+    personajes: 'Personajes',
+    dialogos: 'Diálogos',
+    'vista-previa': 'Vista previa',
+  };
+  protected readonly ayudaVista: Readonly<Record<VistaConstructorVisual, string>> = {
+    completo: 'Elige los edificios y los personajes que participan y escribe lo que dice cada uno. Lo que no elijas queda cerrado o vacío en la simulación.',
+    escenarios: 'Elige los edificios de la ciudad 3D donde ocurre el caso. Los que no elijas quedan cerrados en la simulación.',
+    personajes: 'En cada edificio elegido, marca los personajes que participan y escribe su nombre y su rol.',
+    dialogos: 'Escribe lo que dice cada personaje. Una línea en blanco separa sus intervenciones.',
+    'vista-previa': 'Revisa el diseño guardado y ábrelo en la ciudad 3D antes de publicar.',
+  };
+  protected muestra(parte: Exclude<VistaConstructorVisual, 'completo'>): boolean {
+    const v = this.vista();
+    return v === 'completo' || v === parte;
+  }
   private readonly api = inject(CasosM3Api);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -214,7 +276,7 @@ export class ConstructorCasoVisual {
   /** Versión publicada vigente (la que M5 fija en los intentos nuevos). */
   protected readonly publicado = signal<GuionGuardado | null>(null);
   protected readonly ocupado = signal(false);
-  protected readonly aviso = signal<{ tipo: 'exito' | 'error' | 'info'; texto: string } | null>(null);
+  protected readonly aviso = signal<{ tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null>(null);
   /**
    * FE-UX-06 (DC-MVP-09-R12): el servidor respondió 404 al pedir la narrativa del caso (p. ej. narrativa M3 apagada en
    * este entorno). No se ofrece una edición que no se podrá guardar: los campos y acciones quedan desactivados.
@@ -222,7 +284,7 @@ export class ConstructorCasoVisual {
   protected readonly noDisponible = signal(false);
   protected readonly bloqueado = computed(() => this.ocupado() || this.noDisponible());
 
-  private readonly seleccion = computed<SeleccionCaso>(() => {
+  protected readonly seleccion = computed<SeleccionCaso>(() => {
     const cat = this.catalogo()?.catalogo;
     const orden = cat ? cat.puestos.map((p) => p.clave) : [];
     const ordenEdificios = cat ? cat.edificios.map((e) => e.clave) : [];
@@ -252,6 +314,9 @@ export class ConstructorCasoVisual {
     };
     return actual !== JSON.stringify(construirGuion(cat, normal));
   });
+
+  /** DC-CIERRE-DOCENTE-03: el constructor por etapas avisa de cambios sin guardar al salir del diseño 3D. */
+  readonly cambiosPendientes = computed(() => this.hayCambios());
 
   protected readonly estadoGuardado = computed(() =>
     !this.guardado()
@@ -434,9 +499,9 @@ export class ConstructorCasoVisual {
       CASE_NOT_EDITABLE: 'El caso está archivado y no admite cambios.',
     };
     if (fallo.codigo && porCodigo[fallo.codigo]) {
-      this.aviso.set({ tipo: 'error', texto: `${porCodigo[fallo.codigo]} (HTTP ${fallo.estado})` });
+      this.aviso.set({ tipo: 'error', texto: porCodigo[fallo.codigo], detalle: detalleTecnico(fallo) });
       return;
     }
-    this.aviso.set({ tipo: 'error', texto: `${mensajeFallo(fallo)}${fallo.estado > 0 ? ` (HTTP ${fallo.estado})` : ''}` });
+    this.aviso.set({ tipo: 'error', texto: mensajeFallo(fallo), detalle: detalleTecnico(fallo) });
   }
 }

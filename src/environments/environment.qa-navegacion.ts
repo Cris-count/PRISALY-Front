@@ -16,6 +16,7 @@ export const environment = {
     'casos-academicos',
     'rubricas',
     'sesiones',
+    'estudiantes',
     'convocatorias',
   ],
 };

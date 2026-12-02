@@ -55,6 +55,14 @@ export const DASHBOARD_SECCIONES: readonly DashboardSeccion[] = [
     ],
   },
   {
+    ruta: 'estudiantes',
+    titulo: 'Estudiantes',
+    descripcion: 'Consulta y registra a los estudiantes que convocarás a tus sesiones.',
+    icono:
+      'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M19 8v6M22 11h-6',
+    alcance: ['Búsqueda por nombre o correo', 'Registro de estudiantes', 'Selección para convocatorias'],
+  },
+  {
     ruta: 'convocatorias',
     titulo: 'Convocatorias',
     descripcion: 'Un espacio para presentar oportunidades de participación académica.',

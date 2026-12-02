@@ -18,7 +18,7 @@ import {
  */
 export const MATRIZ_NAVEGACION_ROL: Readonly<Record<string, readonly string[]>> = {
   ADMINISTRADOR: ['usuarios-docentes', 'configuracion'],
-  DOCENTE: ['casos-academicos', 'rubricas', 'sesiones', 'convocatorias'],
+  DOCENTE: ['casos-academicos', 'rubricas', 'sesiones', 'estudiantes', 'convocatorias'],
 };
 
 /**

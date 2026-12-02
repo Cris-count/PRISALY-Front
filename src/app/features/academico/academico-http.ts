@@ -53,6 +53,13 @@ const RUTAS_AUTORIZADAS: readonly { metodo: string; ruta: RegExp }[] = [
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/escenarios$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/escenarios/${UUID}/preguntas$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}/opciones$`) },
+  // DC-CIERRE-FUNCIONAL-04: edición, eliminación y orden de preguntas y opciones en borrador (mismo controlador).
+  { metodo: 'PATCH', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}$`) },
+  { metodo: 'DELETE', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}$`) },
+  { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/escenarios/${UUID}/preguntas/orden$`) },
+  { metodo: 'PATCH', ruta: new RegExp(`^v1/casos/${UUID}/opciones/${UUID}$`) },
+  { metodo: 'DELETE', ruta: new RegExp(`^v1/casos/${UUID}/opciones/${UUID}$`) },
+  { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/preguntas/${UUID}/opciones/orden$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/publicar$`) },
   { metodo: 'GET', ruta: new RegExp(`^v1/casos/${UUID}/rubrica$`) },
   { metodo: 'PUT', ruta: new RegExp(`^v1/casos/${UUID}/rubrica$`) },
@@ -71,6 +78,9 @@ const RUTAS_AUTORIZADAS: readonly { metodo: string; ruta: RegExp }[] = [
   // DC-99 P-78 (PRISALY_M1_ALTA_ESTUDIANTES_ENABLED): alta y búsqueda por correo exacto.
   { metodo: 'POST', ruta: /^v1\/admin\/estudiantes$/ },
   { metodo: 'GET', ruta: /^v1\/admin\/estudiantes$/ },
+  // DC-CIERRE-DOCENTE-01 (mismo interruptor): alta y búsqueda por nombre o correo del personal docente.
+  { metodo: 'POST', ruta: /^v1\/personal\/estudiantes$/ },
+  { metodo: 'GET', ruta: /^v1\/personal\/estudiantes$/ },
   // DC-99 D-05 (PRISALY_M1_ACTIVACION_DOCENTE_ENABLED + V020): (re)emisión y revocación.
   { metodo: 'POST', ruta: new RegExp(`^v1/admin/docentes/${UUID}/activacion$`) },
   { metodo: 'DELETE', ruta: new RegExp(`^v1/admin/docentes/${UUID}/activacion$`) },
@@ -230,6 +240,14 @@ export function mensajeFallo(fallo: FalloAcademico): string {
     default:
       return fallo.fallo.mensaje;
   }
+}
+
+/**
+ * DC-CIERRE-DOCENTE-03: estado HTTP y código del servidor como dato técnico secundario (para soporte), nunca como
+ * mensaje principal para el docente. Cadena vacía si no hubo respuesta del servidor.
+ */
+export function detalleTecnico(fallo: FalloAcademico): string {
+  return fallo.estado > 0 ? `HTTP ${fallo.estado}${fallo.codigo ? ` · ${fallo.codigo}` : ''}` : '';
 }
 
 export const UUID_RE = new RegExp(`^${UUID}$`);

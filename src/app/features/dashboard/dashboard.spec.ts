@@ -207,7 +207,7 @@ describe('Dashboard público de demostración', () => {
           expect(raiz().querySelector('.lateral')).toBe(lateral);
           expect(lateral.querySelector('.marca img')).toBe(logo);
           expect(logo.getAttribute('src')).toBe('images/prisaly-logo.png');
-          expect(lateral.querySelectorAll('nav a').length).toBe(8);
+          expect(lateral.querySelectorAll('nav a').length).toBe(9);
           expect(lateral.querySelectorAll('nav [aria-current="page"]').length).toBe(1);
           expect(lateral.querySelector('nav [aria-current="page"]')?.getAttribute('href')).toBe(
             ruta,
@@ -256,7 +256,9 @@ describe('Dashboard público de demostración', () => {
       expect(raiz().textContent).toContain(
         seccion.ruta === 'usuarios-docentes'
           ? 'sesión administrativa verificada'
-          : 'Implementación pendiente',
+          : seccion.ruta === 'estudiantes'
+            ? 'no está habilitada en este entorno'
+            : 'Implementación pendiente',
       );
       await pulsar('.regreso');
       expect(TestBed.inject(Router).url).toBe('/dashboard');

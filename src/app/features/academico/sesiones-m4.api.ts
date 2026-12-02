@@ -67,6 +67,9 @@ export interface Convocatoria {
   readonly convocadoEn: string | null;
   readonly estadoAutorizacion: string | null;
   readonly fechaRetiro: string | null;
+  /** DC-CIERRE-DOCENTE-02: datos del convocado que M4 devuelve al titular de la sesión (pueden faltar). */
+  readonly estudianteNombre: string | null;
+  readonly estudianteCorreo: string | null;
 }
 
 const texto = (v: unknown): v is string => typeof v === 'string' && v.length > 0;
@@ -114,6 +117,8 @@ function leerConvocatoria(v: unknown): Convocatoria {
     convocadoEn: opcional(c['convocadoEn']),
     estadoAutorizacion: opcional(c['estadoAutorizacion']),
     fechaRetiro: opcional(c['fechaRetiro']),
+    estudianteNombre: opcional(c['estudianteNombre']),
+    estudianteCorreo: opcional(c['estudianteCorreo']),
   };
 }
 

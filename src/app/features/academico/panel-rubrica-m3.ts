@@ -3,14 +3,17 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { catchError, map, of, switchMap, throwError } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
-import { aFalloAcademico, esUuid, mensajeFallo, UUID_RE } from './academico-http';
+import { aFalloAcademico, detalleTecnico, esUuid, mensajeFallo, UUID_RE } from './academico-http';
 import {
   CasoContenido,
   CasosM3Api,
@@ -21,7 +24,8 @@ import {
 import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_CASO, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** `detalle`: dato técnico secundario (HTTP y código); nunca es el mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
 
 const MENSAJES_RUBRICA: Readonly<Record<string, string>> = {
   RUBRIC_SAVE_REQUIRES_DRAFT: 'La rúbrica solo puede guardarse mientras el caso está en borrador.',
@@ -37,7 +41,7 @@ const MENSAJES_RUBRICA: Readonly<Record<string, string>> = {
 function criterioForm(c?: {
   id: string;
   descripcion: string;
-  puntaje: number;
+  puntaje: number | null;
   ponderacion: number | null;
 }) {
   return new FormGroup({
@@ -85,7 +89,14 @@ export class PanelRubricaM3 {
   private readonly paramCaso = new ParametroRecorrido(PARAM_CASO);
   private casoPendiente: string | null = null;
 
+  /** DC-CIERRE-DOCENTE-02: con listado M3 no se pide el identificador del caso. */
+  protected readonly listadoHabilitado = this.store.listadoHabilitado;
+
   constructor() {
+    // DC-CIERRE-DOCENTE-02: el listado se pide cuando la sesión queda verificada (también tras recargar).
+    effect(() => {
+      if (this.sesionValida()) untracked(() => this.store.asegurarListado());
+    });
     this.paramCaso
       .invalidaciones()
       .pipe(takeUntilDestroyed())
@@ -207,8 +218,17 @@ export class PanelRubricaM3 {
       });
   }
 
+  /** DC-CIERRE-DOCENTE-03: dentro del constructor el caso ya se eligió en «Información general». */
+  readonly enConstructor = input(false);
+
   protected agregarCriterio(): void {
-    this.form.controls.criterios.push(criterioForm());
+    // Nombre corto propuesto (editable); se usa para asociar preguntas al criterio.
+    const usados = new Set(this.form.controls.criterios.controls.map((c) => c.controls.id.value));
+    let n = this.form.controls.criterios.length + 1;
+    while (usados.has(`Criterio ${n}`)) n++;
+    this.form.controls.criterios.push(
+      criterioForm({ id: `Criterio ${n}`, descripcion: '', puntaje: null, ponderacion: null }),
+    );
   }
 
   protected quitarCriterio(i: number): void {
@@ -315,9 +335,6 @@ export class PanelRubricaM3 {
     const fallo = aFalloAcademico(e);
     if (fallo.estado === 412 || fallo.estado === 428) this.requiereRecarga.set(true);
     const texto = (fallo.codigo && MENSAJES_RUBRICA[fallo.codigo]) || mensajeFallo(fallo);
-    this.terminar({
-      tipo: 'error',
-      texto: `${texto}${fallo.estado > 0 ? ` (HTTP ${fallo.estado}${fallo.codigo ? ` · ${fallo.codigo}` : ''})` : ''}`,
-    });
+    this.terminar({ tipo: 'error', texto, detalle: detalleTecnico(fallo) });
   }
 }

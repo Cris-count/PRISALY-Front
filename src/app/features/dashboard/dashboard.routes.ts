@@ -47,7 +47,9 @@ export const DASHBOARD_ROUTES: Routes = [
         loadComponent:
           seccion.ruta === 'usuarios-docentes'
             ? () => import('./dashboard-administracion').then((m) => m.DashboardAdministracion)
-            : Object.hasOwn(VISTAS_DOCENTES, seccion.ruta)
+            : seccion.ruta === 'estudiantes'
+              ? () => import('./dashboard-estudiantes-docente').then((m) => m.DashboardEstudiantesDocente)
+              : Object.hasOwn(VISTAS_DOCENTES, seccion.ruta)
               ? () => import('./dashboard-docente').then((m) => m.DashboardDocente)
               : () => import('./dashboard-seccion').then((m) => m.DashboardSeccionPage),
       })),

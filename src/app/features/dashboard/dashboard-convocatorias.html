@@ -43,7 +43,7 @@
     }
   </header>
   <app-recorrido-docente etapa="convocatorias" />
-  <app-panel-convocatorias-m4 />
+  <app-panel-convocatorias-m4 [cargarAlIniciar]="true" />
   @if (!operativo()) {
     <app-estado-panel
       class="integracion-convocatorias"

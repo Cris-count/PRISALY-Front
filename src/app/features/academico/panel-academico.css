@@ -185,3 +185,215 @@ label {
   padding: 0.8rem;
   border-radius: 0.5rem;
 }
+
+/* DC-CIERRE-DOCENTE-03 · Preguntas, requisitos y detalle técnico secundario. */
+.detalle-tecnico {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.cabecera-contenido,
+.cabecera-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.cabecera-pregunta p,
+.cabecera-contenido p {
+  margin: 0;
+}
+
+.progreso-preguntas {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.tarjeta-pregunta {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--p-borde, #c7d5e8);
+  border-left: 4px solid #b26a00;
+  border-radius: 8px;
+}
+
+.tarjeta-pregunta[data-estado='lista'] {
+  border-left-color: #1d6b45;
+}
+
+.estado-pregunta {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #fff4d6;
+  color: #6b4500;
+}
+
+.tarjeta-pregunta[data-estado='lista'] .estado-pregunta {
+  background: #e6f4ec;
+  color: #1d6b45;
+}
+
+.opciones {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.opciones li.correcta strong {
+  color: #1d6b45;
+}
+
+.form-opcion {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: var(--p-suave, #edf4ff);
+}
+
+.marca-correcta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+}
+
+.pendientes {
+  padding: 0.6rem 0.85rem;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #4d3300;
+}
+
+.pendientes p,
+.pendientes ul {
+  margin: 0;
+}
+
+.pendientes ul {
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.lista-requisitos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.lista-requisitos li::before {
+  content: '○';
+  margin-right: 0.45rem;
+  color: #b26a00;
+}
+
+.lista-requisitos li[data-cumple='true']::before {
+  content: '✓';
+  color: #1d6b45;
+}
+
+.lista-requisitos li[data-opcional='true']:not([data-cumple='true'])::before {
+  content: '–';
+  color: inherit;
+}
+
+.enlace {
+  margin-left: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--p-azul, #0755b8);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+a.boton {
+  display: inline-block;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  background: var(--p-azul, #0755b8);
+  color: #fff;
+  text-decoration: none;
+}
+
+/* DC-CIERRE-FUNCIONAL-04: herramientas por pregunta y opción (estilo tarjeta de formulario). */
+.herramientas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.herramientas button {
+  padding: 0.2rem 0.55rem;
+  font-size: 0.78rem;
+}
+.opciones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0;
+}
+.opciones li .herramientas {
+  margin-left: auto;
+}
+.opciones li form {
+  flex: 1 1 100%;
+}
+button.secundario {
+  background: #fff;
+  color: #1f3b63;
+  border: 1px solid #9fb3cf;
+}
+/* DC-CIERRE-FUNCIONAL-04: sesiones (pestañas, filtros, resumen de convocados). */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  border-bottom: 1px solid #dbe2ec;
+  padding-bottom: 0.35rem;
+}
+.pestanas button[aria-selected='true'] {
+  background: #1f3b63;
+  color: #fff;
+}
+.filtros-sesiones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: end;
+}
+.resumen-convocados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+}
+.resumen-convocados div {
+  padding: 0.35rem 0.7rem;
+  border-radius: 8px;
+  background: #edf4ff;
+}
+.resumen-convocados dt {
+  font-size: 0.75rem;
+}
+.resumen-convocados dd {
+  margin: 0;
+  font-weight: 700;
+}
+.resultado-convocatoria li[data-resultado='error'] {
+  color: #b42318;
+}
+.resultado-convocatoria li[data-resultado='ok'] {
+  color: #1d6b45;
+}

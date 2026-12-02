@@ -3,25 +3,31 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
+  input,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, switchMap } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
-import { aFalloAcademico, FalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
+import { aFalloAcademico, detalleTecnico, FalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
 import {
   CasoContenido,
   CasosM3Api,
   ElementoCreado,
+  OpcionContenido,
   PreguntaContenido,
   Versionado,
 } from './casos-m3.api';
 import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_CASO, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
+import { estadoPregunta, EstadoPregunta, resumir, TEXTO_ESTADO_PREGUNTA } from './requisitos-publicacion';
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** `detalle`: dato técnico secundario (HTTP y código); nunca es el mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
 
 /** Códigos publicados por `CasoGestionExceptionHandler` para contenido (Backend 773818c). */
 export const MENSAJES_CONTENIDO: Readonly<Record<string, string>> = {
@@ -30,35 +36,54 @@ export const MENSAJES_CONTENIDO: Readonly<Record<string, string>> = {
   FORBIDDEN:
     'El servidor denegó la operación: requiere ser propietario del caso y los permisos asignados.',
   CASE_NOT_FOUND: 'El caso no existe o no es accesible.',
-  ELEMENT_NOT_IN_CASE: 'El escenario o la pregunta no pertenece a este caso.',
+  ELEMENT_NOT_IN_CASE:
+    'El escenario, la pregunta o la opción ya no existe en este caso (quizá se eliminó en otra pestaña). Recarga el contenido.',
   SCENARIO_ID_IN_USE: 'Ya existe un escenario con ese identificador.',
-  SCENARIO_ORDER_IN_USE: 'Ya existe un escenario con ese orden en el caso.',
+  SCENARIO_ORDER_IN_USE:
+    'Otro escenario ocupó esa posición mientras trabajabas (ya existe ese orden). Recarga el contenido y vuelve a añadirlo.',
   QUESTION_ID_IN_USE: 'Ya existe una pregunta con ese identificador.',
-  QUESTION_ORDER_IN_USE: 'Ya existe una pregunta con ese orden en el escenario.',
+  QUESTION_ORDER_IN_USE:
+    'Otra pregunta ocupó esa posición mientras trabajabas (ya existe ese orden). Recarga el contenido y vuelve a añadirla.',
   OPTION_ID_IN_USE: 'Ya existe una opción con ese identificador.',
-  CONTENT_CONFLICT: 'El contenido entra en conflicto con elementos existentes.',
+  CONTENT_CONFLICT:
+    'El servidor no aceptó el cambio: cada pregunta admite una sola respuesta correcta y cada elemento una posición propia. Recarga el contenido y revisa la pregunta.',
   SCENARIO_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir escenarios a un caso en borrador.',
   QUESTION_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir preguntas a un caso en borrador.',
   OPTION_ADD_REQUIRES_DRAFT: 'Solo se pueden añadir opciones a un caso en borrador.',
+  CONTENT_EDIT_REQUIRES_DRAFT:
+    'Solo se pueden editar, reordenar o eliminar preguntas y opciones mientras el caso está en borrador.',
+  ORDER_SET_MISMATCH:
+    'Las preguntas u opciones cambiaron mientras las reordenabas. Recarga el contenido y vuelve a intentarlo.',
   EVALUABLE_CONTENT_LOCKED: 'El contenido evaluable está bloqueado.',
   CASE_NOT_EDITABLE: 'El caso no es editable en su estado actual.',
-  INVALID_QUESTION: 'El servidor rechazó la pregunta por una regla de contenido.',
-  INCONSISTENT_OPTIONS: 'El servidor rechazó las opciones por una regla de contenido.',
+  INVALID_QUESTION: 'La pregunta necesita al menos una opción de respuesta.',
+  INCONSISTENT_OPTIONS: 'Cada pregunta necesita exactamente una respuesta correcta.',
   STALE_CASE:
     'Otra persona o pestaña modificó el caso. Vuelve a consultar el contenido antes de guardar.',
   IF_MATCH_REQUIRED: 'Falta la versión del caso. Consulta el contenido antes de guardar.',
 };
 
-const ENTERO = /^-?\d{1,9}$/;
+/** Nuevo orden con el elemento `indice` desplazado `delta` posiciones; `null` si no se puede mover. */
+function intercambiar(ids: readonly string[], indice: number, delta: -1 | 1): string[] | null {
+  const destino = indice + delta;
+  if (indice < 0 || destino < 0 || destino >= ids.length) return null;
+  const orden = [...ids];
+  [orden[indice], orden[destino]] = [orden[destino], orden[indice]];
+  return orden;
+}
 
-function entero(valor: string): number {
-  return Number.parseInt(valor, 10);
+/** Siguiente posición libre: el docente no escribe órdenes (evita los 409 de orden repetido). */
+function siguienteOrden(ordenes: readonly (number | null | undefined)[]): number {
+  return ordenes.reduce<number>((max, o) => (typeof o === 'number' && o > max ? o : max), 0) + 1;
 }
 
 /**
  * FE-54-C. Contenido académico de un caso M3: consulta completa (escenarios, preguntas, opciones)
- * y altas en Borrador mediante `CasoContenidoController`. El Backend no publica edición ni
- * eliminación de contenido, por eso la interfaz no las ofrece.
+ * y altas en Borrador mediante `CasoContenidoController`.
+ *
+ * DC-CIERRE-FUNCIONAL-04: en borrador, cada pregunta es una tarjeta editable (enunciado, ayuda, orden,
+ * eliminación) y cada opción admite editar texto y explicación, reordenarse, eliminarse o pasar a ser la
+ * única correcta. Selección única: M3 traslada la correcta en una sola transacción; no hay varias correctas.
  *
  * Concurrencia: `contenido` y `etag` provienen siempre de la misma respuesta. Tras cada alta se
  * vuelve a consultar el contenido y se reemplazan ambos juntos; nunca se combina el ETag de la
@@ -76,6 +101,11 @@ export class PanelContenidoM3 {
   private readonly sesion = inject(SesionPersonalM1);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly store = inject(CasosSesionStore);
+  /**
+   * DC-CIERRE-DOCENTE-03: dentro del constructor por etapas el caso ya se eligió en «Información general»
+   * (parámetro `?caso=`), así que el panel no repite el selector de casos.
+   */
+  readonly enConstructor = input(false);
 
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly contenido = signal<CasoContenido | null>(null);
@@ -111,28 +141,43 @@ export class PanelContenidoM3 {
     () => this.contenido()?.escenarios.flatMap((e) => e.preguntas) ?? [],
   );
 
-  /** Observaciones neutrales de lo que falta; la completitud la decide el Backend al publicar. */
+  /** Observaciones de lo que falta; la completitud la decide el Backend al publicar. */
   protected readonly observaciones = computed<readonly string[]>(() => {
     const c = this.contenido();
     if (!c) return [];
     if (c.escenarios.length === 0) return ['El caso no tiene escenarios.'];
     const lista: string[] = [];
     for (const e of c.escenarios) {
-      const nombre = e.titulo || e.idEscenario;
+      const nombre = e.titulo || `Escenario ${e.orden ?? ''}`.trim();
       if (e.preguntas.length === 0) lista.push(`El escenario «${nombre}» no tiene preguntas.`);
       for (const p of e.preguntas) {
-        const opciones = p.opciones ?? [];
-        // Refleja `CasoValidation.assertValidSingleChoiceQuestion` (Backend 773818c); solo informa.
-        const correctas = opciones.filter((o) => o.esCorrecta).length;
-        if (opciones.length === 0)
+        // Refleja `CasoValidation.assertValidSingleChoiceQuestion` (M3); solo informa.
+        const estado = estadoPregunta(p);
+        if (estado === 'sin-opciones')
           lista.push(`La pregunta «${p.enunciado}» no tiene opciones de respuesta.`);
-        else if (correctas === 0)
+        else if (estado === 'sin-correcta')
           lista.push(`La pregunta «${p.enunciado}» no tiene ninguna opción marcada como correcta.`);
-        else if (correctas > 1)
+        else if (estado === 'varias-correctas')
           lista.push(`La pregunta «${p.enunciado}» tiene más de una opción marcada como correcta.`);
       }
     }
     return lista;
+  });
+
+  protected readonly estadoPregunta = estadoPregunta;
+  protected readonly textoEstadoPregunta: Readonly<Record<EstadoPregunta, string>> =
+    TEXTO_ESTADO_PREGUNTA;
+  protected readonly preguntasListas = computed(
+    () => this.preguntas().filter((p) => estadoPregunta(p) === 'lista').length,
+  );
+
+  /** Pregunta cuyo formulario de opción está abierto (el formulario se muestra dentro de la pregunta). */
+  protected readonly preguntaActiva = signal<string | null>(null);
+  /** La pregunta activa ya tiene su respuesta correcta: la base de datos no admite una segunda. */
+  protected readonly activaConCorrecta = computed(() => {
+    const id = this.preguntaActiva();
+    const p = this.preguntas().find((x) => x.idPregunta === id);
+    return !!p && (p.opciones ?? []).some((o) => o.esCorrecta);
   });
 
   protected readonly formConsultar = new FormGroup({
@@ -143,13 +188,9 @@ export class PanelContenidoM3 {
   });
 
   protected readonly formEscenario = new FormGroup({
-    titulo: new FormControl('', { nonNullable: true }),
+    titulo: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     contexto: new FormControl('', { nonNullable: true }),
     instrucciones: new FormControl('', { nonNullable: true }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
   protected readonly formPregunta = new FormGroup({
@@ -159,10 +200,6 @@ export class PanelContenidoM3 {
     }),
     enunciado: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     textoAyuda: new FormControl('', { nonNullable: true }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
   protected readonly formOpcion = new FormGroup({
@@ -173,13 +210,30 @@ export class PanelContenidoM3 {
     texto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     esCorrecta: new FormControl(false, { nonNullable: true }),
     explicacion: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    orden: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.pattern(ENTERO)],
-    }),
   });
 
+  /** DC-CIERRE-FUNCIONAL-04: pregunta u opción en edición (un solo formulario abierto a la vez). */
+  protected readonly preguntaEnEdicion = signal<string | null>(null);
+  protected readonly opcionEnEdicion = signal<string | null>(null);
+
+  protected readonly formEditarPregunta = new FormGroup({
+    enunciado: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    textoAyuda: new FormControl('', { nonNullable: true }),
+  });
+
+  protected readonly formEditarOpcion = new FormGroup({
+    texto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    explicacion: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  /** DC-CIERRE-DOCENTE-02: con listado M3 no se pide el identificador del caso. */
+  protected readonly listadoHabilitado = this.store.listadoHabilitado;
+
   constructor() {
+    // DC-CIERRE-DOCENTE-02: el listado se pide cuando la sesión queda verificada (también tras recargar).
+    effect(() => {
+      if (this.sesionValida()) untracked(() => this.store.asegurarListado());
+    });
     this.paramCaso
       .invalidaciones()
       .pipe(takeUntilDestroyed())
@@ -251,7 +305,7 @@ export class PanelContenidoM3 {
             titulo: v.titulo.trim() || null,
             contexto: v.contexto.trim() || null,
             instrucciones: v.instrucciones.trim() || null,
-            orden: entero(v.orden),
+            orden: siguienteOrden(this.contenido()?.escenarios.map((e) => e.orden) ?? []),
           },
           version,
         ),
@@ -274,7 +328,11 @@ export class PanelContenidoM3 {
             idPregunta: crypto.randomUUID(),
             enunciado: v.enunciado.trim(),
             textoAyuda: v.textoAyuda.trim() || null,
-            orden: entero(v.orden),
+            orden: siguienteOrden(
+              this.contenido()
+                ?.escenarios.find((e) => e.idEscenario === v.idEscenario)
+                ?.preguntas.map((p) => p.orden) ?? [],
+            ),
           },
           version,
         ),
@@ -299,7 +357,11 @@ export class PanelContenidoM3 {
             texto: v.texto.trim(),
             esCorrecta: v.esCorrecta,
             explicacion: v.explicacion.trim(),
-            orden: entero(v.orden),
+            orden: siguienteOrden(
+              (this.preguntas().find((p) => p.idPregunta === v.idPregunta)?.opciones ?? []).map(
+                (o) => o.orden,
+              ),
+            ),
           },
           version,
         ),
@@ -312,6 +374,133 @@ export class PanelContenidoM3 {
     );
   }
 
+  /** Abre el formulario de opción dentro de la pregunta elegida. */
+  protected abrirOpcion(idPregunta: string): void {
+    this.preguntaActiva.set(idPregunta);
+    const p = this.preguntas().find((x) => x.idPregunta === idPregunta);
+    // Sin respuesta correcta todavía, la nueva opción se propone como correcta (el docente puede desmarcarla).
+    const proponerCorrecta = !!p && !(p.opciones ?? []).some((o) => o.esCorrecta);
+    this.formOpcion.reset({ idPregunta, texto: '', explicacion: '', esCorrecta: proponerCorrecta });
+  }
+
+  protected cerrarOpcion(): void {
+    this.preguntaActiva.set(null);
+    this.formOpcion.reset({ idPregunta: '', esCorrecta: false });
+  }
+
+  protected editarPregunta(p: PreguntaContenido): void {
+    this.cerrarEdiciones();
+    this.preguntaEnEdicion.set(p.idPregunta);
+    this.formEditarPregunta.reset({ enunciado: p.enunciado, textoAyuda: p.textoAyuda ?? '' });
+  }
+
+  protected guardarPregunta(p: PreguntaContenido): void {
+    this.formEditarPregunta.markAllAsTouched();
+    if (this.formEditarPregunta.invalid) return;
+    const v = this.formEditarPregunta.getRawValue();
+    const enunciado = v.enunciado.trim();
+    const ayuda = v.textoAyuda.trim() || null;
+    const cambios: { enunciado?: string; textoAyuda?: string | null } = {};
+    if (enunciado !== p.enunciado) cambios.enunciado = enunciado;
+    if (ayuda !== (p.textoAyuda ?? null)) cambios.textoAyuda = ayuda;
+    if (Object.keys(cambios).length === 0) {
+      this.cerrarEdiciones();
+      return;
+    }
+    this.modificar(
+      (idCaso, version) => this.api.editarPregunta(idCaso, p.idPregunta, cambios, version),
+      'Pregunta actualizada',
+    );
+  }
+
+  protected eliminarPregunta(p: PreguntaContenido, numero: number): void {
+    const opciones = (p.opciones ?? []).length;
+    const detalle = opciones ? ` y sus ${opciones} ${opciones === 1 ? 'opción' : 'opciones'}` : '';
+    if (!window.confirm(`¿Eliminar la pregunta ${numero} «${resumir(p.enunciado)}»${detalle}? No se puede deshacer.`))
+      return;
+    this.modificar(
+      (idCaso, version) => this.api.eliminarPregunta(idCaso, p.idPregunta, version),
+      'Pregunta eliminada',
+    );
+  }
+
+  /** Mueve la pregunta una posición dentro de su escenario; M3 renumera 1..n. */
+  protected moverPregunta(idEscenario: string, indice: number, delta: -1 | 1): void {
+    const escenario = this.contenido()?.escenarios.find((e) => e.idEscenario === idEscenario);
+    const orden = intercambiar(escenario?.preguntas.map((p) => p.idPregunta) ?? [], indice, delta);
+    if (!orden) return;
+    this.modificar(
+      (idCaso, version) => this.api.ordenarPreguntas(idCaso, idEscenario, orden, version),
+      'Orden de las preguntas actualizado',
+    );
+  }
+
+  protected editarOpcion(o: OpcionContenido): void {
+    this.cerrarEdiciones();
+    this.opcionEnEdicion.set(o.idOpcion);
+    this.formEditarOpcion.reset({ texto: o.texto, explicacion: o.explicacion ?? '' });
+  }
+
+  protected guardarOpcion(o: OpcionContenido): void {
+    this.formEditarOpcion.markAllAsTouched();
+    if (this.formEditarOpcion.invalid) return;
+    const v = this.formEditarOpcion.getRawValue();
+    const cambios: { texto?: string; explicacion?: string } = {};
+    if (v.texto.trim() !== o.texto) cambios.texto = v.texto.trim();
+    if (v.explicacion.trim() !== (o.explicacion ?? '')) cambios.explicacion = v.explicacion.trim();
+    if (Object.keys(cambios).length === 0) {
+      this.cerrarEdiciones();
+      return;
+    }
+    this.modificar(
+      (idCaso, version) => this.api.editarOpcion(idCaso, o.idOpcion, cambios, version),
+      'Opción actualizada',
+    );
+  }
+
+  /** La opción pasa a ser la única correcta de su pregunta (la anterior deja de serlo en el servidor). */
+  protected marcarCorrecta(o: OpcionContenido): void {
+    if (o.esCorrecta) return;
+    this.modificar(
+      (idCaso, version) => this.api.editarOpcion(idCaso, o.idOpcion, { esCorrecta: true }, version),
+      'Respuesta correcta actualizada',
+    );
+  }
+
+  protected eliminarOpcion(o: OpcionContenido): void {
+    const aviso = o.esCorrecta ? ' Es la respuesta correcta: la pregunta quedará sin correcta.' : '';
+    if (!window.confirm(`¿Eliminar la opción «${resumir(o.texto)}»?${aviso} No se puede deshacer.`)) return;
+    this.modificar(
+      (idCaso, version) => this.api.eliminarOpcion(idCaso, o.idOpcion, version),
+      'Opción eliminada',
+    );
+  }
+
+  protected moverOpcion(p: PreguntaContenido, indice: number, delta: -1 | 1): void {
+    const orden = intercambiar((p.opciones ?? []).map((o) => o.idOpcion), indice, delta);
+    if (!orden) return;
+    this.modificar(
+      (idCaso, version) => this.api.ordenarOpciones(idCaso, p.idPregunta, orden, version),
+      'Orden de las opciones actualizado',
+    );
+  }
+
+  protected cerrarEdiciones(): void {
+    this.preguntaEnEdicion.set(null);
+    this.opcionEnEdicion.set(null);
+  }
+
+  /**
+   * Cambio sobre contenido existente con la versión mostrada, seguido de una relectura completa: lo que se ve
+   * después es siempre lo que devolvió el servidor (persiste al recargar).
+   */
+  private modificar(
+    cambio: (idCaso: string, version: string) => Observable<Versionado<ElementoCreado>>,
+    nombre: string,
+  ): void {
+    this.enviar(cambio, () => true, nombre, () => this.cerrarEdiciones(), 'actualizado');
+  }
+
   /**
    * Alta con la versión leída junto con el contenido mostrado, seguida de una relectura completa.
    * La confirmación solo se muestra si la relectura del servidor contiene el elemento creado.
@@ -321,6 +510,7 @@ export class PanelContenidoM3 {
     presente: (c: CasoContenido, idMinusculas: string) => boolean,
     nombre: string,
     limpiar: () => void,
+    tipo: 'alta' | 'actualizado' = 'alta',
   ): void {
     const c = this.contenido();
     const version = this.etag();
@@ -344,7 +534,9 @@ export class PanelContenidoM3 {
           this.aplicarVersion(r);
           limpiar();
           this.terminar(
-            creado && presente(r.datos, creado)
+            tipo === 'actualizado'
+              ? { tipo: 'exito', texto: `${nombre} en el servidor.` }
+              : creado && presente(r.datos, creado)
               ? { tipo: 'exito', texto: `${nombre} en el servidor (verificado por relectura).` }
               : {
                   tipo: 'error',
@@ -359,7 +551,9 @@ export class PanelContenidoM3 {
             const f = aFalloAcademico(e);
             this.terminar({
               tipo: 'error',
-              texto: `El servidor creó el elemento, pero no se pudo releer el contenido (${this.detalle(f)}). Recarga antes de continuar.`,
+              texto:
+                'El servidor aplicó el cambio, pero no se pudo releer el contenido. Recarga antes de continuar.',
+              detalle: this.detalle(f),
             });
             return;
           }
@@ -412,14 +606,12 @@ export class PanelContenidoM3 {
           : f.estado === 404
             ? MENSAJES_CONTENIDO['CASE_NOT_FOUND']
             : f.estado === 409
-              ? 'El servidor rechazó la operación por una regla del caso.'
+              ? 'El servidor no aplicó el cambio por una regla del caso. Recarga el contenido y revísalo.'
               : mensajeFallo(f));
-    this.terminar({ tipo: 'error', texto: `${texto} (${this.detalle(f)})` });
+    this.terminar({ tipo: 'error', texto, detalle: this.detalle(f) });
   }
 
   private detalle(f: FalloAcademico): string {
-    return f.estado > 0
-      ? `HTTP ${f.estado}${f.codigo ? ` · ${f.codigo}` : ''}`
-      : 'sin respuesta válida';
+    return detalleTecnico(f) || 'sin respuesta válida';
   }
 }

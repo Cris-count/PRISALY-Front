@@ -1,6 +1,9 @@
 <section class="panel" aria-labelledby="convocatorias-m4-titulo">
   <h2 id="convocatorias-m4-titulo">Convocatorias</h2>
-  <p class="etiqueta-real">Datos reales del servidor. Solo se convoca en sesiones sin iniciar.</p>
+  <p class="etiqueta-real">
+    Datos reales del servidor. M4 solo admite convocatorias mientras la sesión está «Sin iniciar»; en
+    las sesiones iniciadas o finalizadas se conserva el historial.
+  </p>
 
   @if (!sesionValida()) {
     <p class="mensaje">Inicia sesión de personal para gestionar convocatorias.</p>
@@ -14,6 +17,9 @@
         aria-live="polite"
       >
         {{ a.texto }}
+        @if (a.detalle) {
+          <small class="detalle-tecnico">Detalle técnico: {{ a.detalle }}</small>
+        }
       </p>
     }
     @if (ocupado()) {
@@ -30,8 +36,9 @@
         @if (lista.length === 0) {
           <p>No hay sesiones programadas.</p>
         } @else {
-          <div class="acciones">
-            @for (s of lista; track s.id) {
+          <p id="sesiones-abiertas"><strong>Aceptan convocatorias</strong> (sin iniciar):</p>
+          <div class="acciones" role="group" aria-labelledby="sesiones-abiertas" data-prueba="sesiones-abiertas">
+            @for (s of abiertas(); track s.id) {
               <button
                 type="button"
                 (click)="seleccionar(s)"
@@ -40,8 +47,26 @@
               >
                 {{ s.titulo }} · {{ etiqueta[s.estado] }}
               </button>
+            } @empty {
+              <span class="etiqueta-real">Ninguna. Programa una sesión nueva en «Sesiones» para convocar.</span>
             }
           </div>
+          @if (cerradas().length > 0) {
+            <p id="sesiones-cerradas"><strong>Solo historial</strong> (iniciadas o finalizadas):</p>
+            <div class="acciones" role="group" aria-labelledby="sesiones-cerradas" data-prueba="sesiones-cerradas">
+              @for (s of cerradas(); track s.id) {
+                <button
+                  type="button"
+                  class="secundario"
+                  (click)="seleccionar(s)"
+                  [disabled]="ocupado()"
+                  [attr.aria-pressed]="seleccionada()?.id === s.id"
+                >
+                  {{ s.titulo }} · {{ etiqueta[s.estado] }}
+                </button>
+              }
+            </div>
+          }
         }
       }
     </div>
@@ -50,10 +75,21 @@
       <div class="fila">
         <h3>Convocatorias de «{{ s.titulo }}»</h3>
         <p class="etiqueta-real">
-          Caso <span class="mono" data-prueba="caso-de-sesion">{{ s.casoId }}</span>. Las
-          convocatorias pertenecen a esta sesión.
+          Caso <strong data-prueba="caso-de-sesion">{{ tituloCaso(s.casoId) }}</strong>. Las
+          convocatorias pertenecen a esta sesión. Elige a los estudiantes por nombre o correo.
         </p>
+        @if (resultados().length > 0) {
+          <div class="fila" data-prueba="resultado-convocatoria">
+            <p><strong>Resultado por estudiante</strong></p>
+            <ul class="resultado-convocatoria">
+              @for (r of resultados(); track r.correo) {
+                <li [attr.data-resultado]="r.ok ? 'ok' : 'error'">{{ r.nombre }} · {{ r.correo }}: {{ r.texto }}</li>
+              }
+            </ul>
+          </div>
+        }
         @if (convocatorias(); as lista) {
+          <p data-prueba="total-convocados">Convocados vigentes: <strong>{{ vigentes() }}</strong></p>
           @if (lista.length === 0) {
             <p>La sesión no tiene estudiantes convocados.</p>
           } @else {
@@ -69,7 +105,7 @@
               <tbody>
                 @for (c of lista; track c.id) {
                   <tr>
-                    <td class="mono">{{ c.estudianteId }}</td>
+                    <td>{{ estudiante(c) }}</td>
                     <td>{{ fecha(c.convocadoEn) }}</td>
                     <td>{{ c.estadoAutorizacion ?? '—' }}</td>
                     <td>{{ fecha(c.fechaRetiro) }}</td>
@@ -81,20 +117,50 @@
         }
 
         @if (admiteCambios(s.estado)) {
-          <form class="fila" [formGroup]="form" (ngSubmit)="convocar()">
-            <label
-              >Identificador del estudiante (UUID)
-              <input formControlName="estudianteId" autocomplete="off" spellcheck="false" />
-            </label>
-            @if (form.controls.estudianteId.touched && form.controls.estudianteId.invalid) {
-              <span class="error-campo">Introduce un UUID válido.</span>
-            }
-            <div class="acciones">
-              <button type="submit" [disabled]="ocupado()">Convocar estudiante</button>
+          <app-panel-estudiantes-docente
+            [seleccionable]="true"
+            [excluidos]="idsConvocados()"
+            (seleccion)="alElegir($event)"
+          />
+          @if (revisando()) {
+            <div class="fila form-opcion" data-prueba="revision-convocatoria">
+              <p>
+                <strong>Revisa la selección.</strong> Se convocará a {{ elegidos().length }}
+                {{ elegidos().length === 1 ? 'estudiante' : 'estudiantes' }} a «{{ s.titulo }}» y cada
+                uno recibirá la notificación por correo que registra PRISALY:
+              </p>
+              <ul>
+                @for (e of elegidos(); track e.idEstudiante) {
+                  <li>{{ e.nombre }} · {{ e.correo }}</li>
+                }
+              </ul>
+              <div class="acciones">
+                <button type="button" (click)="convocar()" [disabled]="ocupado()" data-prueba="confirmar-convocatoria">
+                  Confirmar convocatoria
+                </button>
+                <button type="button" class="secundario" (click)="volverASeleccion()" [disabled]="ocupado()">
+                  Volver a la selección
+                </button>
+              </div>
             </div>
-          </form>
+          } @else {
+            <div class="acciones">
+              <button
+                type="button"
+                (click)="revisar()"
+                [disabled]="ocupado() || elegidos().length === 0"
+                data-prueba="convocar-seleccionados"
+              >
+                Convocar seleccionados ({{ elegidos().length }})
+              </button>
+            </div>
+          }
         } @else {
-          <p class="mensaje">La sesión ya se inició o finalizó: no admite nuevas convocatorias.</p>
+          <p class="mensaje" data-prueba="sesion-cerrada-convocatorias">
+            Esta sesión está «{{ etiqueta[s.estado] }}»: no admite nuevas convocatorias (M4 solo las acepta
+            antes de iniciarla). Arriba se conserva el historial de convocados. Para convocar a más
+            estudiantes con este caso, programa una sesión nueva en «Sesiones».
+          </p>
         }
       </div>
     }

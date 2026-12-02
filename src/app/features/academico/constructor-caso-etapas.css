@@ -1,0 +1,142 @@
+/* DC-CIERRE-DOCENTE-03 · Constructor por etapas con la paleta PRISALY (variables --p-* del dashboard). */
+:host {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.etapas-constructor {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--p-borde, #c7d5e8);
+  border-radius: 12px;
+  background: var(--p-fondo, #fff);
+}
+
+.progreso {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.progreso-texto {
+  margin: 0;
+  color: var(--p-sec, #344968);
+  font-size: 0.9rem;
+}
+
+.barra {
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--p-suave, #edf4ff);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--p-azul, #0755b8);
+  transition: width 0.3s ease;
+}
+
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.5rem;
+}
+
+.etapa {
+  width: 100%;
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--p-borde, #c7d5e8);
+  border-radius: 10px;
+  background: var(--p-fondo, #fff);
+  color: var(--p-azul-profundo, #052650);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.etapa:hover:not(:disabled) {
+  border-color: var(--p-azul, #0755b8);
+}
+
+.etapa:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.etapa[aria-current='step'] {
+  border: 2px solid var(--p-azul-electrico, #0755d9);
+  background: var(--p-suave, #edf4ff);
+}
+
+.numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-weight: 700;
+  font-size: 0.75rem;
+}
+
+.etapa[data-estado='completa'] .numero {
+  background: #1d6b45;
+  border-color: transparent;
+  color: #fff;
+}
+
+.etapa[data-estado='pendiente'] .numero {
+  border-color: #b26a00;
+  color: #8a5a00;
+}
+
+.texto {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+}
+
+.texto small {
+  color: var(--p-sec, #344968);
+}
+
+.etapa[data-estado='pendiente'] small {
+  color: #8a5a00;
+}
+
+.aviso-3d {
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #6b4500;
+}
+
+.contenido-etapa {
+  display: grid;
+}
+
+.navegacion-etapas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.navegacion-etapas .principal {
+  margin-inline-start: auto;
+  background: var(--p-azul, #0755b8);
+  border-color: var(--p-azul, #0755b8);
+  color: #fff;
+}

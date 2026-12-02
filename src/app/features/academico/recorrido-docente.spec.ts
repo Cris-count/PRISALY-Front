@@ -84,6 +84,15 @@ function escribir(f: ComponentFixture<unknown>, selector: string, valor: string)
   campo.dispatchEvent(new Event('input'));
 }
 
+/** DC-CIERRE-DOCENTE-01: el caso de la sesión ya no se teclea; vive en el formulario, oculto. */
+const casoDelFormulario = (f: ComponentFixture<unknown>): string =>
+  (f.componentInstance as any).formCrear.controls.casoId.value;
+function fijarCaso(f: ComponentFixture<unknown>, id: string): void {
+  const campo = (f.componentInstance as any).formCrear.controls.casoId;
+  campo.setValue(id);
+  campo.markAsDirty();
+}
+
 const caso = (estadoCaso = 'BORRADOR', id = C): CasoDocente => ({
   idCaso: id,
   titulo: 'Caso FE-55',
@@ -231,7 +240,10 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     anterior.flush(sesionM4());
     http.expectOne(`${B}/m4/sesiones/${s2}`).flush({ ...sesionM4(), id: s2, titulo: 'Sesi?n B' });
     f.detectChanges();
-    expect(texto(f)).toContain(s2);
+    http.match((r) => r.url.endsWith('/convocatorias')).forEach((r) => r.flush([]));
+    f.detectChanges();
+    expect(texto(f)).toContain('Sesi?n B');
+    expect(texto(f)).not.toContain(s2);
     expect(urlActual()).toContain(`sesion=${s2}`);
   });
 
@@ -368,20 +380,16 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     const f = await montarEn(PanelSesionesM4, `/?caso=${C}`);
     await TestBed.inject(Router).navigateByUrl('/?caso=invalido');
     f.detectChanges();
-    expect((el(f).querySelector('input[formControlName="casoId"]') as HTMLInputElement).value).toBe(
-      '',
-    );
+    expect(casoDelFormulario(f)).toBe('');
     http.expectNone(() => true);
   });
 
   it('sesiones actualiza el caso cuando cambia la URL aun si el campo estaba editado', async () => {
     const f = await montarEn(PanelSesionesM4, `/?caso=${C}`);
-    escribir(f, 'input[formControlName="casoId"]', C);
+    fijarCaso(f, C);
     await TestBed.inject(Router).navigateByUrl(`/?caso=${C2}`);
     f.detectChanges();
-    expect((el(f).querySelector('input[formControlName="casoId"]') as HTMLInputElement).value).toBe(
-      C2,
-    );
+    expect(casoDelFormulario(f)).toBe(C2);
   });
 
   it('casos no procesa un identificador pendiente tras una URL invalida', async () => {
@@ -493,7 +501,7 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
         .flush(contenido([...opciones]), { headers: { ETag: ETAG } });
       f.detectChanges();
       expect(el(f).querySelector('[data-prueba="observaciones"]')?.textContent).toContain(esperado);
-      expect(texto(f)).toContain('exactamente una correcta');
+      expect(texto(f)).toContain('exactamente una respuesta correcta');
       expect(boton(f, 'Añadir opción')).toBeDefined();
     });
   }
@@ -517,8 +525,9 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     const f = TestBed.createComponent(PanelSesionesM4);
     f.detectChanges();
     http.expectNone(() => true);
-    const campo = el(f).querySelector('input[formControlName="casoId"]') as HTMLInputElement;
-    expect(campo.value).toBe(C);
+    expect(casoDelFormulario(f)).toBe(C);
+    expect(el(f).querySelector('[data-prueba="caso-elegido"]')?.textContent).toContain('Publicado');
+    expect(texto(f)).not.toContain(C);
     expect(el(f).querySelector('[data-prueba="casos-publicados"]')?.textContent).toContain(
       'Publicado',
     );
@@ -534,10 +543,15 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     const f = await montarEn(PanelSesionesM4, `/?sesion=${S}`);
     http.expectOne(`${B}/m4/sesiones/${S}`).flush(sesionM4());
     f.detectChanges();
-    expect(texto(f)).toContain(S);
+    http.match((r) => r.url.endsWith('/convocatorias')).forEach((r) => r.flush([]));
+    f.detectChanges();
+    expect(texto(f)).toContain('Sesión FE-55');
+    expect(texto(f)).not.toContain(S);
 
     const nueva = { ...sesionM4(), id: C2, titulo: 'Nueva' };
-    escribir(f, 'input[formControlName="casoId"]', C);
+    (el(f).querySelector('[data-prueba="vista-programar"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    fijarCaso(f, C);
     escribir(f, 'input[formControlName="titulo"]', 'Nueva');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T10:00');
     escribir(f, 'input[formControlName="fechaFin"]', '2026-12-01T12:00');
@@ -548,13 +562,17 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     http.expectOne({ method: 'POST', url: `${B}/m4/sesiones` }).flush(nueva);
     http.expectOne(`${B}/m4/sesiones`).flush([sesionM4(), nueva]);
     await f.whenStable();
+    http.match((r) => r.url.endsWith('/convocatorias')).forEach((r) => r.flush([]));
+    f.detectChanges();
     expect(urlActual()).toBe(`/?sesion=${C2}`);
     http.expectNone(`${B}/m4/sesiones/${C2}`);
   });
 
   it('sesiones: traduce M4-CASO-NO-PUBLICADO sin simular una sesión válida', async () => {
     const f = await montarEn(PanelSesionesM4, '/');
-    escribir(f, 'input[formControlName="casoId"]', C);
+    (el(f).querySelector('[data-prueba="vista-programar"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    fijarCaso(f, C);
     escribir(f, 'input[formControlName="titulo"]', 'Nueva');
     escribir(f, 'input[formControlName="fechaInicio"]', '2026-12-01T10:00');
     escribir(f, 'input[formControlName="fechaFin"]', '2026-12-01T12:00');
@@ -585,12 +603,20 @@ describe('FE-55 continuidad entre paneles (componentes con HTTP simulado)', () =
     http.expectOne(`${B}/m4/sesiones/${S}`).flush(sesionM4());
     http.expectOne(`${B}/m4/sesiones/${S}/convocatorias`).flush([]);
     f.detectChanges();
-    escribir(f, 'input[formControlName="estudianteId"]', EST);
-    el(f).querySelector('form')!.dispatchEvent(new Event('submit'));
+    // DC-CIERRE-DOCENTE-01: el estudiante llega del selector por nombre o correo.
+    (f.componentInstance as any).alElegir([
+      { idEstudiante: EST, nombre: 'Estudiante FE-55', correo: 'fe55@example.invalid', estado: 'Activo' },
+    ]);
+    f.detectChanges();
+    boton(f, 'Convocar seleccionados (1)')!.click();
+    f.detectChanges();
+    boton(f, 'Confirmar convocatoria')!.click();
     http
       .expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` })
       .flush({ code: 'M4-CONVOCATORIA-DUPLICADA' }, { status: 409, statusText: 'Conflict' });
+    http.expectOne(`${B}/m4/sesiones/${S}/convocatorias`).flush([]);
     f.detectChanges();
+    expect(texto(f)).toContain('Estudiante FE-55');
     expect(texto(f)).toContain('ya está convocado');
   });
 

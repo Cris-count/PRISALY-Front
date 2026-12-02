@@ -91,7 +91,7 @@
     }
   </header>
   <app-recorrido-docente etapa="sesiones" />
-  <app-panel-sesiones-m4 />
+  <app-panel-sesiones-m4 [cargarAlIniciar]="true" />
   @if (!operativo()) {
     <app-estado-panel
       class="integracion"
