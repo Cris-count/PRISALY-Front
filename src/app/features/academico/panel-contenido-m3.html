@@ -25,18 +25,24 @@
 
     <form class="fila" [formGroup]="formConsultar" (ngSubmit)="consultarPorId()">
       <h3>Consultar contenido</h3>
-      <label
-        >Identificador del caso (UUID)
-        <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
-      </label>
-      @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
-        <span class="error-campo">Introduce un UUID válido.</span>
+      @if (!listadoHabilitado) {
+        <label
+          >Identificador del caso (UUID)
+          <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
+        </label>
+        @if (formConsultar.controls.idCaso.touched && formConsultar.controls.idCaso.invalid) {
+          <span class="error-campo">Introduce un UUID válido.</span>
+        }
+        <div class="acciones">
+          <button type="submit" [disabled]="ocupado()">Consultar contenido</button>
+        </div>
+      } @else if (store.falloListado(); as f) {
+        <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+      } @else if (store.casos().length === 0) {
+        <p class="etiqueta-real">Aún no tienes casos. Créalos en «Casos académicos».</p>
       }
-      <div class="acciones">
-        <button type="submit" [disabled]="ocupado()">Consultar contenido</button>
-      </div>
       @if (store.casos().length > 0) {
-        <p>Casos de esta sesión (no es un listado del servidor):</p>
+        <p>{{ listadoHabilitado ? 'Elige el caso:' : 'Casos de esta sesión (no es un listado del servidor):' }}</p>
         <ul>
           @for (c of store.casos(); track c.idCaso) {
             <li>

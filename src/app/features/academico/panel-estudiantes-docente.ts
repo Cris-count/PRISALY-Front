@@ -27,7 +27,7 @@ export function mensajeFalloEstudiantesDocente(e: unknown): string {
   } else if (fallo.codigo === 'DUPLICATE_EMAIL') {
     detalle = 'Ya existe una cuenta con ese correo. Búscala por correo para seleccionarla.';
   } else if (fallo.codigo === 'FORBIDDEN') {
-    detalle = 'Tu cuenta no puede gestionar estudiantes (se requiere un docente o administrador activo).';
+    detalle = 'Tu cuenta no puede consultar estudiantes: se requiere un administrador o un docente activo con permiso para gestionar sesiones.';
   } else if (fallo.codigo === 'STUDENT_ROLE_NOT_CONFIGURED' || fallo.codigo === 'ROLE_NOT_FOUND') {
     detalle = 'El rol ESTUDIANTE no está configurado en el servidor.';
   } else {
@@ -71,7 +71,10 @@ export class PanelEstudiantesDocente {
   protected readonly totalElegidos = computed(() => this.elegidos().size);
 
   protected readonly formBusqueda = new FormGroup({
-    q: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
+    q: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(100), (c) => (String(c.value ?? '').trim().length < 2 ? { corto: true } : null)],
+    }),
   });
 
   protected readonly formAlta = new FormGroup({
@@ -90,6 +93,7 @@ export class PanelEstudiantesDocente {
   });
 
   protected buscar(): void {
+    this.formBusqueda.markAllAsTouched();
     if (!this.habilitada || this.formBusqueda.invalid || this.ocupado()) return;
     this.iniciar();
     this.api

@@ -23,15 +23,29 @@
     }
 
     <form class="fila" [formGroup]="formCaso" (ngSubmit)="cargarPorId()">
-      <label
-        >Identificador del caso (UUID)
-        <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
-      </label>
-      @if (formCaso.controls.idCaso.touched && formCaso.controls.idCaso.invalid) {
-        <span class="error-campo">Introduce un UUID válido.</span>
+      @if (listadoHabilitado) {
+        <p>Elige el caso cuya rúbrica quieres configurar:</p>
+        @if (store.cargandoListado()) {
+          <p role="status">Cargando tus casos…</p>
+        } @else if (store.casos().length === 0) {
+          <p class="etiqueta-real">Aún no tienes casos. Créalos en «Casos académicos».</p>
+        }
+        @if (store.falloListado(); as f) {
+          <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+        }
+      } @else {
+        <label
+          >Identificador del caso (UUID)
+          <input formControlName="idCaso" autocomplete="off" spellcheck="false" />
+        </label>
+        @if (formCaso.controls.idCaso.touched && formCaso.controls.idCaso.invalid) {
+          <span class="error-campo">Introduce un UUID válido.</span>
+        }
       }
       <div class="acciones">
-        <button type="submit" [disabled]="ocupado()">Cargar rúbrica</button>
+        @if (!listadoHabilitado) {
+          <button type="submit" [disabled]="ocupado()">Cargar rúbrica</button>
+        }
         @for (c of store.casos(); track c.idCaso) {
           <button type="button" (click)="cargar(c.idCaso)" [disabled]="ocupado()">
             {{ c.titulo }}

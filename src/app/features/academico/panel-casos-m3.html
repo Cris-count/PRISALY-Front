@@ -96,6 +96,10 @@
             <li>Ningún caso coincide con «{{ filtroCasos() }}».</li>
           }
         </ul>
+      } @else if (store.cargandoListado()) {
+        <p role="status">Cargando tus casos…</p>
+      } @else if (store.falloListado(); as f) {
+        <p class="mensaje error" role="status">No fue posible cargar tus casos: {{ f }}</p>
       } @else {
         <p class="etiqueta-real">
           @if (listadoHabilitado) {

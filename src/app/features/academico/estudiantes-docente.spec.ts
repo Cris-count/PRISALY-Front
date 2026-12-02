@@ -152,6 +152,14 @@ describe('DC-CIERRE-DOCENTE-01 PanelEstudiantesDocente', () => {
     expect((f.nativeElement as HTMLElement).querySelector('input[type="checkbox"]')).toBeNull();
   });
 
+  it('exige al menos 2 caracteres antes de consultar', () => {
+    const f = montar();
+    escribir(f, '[data-prueba="buscar-estudiante"]', ' a ');
+    enviar(f, 'form[role="search"]');
+    http.expectNone(() => true);
+    expect(texto(f)).toContain('al menos 2 caracteres');
+  });
+
   it('informa cuando no hay coincidencias', () => {
     const f = montar();
     escribir(f, '[data-prueba="buscar-estudiante"]', 'nadie');

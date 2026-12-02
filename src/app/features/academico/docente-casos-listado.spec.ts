@@ -1,6 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { signal, Type } from '@angular/core';
+import { signal, Type, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideApiConfig } from '../../core/config/api.config';
@@ -8,6 +8,7 @@ import { EstadoSesionPersonal } from '../autenticacion/m1-personal.models';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { provideCapacidadesDc99 } from './capacidades-dc99';
 import { PanelCasosM3 } from './panel-casos-m3';
+import { PanelRubricaM3 } from './panel-rubrica-m3';
 import { PanelSesionesM4 } from './panel-sesiones-m4';
 
 /**
@@ -23,11 +24,12 @@ const CASOS = [
 ];
 
 let http: HttpTestingController;
+let estado: WritableSignal<EstadoSesionPersonal>;
 afterEach(() => http?.verify());
 
-function montar<T>(tipo: Type<T>, listadoCasos = true): ComponentFixture<T> {
-  const estado = signal({
-    tipo: 'valida',
+function montar<T>(tipo: Type<T>, listadoCasos = true, tipoInicial = 'valida'): ComponentFixture<T> {
+  estado = signal({
+    tipo: tipoInicial,
     identidad: {
       userId: '11111111-1111-4111-8111-111111111111',
       correo: 'docente@example.invalid',
@@ -87,6 +89,35 @@ describe('DC-CIERRE-DOCENTE-01 casos del docente por título', () => {
     expect(texto(f)).toContain('Ningún caso coincide con «inexistente»');
     expect(texto(f)).not.toContain(C1);
     expect(texto(f)).not.toContain(C2);
+  });
+
+  it('casos: tras recargar, carga el listado cuando la sesión queda verificada', () => {
+    const f = montar(PanelCasosM3, true, 'consultando-sesion');
+    http.expectNone(`${B}/v1/casos`);
+    estado.set({ ...estado(), tipo: 'valida' } as EstadoSesionPersonal);
+    f.detectChanges();
+    http.expectOne(`${B}/v1/casos`).flush({ items: CASOS });
+    f.detectChanges();
+    expect(boton(f, 'Paciente con disnea')).toBeDefined();
+  });
+
+  it('casos: un 403 del listado se explica en lugar de decir que no hay casos', () => {
+    const f = montar(PanelCasosM3);
+    http
+      .expectOne(`${B}/v1/casos`)
+      .flush({ code: 'CASE_ACCESS_DENIED' }, { status: 403, statusText: 'Forbidden' });
+    f.detectChanges();
+    expect(texto(f)).toContain('No fue posible cargar tus casos');
+    expect(texto(f)).not.toContain('Todavía no tienes casos propios');
+  });
+
+  it('rúbricas: con listado se elige el caso por título, sin UUID', () => {
+    const f = montar(PanelRubricaM3);
+    http.expectOne(`${B}/v1/casos`).flush({ items: CASOS });
+    f.detectChanges();
+    expect(raiz(f).querySelector('input[formControlName="idCaso"]')).toBeNull();
+    expect(boton(f, 'Paciente con disnea')).toBeDefined();
+    expect(boton(f, 'Cargar rúbrica')).toBeUndefined();
   });
 
   it('casos: sin listado en el servidor conserva la consulta por identificador', () => {

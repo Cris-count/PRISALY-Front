@@ -40,6 +40,9 @@
           />
         </label>
       </div>
+      @if (formBusqueda.touched && formBusqueda.invalid) {
+        <span class="error-campo">Escribe al menos 2 caracteres del nombre o del correo.</span>
+      }
       <div class="acciones">
         <button type="submit" [disabled]="ocupado()">Buscar</button>
         <button type="button" class="secundario" (click)="mostrarAlta.set(!mostrarAlta())">
@@ -115,7 +118,7 @@
         }
       }
     } @else {
-      <p class="nota">Escribe un nombre o correo y pulsa «Buscar». Sin texto se muestran los primeros 20.</p>
+      <p class="nota">Escribe al menos 2 caracteres del nombre o del correo y pulsa «Buscar» (máximo 20 resultados).</p>
     }
   }
 </section>

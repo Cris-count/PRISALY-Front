@@ -3,8 +3,10 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -179,7 +181,14 @@ export class PanelContenidoM3 {
     }),
   });
 
+  /** DC-CIERRE-DOCENTE-02: con listado M3 no se pide el identificador del caso. */
+  protected readonly listadoHabilitado = this.store.listadoHabilitado;
+
   constructor() {
+    // DC-CIERRE-DOCENTE-02: el listado se pide cuando la sesión queda verificada (también tras recargar).
+    effect(() => {
+      if (this.sesionValida()) untracked(() => this.store.asegurarListado());
+    });
     this.paramCaso
       .invalidaciones()
       .pipe(takeUntilDestroyed())

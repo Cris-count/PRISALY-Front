@@ -69,7 +69,7 @@
               <tbody>
                 @for (c of lista; track c.id) {
                   <tr>
-                    <td>{{ estudiante(c.estudianteId) }}</td>
+                    <td>{{ estudiante(c) }}</td>
                     <td>{{ fecha(c.convocadoEn) }}</td>
                     <td>{{ c.estadoAutorizacion ?? '—' }}</td>
                     <td>{{ fecha(c.fechaRetiro) }}</td>

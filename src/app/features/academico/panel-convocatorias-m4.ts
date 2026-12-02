@@ -76,9 +76,8 @@ export class PanelConvocatoriasM4 {
       });
   }
 
-  /** Estudiantes elegidos en el selector y nombres conocidos para mostrar el listado sin identificadores. */
+  /** Estudiantes elegidos en el selector para convocar. */
   protected readonly elegidos = signal<readonly EstudiantePersonal[]>([]);
-  private readonly conocidos = signal<ReadonlyMap<string, EstudiantePersonal>>(new Map());
   protected readonly idsConvocados = computed(() =>
     (this.convocatorias() ?? []).map((c) => c.estudianteId),
   );
@@ -86,15 +85,12 @@ export class PanelConvocatoriasM4 {
 
   protected alElegir(lista: readonly EstudiantePersonal[]): void {
     this.elegidos.set(lista);
-    const m = new Map(this.conocidos());
-    for (const e of lista) m.set(e.idEstudiante.toLowerCase(), e);
-    this.conocidos.set(m);
   }
 
-  /** Nombre y correo del convocado si se conocen en esta pantalla; nunca el identificador. */
-  protected estudiante(id: string): string {
-    const e = this.conocidos().get(id.toLowerCase());
-    return e ? `${e.nombre} · ${e.correo}` : 'Estudiante convocado (búscalo para ver sus datos)';
+  /** DC-CIERRE-DOCENTE-02: nombre y correo que devuelve M4 al titular; nunca el identificador. */
+  protected estudiante(c: Convocatoria): string {
+    if (c.estudianteNombre && c.estudianteCorreo) return `${c.estudianteNombre} · ${c.estudianteCorreo}`;
+    return c.estudianteNombre ?? c.estudianteCorreo ?? 'Estudiante sin datos disponibles';
   }
 
   /** Título del caso de la sesión si es uno de los casos propios recordados; nunca el identificador. */

@@ -3,8 +3,10 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +16,6 @@ import { aFalloAcademico, esUuid, mensajeFallo, UUID_RE } from './academico-http
 import { CambiosSinGuardarService } from './cambios-sin-guardar';
 import { CasoDocente, CasoPatch, CasosM3Api } from './casos-m3.api';
 import { CasosSesionStore } from './casos-sesion.store';
-import { CAPACIDADES_DC99 } from './capacidades-dc99';
 import { ConstructorCasoVisual } from './constructor-caso-visual';
 import { PARAM_CASO, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
 
@@ -49,7 +50,7 @@ export class PanelCasosM3 {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly store = inject(CasosSesionStore);
   /** Con el listado M3 publicado, los casos propios se cargan del servidor al abrir el panel. */
-  protected readonly listadoHabilitado = inject(CAPACIDADES_DC99).listadoCasos;
+  protected readonly listadoHabilitado = this.store.listadoHabilitado;
   /** DC-CIERRE-DOCENTE-01: filtro local por título o estado; no consulta al servidor. */
   protected readonly filtroCasos = signal('');
   protected readonly casosFiltrados = computed(() => {
@@ -87,16 +88,10 @@ export class PanelCasosM3 {
 
   constructor() {
     this.cambiosSinGuardar.vincularFormularios('casos-m3', [this.formCrear, this.formEditar]);
-    if (this.listadoHabilitado && this.sesionValida()) {
-      this.api
-        .listado()
-        .pipe(takeUntilDestroyed())
-        .subscribe({
-          next: (casos) => casos.forEach((c) => this.store.recordar(c)),
-          error: (e: unknown) =>
-            this.aviso.set({ tipo: 'error', texto: `No fue posible cargar tus casos. ${mensajeFallo(aFalloAcademico(e))}` }),
-        });
-    }
+    // DC-CIERRE-DOCENTE-02: el listado se pide cuando la sesión queda verificada (también tras recargar).
+    effect(() => {
+      if (this.sesionValida()) untracked(() => this.store.asegurarListado());
+    });
     this.paramCaso
       .invalidaciones()
       .pipe(takeUntilDestroyed())

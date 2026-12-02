@@ -503,13 +503,15 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     estado: 'Activo',
   };
   const conAlta = () => [provideCapacidadesDc99({ altaEstudiantes: true })];
-  const convocatoria = (id: string, estudianteId: string) => ({
+  const convocatoria = (id: string, e: { idEstudiante: string; nombre: string; correo: string }) => ({
     id,
     sesionId: S,
-    estudianteId,
+    estudianteId: e.idEstudiante,
     convocadoEn: '2026-11-21T10:00:00Z',
     estadoAutorizacion: null,
     fechaRetiro: null,
+    estudianteNombre: e.nombre,
+    estudianteCorreo: e.correo,
   });
 
   /** Busca por nombre o correo con el selector y marca a los estudiantes indicados. */
@@ -547,13 +549,13 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     boton(f, 'Convocar seleccionados (2)')!.click();
     const p1 = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` });
     expect(p1.request.body).toEqual({ estudianteId: P });
-    p1.flush(convocatoria(OTRO, P), { status: 201, statusText: 'Created' });
+    p1.flush(convocatoria(OTRO, LUCIA), { status: 201, statusText: 'Created' });
     const p2 = http.expectOne({ method: 'POST', url: `${B}/m4/sesiones/${S}/convocatorias` });
     expect(p2.request.body).toEqual({ estudianteId: Q2 });
-    p2.flush(convocatoria(YO, Q2), { status: 201, statusText: 'Created' });
+    p2.flush(convocatoria(YO, MARIO), { status: 201, statusText: 'Created' });
     http
       .expectOne(`${B}/m4/sesiones/${S}/convocatorias`)
-      .flush([convocatoria(OTRO, P), convocatoria(YO, Q2)]);
+      .flush([convocatoria(OTRO, LUCIA), convocatoria(YO, MARIO)]);
     f.detectChanges();
     expect(texto(f)).toContain('Convocados y verificados en el servidor: Lucía QA, Mario QA.');
     expect(texto(f)).toContain('Lucía QA · lucia@example.invalid');
@@ -561,6 +563,22 @@ describe('FE-53-E PanelConvocatoriasM4', () => {
     // Los ya convocados no se pueden volver a elegir y no se muestra ningún identificador.
     expect(texto(f)).toContain('Ya convocado');
     expect(boton(f, 'Convocar seleccionados (0)')).toBeDefined();
+    expect(texto(f)).not.toContain(P);
+    expect(texto(f)).not.toContain(Q2);
+  });
+
+  it('muestra los convocados con nombre y correo del servidor sin haberlos buscado (recarga)', () => {
+    const f = montar(PanelConvocatoriasM4, conAlta());
+    boton(f, 'Consultar sesiones')!.click();
+    http.expectOne(`${B}/m4/sesiones`).flush([sesion]);
+    f.detectChanges();
+    boton(f, 'Sesión QA')!.click();
+    http
+      .expectOne(`${B}/m4/sesiones/${S}/convocatorias`)
+      .flush([convocatoria(OTRO, LUCIA), { ...convocatoria(YO, MARIO), estudianteNombre: null, estudianteCorreo: null }]);
+    f.detectChanges();
+    expect(texto(f)).toContain('Lucía QA · lucia@example.invalid');
+    expect(texto(f)).toContain('Estudiante sin datos disponibles');
     expect(texto(f)).not.toContain(P);
     expect(texto(f)).not.toContain(Q2);
   });

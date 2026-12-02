@@ -3,9 +3,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   HostListener,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
@@ -18,7 +20,6 @@ import {
 } from '@angular/forms';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { aFalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
-import { CAPACIDADES_DC99 } from './capacidades-dc99';
 import { CasosSesionStore } from './casos-sesion.store';
 import { CasoDocente, CasosM3Api, Versionado } from './casos-m3.api';
 import { EMPTY, Observable, of, switchMap } from 'rxjs';
@@ -147,9 +148,9 @@ export class PanelSesionesM4 {
     this.casos.casos().filter((c) => c.estado !== 'PUBLICADO'),
   );
   /** DC-CIERRE-DOCENTE-01: los casos propios se cargan del listado M3 para elegirlos por título. */
-  protected readonly listadoCasos = inject(CAPACIDADES_DC99).listadoCasos;
-  protected readonly cargandoCasos = signal(false);
-  protected readonly falloCasos = signal<string | null>(null);
+  protected readonly listadoCasos = this.casos.listadoHabilitado;
+  protected readonly cargandoCasos = this.casos.cargandoListado;
+  protected readonly falloCasos = this.casos.falloListado;
   protected readonly tituloCasoElegido = computed(
     () => this.casosPublicados().find((c) => c.idCaso === this.casoParaProgramar())?.titulo ?? null,
   );
@@ -161,26 +162,14 @@ export class PanelSesionesM4 {
   }
 
   protected cargarCasos(): void {
-    if (!this.listadoCasos || this.cargandoCasos() || !this.sesionValida()) return;
-    this.cargandoCasos.set(true);
-    this.falloCasos.set(null);
-    this.apiCasos
-      .listado()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (lista) => {
-          for (const c of lista) this.casos.recordar(c);
-          this.cargandoCasos.set(false);
-        },
-        error: (e: unknown) => {
-          this.cargandoCasos.set(false);
-          this.falloCasos.set(mensajeFallo(aFalloAcademico(e)));
-        },
-      });
+    if (this.sesionValida()) this.casos.cargarListado();
   }
 
   constructor() {
-    queueMicrotask(() => this.cargarCasos());
+    // DC-CIERRE-DOCENTE-02: el listado se pide cuando la sesión queda verificada (también tras recargar).
+    effect(() => {
+      if (this.sesionValida()) untracked(() => this.casos.asegurarListado());
+    });
     this.paramSesion
       .invalidaciones()
       .pipe(takeUntilDestroyed())
