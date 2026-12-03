@@ -148,6 +148,11 @@ h2 {
 }
 
 /* Bienvenida (V7): superficie institucional oscura con luz ambiental estática. */
+/* El texto ocupa el ancho disponible y el lado (temporizador, progreso) queda alineado a la derecha. */
+.encabezado > div:first-child {
+  flex: 1 1 32rem;
+  min-width: 0;
+}
 .bienvenida-portal {
   position: relative;
   isolation: isolate;
@@ -548,7 +553,7 @@ button.secundario:hover:not(:disabled) {
   color: var(--lx-color-institucional);
 }
 .nota-contrato {
-  margin: var(--lx-espacio-3) 0 0;
+  margin: var(--lx-espacio-3) 0;
   font-size: var(--lx-texto-sm);
   color: var(--lx-texto-sobre-claro-suave);
 }
@@ -740,8 +745,13 @@ button.secundario:hover:not(:disabled) {
 }
 
 @media (max-width: 40rem) {
+  /* En móvil la barra no queda fija: con nombre y correo ocuparía un cuarto de la pantalla. */
   .barra {
+    position: relative;
     padding: var(--lx-espacio-3);
+  }
+  .marca .sub {
+    display: none;
   }
   .contenido {
     padding: var(--lx-espacio-4) var(--lx-espacio-3);
