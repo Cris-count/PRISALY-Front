@@ -87,11 +87,14 @@
             El caso pasó a {{ nuevo }} desde otra operación. Recarga el contenido antes de continuar.
           </p>
         }
-        <div class="acciones">
-          <button type="button" (click)="recargar()" [disabled]="ocupado()">
-            Recargar contenido
-          </button>
-        </div>
+        <!-- DC-CIERRE-AJUSTE-02: cada cambio ya relee el servidor; recargar queda solo como recuperación. -->
+        @if (requiereRecarga() || estadoDesactualizado() || aviso()?.tipo === 'error') {
+          <div class="acciones">
+            <button type="button" class="secundario" (click)="recargar()" [disabled]="ocupado()">
+              Recargar contenido
+            </button>
+          </div>
+        }
 
         @if (observaciones().length > 0) {
           <div class="pendientes" data-prueba="observaciones">
@@ -137,26 +140,25 @@
                   </form>
                 } @else {
                   <div class="cabecera-pregunta">
-                    <p>
-                      <strong>Pregunta {{ ip + 1 }}:</strong> {{ p.enunciado }}
-                    </p>
+                    <span class="numero-pregunta">Pregunta {{ ip + 1 }}</span>
                     <span class="estado-pregunta" data-prueba="estado-pregunta">
                       {{ textoEstadoPregunta[estadoPregunta(p)] }}
                     </span>
+                    @if (editable()) {
+                      <div class="acciones herramientas" role="group" [attr.aria-label]="'Acciones de la pregunta ' + (ip + 1)">
+                        <button type="button" class="secundario" (click)="editarPregunta(p)" [disabled]="ocupado()" data-prueba="editar-pregunta-boton">Editar</button>
+                        <button type="button" class="secundario" (click)="moverPregunta(e.idEscenario, ip, -1)" [disabled]="ocupado() || primera" [attr.aria-label]="'Subir la pregunta ' + (ip + 1)" title="Subir" data-prueba="subir-pregunta">↑</button>
+                        <button type="button" class="secundario" (click)="moverPregunta(e.idEscenario, ip, 1)" [disabled]="ocupado() || ultima" [attr.aria-label]="'Bajar la pregunta ' + (ip + 1)" title="Bajar" data-prueba="bajar-pregunta">↓</button>
+                        <button type="button" class="peligro" (click)="eliminarPregunta(p, ip + 1)" [disabled]="ocupado()" data-prueba="eliminar-pregunta">Eliminar</button>
+                      </div>
+                    }
                   </div>
+                  <p class="enunciado">{{ p.enunciado }}</p>
                   @if (p.textoAyuda) {
                     <p class="etiqueta-real">Ayuda: {{ p.textoAyuda }}</p>
                   }
-                  @if (editable()) {
-                    <div class="acciones herramientas" role="group" [attr.aria-label]="'Acciones de la pregunta ' + (ip + 1)">
-                      <button type="button" class="secundario" (click)="editarPregunta(p)" [disabled]="ocupado()" data-prueba="editar-pregunta-boton">Editar</button>
-                      <button type="button" class="secundario" (click)="moverPregunta(e.idEscenario, ip, -1)" [disabled]="ocupado() || primera" [attr.aria-label]="'Subir la pregunta ' + (ip + 1)" data-prueba="subir-pregunta">↑ Subir</button>
-                      <button type="button" class="secundario" (click)="moverPregunta(e.idEscenario, ip, 1)" [disabled]="ocupado() || ultima" [attr.aria-label]="'Bajar la pregunta ' + (ip + 1)" data-prueba="bajar-pregunta">↓ Bajar</button>
-                      <button type="button" class="peligro" (click)="eliminarPregunta(p, ip + 1)" [disabled]="ocupado()" data-prueba="eliminar-pregunta">Eliminar</button>
-                    </div>
-                  }
                 }
-                <ul class="opciones">
+                <ul class="opciones" [attr.aria-label]="'Opciones de la pregunta ' + (ip + 1)">
                   @for (o of p.opciones ?? []; track o.idOpcion; let io = $index; let primeraOp = $first; let ultimaOp = $last) {
                     <li data-prueba="opcion" [class.correcta]="o.esCorrecta">
                       @if (opcionEnEdicion() === o.idOpcion) {
@@ -172,26 +174,46 @@
                           </div>
                         </form>
                       } @else {
-                        <span>{{ o.texto }}</span>
-                        <strong>{{ o.esCorrecta ? '(correcta)' : '(incorrecta)' }}</strong>
-                        @if (o.explicacion) {
-                          <small> — {{ o.explicacion }}</small>
+                        <!-- Indicador circular: lleno = respuesta correcta; vacío y pulsable = marcarla como la única correcta. -->
+                        @if (editable() && !o.esCorrecta) {
+                          <button
+                            type="button"
+                            class="indicador"
+                            (click)="marcarCorrecta(o)"
+                            [disabled]="ocupado()"
+                            [attr.aria-label]="'Marcar «' + o.texto + '» como la respuesta correcta'"
+                            title="Marcar como correcta"
+                            data-prueba="marcar-correcta"
+                          ><span class="solo-lector">Marcar como correcta</span></button>
+                        } @else {
+                          <span class="indicador" [class.marcado]="o.esCorrecta" aria-hidden="true"></span>
                         }
-                        @if (editable()) {
-                          <span class="acciones herramientas">
-                            @if (!o.esCorrecta) {
-                              <button type="button" class="secundario" (click)="marcarCorrecta(o)" [disabled]="ocupado()" data-prueba="marcar-correcta">Marcar como correcta</button>
+                        <div class="cuerpo-opcion">
+                          <span class="texto-opcion"
+                            >{{ o.texto }}
+                            <span class="solo-lector">{{ o.esCorrecta ? '(correcta)' : '(incorrecta)' }}</span>
+                            @if (o.esCorrecta) {
+                              <span class="chip-correcta" aria-hidden="true">Respuesta correcta</span>
                             }
+                          </span>
+                          @if (o.explicacion) {
+                            <small class="explicacion">Explicación: {{ o.explicacion }}</small>
+                          } @else {
+                            <small class="explicacion falta">Falta la explicación (obligatoria): edita la opción.</small>
+                          }
+                        </div>
+                        @if (editable()) {
+                          <span class="acciones herramientas" role="group" [attr.aria-label]="'Acciones de la opción ' + (io + 1)">
                             <button type="button" class="secundario" (click)="editarOpcion(o)" [disabled]="ocupado()" data-prueba="editar-opcion-boton">Editar</button>
-                            <button type="button" class="secundario" (click)="moverOpcion(p, io, -1)" [disabled]="ocupado() || primeraOp" aria-label="Subir la opción" data-prueba="subir-opcion">↑</button>
-                            <button type="button" class="secundario" (click)="moverOpcion(p, io, 1)" [disabled]="ocupado() || ultimaOp" aria-label="Bajar la opción" data-prueba="bajar-opcion">↓</button>
+                            <button type="button" class="secundario" (click)="moverOpcion(p, io, -1)" [disabled]="ocupado() || primeraOp" aria-label="Subir la opción" title="Subir" data-prueba="subir-opcion">↑</button>
+                            <button type="button" class="secundario" (click)="moverOpcion(p, io, 1)" [disabled]="ocupado() || ultimaOp" aria-label="Bajar la opción" title="Bajar" data-prueba="bajar-opcion">↓</button>
                             <button type="button" class="peligro" (click)="eliminarOpcion(o)" [disabled]="ocupado()" data-prueba="eliminar-opcion">Eliminar</button>
                           </span>
                         }
                       }
                     </li>
                   } @empty {
-                    <li>Sin opciones.</li>
+                    <li class="sin-opciones">Sin opciones todavía.</li>
                   }
                 </ul>
                 @if (editable()) {
@@ -200,8 +222,9 @@
                       <h3>Añadir opción de respuesta</h3>
                       <label>Texto de la opción <input formControlName="texto" /></label>
                       <label
-                        >Explicación (la verá el estudiante al revisar)
+                        >Explicación
                         <textarea formControlName="explicacion" rows="2"></textarea>
+                        <small class="etiqueta-real">Obligatoria. El estudiante la verá al revisar su resultado.</small>
                       </label>
                       @if (activaConCorrecta()) {
                         <p class="etiqueta-real" data-prueba="ya-tiene-correcta">
@@ -229,21 +252,31 @@
                       </div>
                     </form>
                   } @else {
-                    <div class="acciones">
-                      <button
-                        type="button"
-                        (click)="abrirOpcion(p.idPregunta)"
-                        [disabled]="ocupado()"
-                        data-prueba="abrir-opcion"
-                      >
-                        Añadir opción
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      class="agregar-opcion"
+                      (click)="abrirOpcion(p.idPregunta)"
+                      [disabled]="ocupado()"
+                      data-prueba="abrir-opcion"
+                    >
+                      <span class="indicador" aria-hidden="true"></span> Añadir opción
+                    </button>
                   }
                 }
               </div>
             } @empty {
               <p>Sin preguntas.</p>
+            }
+            @if (editable()) {
+              <button
+                type="button"
+                class="agregar-pregunta"
+                (click)="nuevaPregunta(e.idEscenario)"
+                [disabled]="ocupado()"
+                data-prueba="nueva-pregunta"
+              >
+                + Nueva pregunta en este escenario
+              </button>
             }
           </article>
         } @empty {
@@ -253,7 +286,7 @@
 
       @if (editable()) {
         @if (c.escenarios.length > 0) {
-          <form class="fila" [formGroup]="formPregunta" (ngSubmit)="agregarPregunta()">
+          <form class="fila form-nueva-pregunta" [formGroup]="formPregunta" (ngSubmit)="agregarPregunta()">
             <h3>Añadir pregunta</h3>
             <label
               >Escenario
@@ -266,7 +299,7 @@
                 }
               </select>
             </label>
-            <label>Enunciado <textarea formControlName="enunciado" rows="2"></textarea></label>
+            <label>Enunciado <textarea id="nueva-pregunta-enunciado" formControlName="enunciado" rows="2"></textarea></label>
             <label>Texto de ayuda (opcional) <input formControlName="textoAyuda" /></label>
             @if (formPregunta.touched && formPregunta.invalid) {
               <span class="error-campo">El escenario y el enunciado son obligatorios.</span>

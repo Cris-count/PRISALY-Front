@@ -53,27 +53,149 @@
   background: var(--lx-exito-fondo);
   color: var(--lx-exito);
 }
+/* DC-CIERRE-AJUSTE-02: tarjeta tipo formulario — enunciado destacado, opciones con indicador circular. */
+.numero-pregunta {
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.cabecera-pregunta {
+  align-items: center;
+}
+.cabecera-pregunta .herramientas {
+  margin-left: auto;
+}
+.enunciado {
+  margin: 0;
+  font-size: var(--lx-texto-lg, 1.125rem);
+  font-weight: var(--lx-peso-semi);
+}
 .opciones {
   display: grid;
-  gap: var(--lx-espacio-1);
+  gap: 2px;
   margin: 0;
-  padding-left: 1.1rem;
+  padding: 0;
+  list-style: none;
 }
 .opciones li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--lx-espacio-2);
-  padding: var(--lx-espacio-1) 0;
+  align-items: flex-start;
+  gap: var(--lx-espacio-3);
+  padding: var(--lx-espacio-2);
+  border-radius: var(--lx-radio-control);
 }
-.opciones li .herramientas {
-  margin-left: auto;
+.opciones li:hover,
+.opciones li:focus-within {
+  background: var(--lx-hover-velo-claro);
+}
+.opciones li.correcta {
+  background: var(--lx-exito-fondo);
+}
+.cuerpo-opcion {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+}
+.explicacion {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.explicacion.falta {
+  color: var(--lx-error);
+}
+.chip-correcta {
+  margin-left: var(--lx-espacio-2);
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  color: var(--lx-exito);
+}
+.indicador {
+  flex: none;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  border: 2px solid #8ea2bd;
+  border-radius: 50%;
+  background: var(--lx-color-blanco);
+}
+.indicador.marcado {
+  border-color: var(--lx-exito);
+  box-shadow: inset 0 0 0 4px var(--lx-color-blanco);
+  background: var(--lx-exito);
+}
+button.indicador:not([class*='lx-']) {
+  min-height: 0;
+  padding: 0;
+  border: 2px solid #8ea2bd;
+  border-radius: 50%;
+  cursor: pointer;
+}
+button.indicador:not([class*='lx-']):hover:not(:disabled) {
+  border-color: var(--lx-exito);
+  background: var(--lx-exito-fondo);
 }
 .opciones li form {
   flex: 1 1 100%;
 }
-.opciones li.correcta strong {
-  color: var(--lx-exito);
+/* Edición, orden y eliminación: discretas hasta que se pasa por la pregunta u opción (siempre accesibles). */
+.tarjeta-pregunta .herramientas {
+  gap: 2px;
+  opacity: 0.7;
+}
+.tarjeta-pregunta :is(.cabecera-pregunta, li):is(:hover, :focus-within) .herramientas {
+  opacity: 1;
+}
+.tarjeta-pregunta .herramientas button:not([class*='lx-']) {
+  min-height: var(--lx-control-sm);
+  padding-inline: var(--lx-espacio-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.tarjeta-pregunta .herramientas button.peligro:not(:disabled) {
+  background: transparent;
+  color: var(--lx-error);
+}
+.tarjeta-pregunta .herramientas button:hover:not(:disabled) {
+  background: var(--lx-hover-velo-claro);
+}
+.agregar-opcion,
+.agregar-pregunta {
+  justify-self: start;
+}
+button.agregar-opcion:not(:disabled) {
+  padding-inline: var(--lx-espacio-2);
+  border-color: transparent;
+  background: transparent;
+  color: var(--lx-color-institucional);
+}
+@media (max-width: 40rem) {
+  .opciones li .herramientas {
+    flex-basis: 100%;
+    padding-left: 2rem;
+  }
+}
+button.agregar-pregunta:not(:disabled) {
+  border-style: dashed;
+  color: var(--lx-color-institucional);
+}
+.form-nueva-pregunta {
+  padding: var(--lx-espacio-4) var(--lx-espacio-5);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+}
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .form-opcion {
   padding: var(--lx-espacio-3) var(--lx-espacio-4);

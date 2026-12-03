@@ -357,6 +357,27 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     expect(el(f).querySelector('[data-prueba="observaciones"]')).toBeNull();
   });
 
+  it('DC-CIERRE-AJUSTE-02: tarjeta con indicador circular, opción bajo demanda y sin recarga manual habitual', () => {
+    const f = montar();
+    cargar(f);
+    // Sin errores, recargar no es necesario: cada cambio ya relee el servidor.
+    expect([...el(f).querySelectorAll('button')].some((b) => b.textContent?.includes('Recargar'))).toBeFalse();
+    const opcion = el(f).querySelector('[data-prueba="opcion"]')!;
+    expect(opcion.querySelector('.indicador.marcado')).not.toBeNull();
+    expect(opcion.textContent).toContain('Respuesta correcta');
+    expect(opcion.querySelector('.explicacion')).not.toBeNull();
+    // El formulario de opción solo aparece al pedirlo.
+    expect(formulario(f, 'Añadir opción')).toBeUndefined();
+    (el(f).querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(formulario(f, 'Añadir opción')).toBeDefined();
+    // «Nueva pregunta» del escenario preselecciona ese escenario en el formulario de alta.
+    (el(f).querySelector('[data-prueba="nueva-pregunta"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    const select = formulario(f, 'Añadir pregunta')!.querySelector('select') as HTMLSelectElement;
+    expect(select.value).toBe(E);
+  });
+
   it('presenta el estado vacío y las observaciones de contenido incompleto', () => {
     const f = montar();
     cargar(f, contenido([]));
@@ -439,25 +460,23 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     [412, 'STALE_CASE'],
     [428, 'IF_MATCH_REQUIRED'],
   ] as const) {
-    it(`${estadoHttp} ${codigo} no sobrescribe y exige recargar antes de otra alta`, () => {
+    it(`${estadoHttp} ${codigo} no sobrescribe: relee la versión vigente sin reintentar el alta (AJUSTE-02)`, () => {
       const f = montar();
       cargar(f);
       altaEscenario(f);
       http
         .expectOne(`${B}/v1/casos/${C}/escenarios`)
         .flush({ code: codigo, message: 'x' }, { status: estadoHttp, statusText: 'Error' });
+      // Relectura automática (sin pulsar «Recargar») y ningún reintento del alta.
+      http.expectOne(URL_CONTENIDO).flush(contenido([ESCENARIO]), { headers: { ETag: V2 } });
+      http.expectNone(`${B}/v1/casos/${C}/escenarios`);
       f.detectChanges();
       expect(texto(f)).toContain(`HTTP ${estadoHttp} · ${codigo}`);
-      expect(texto(f)).toContain('Recarga el contenido');
-      expect(formulario(f, 'Añadir escenario')).toBeUndefined();
-      // El contenido mostrado sigue siendo el de V1; recargar trae la versión vigente.
-      (
-        [...el(f).querySelectorAll('button')].find((b) =>
-          b.textContent?.includes('Recargar'),
-        ) as HTMLButtonElement
-      ).click();
-      http.expectOne(URL_CONTENIDO).flush(contenido([ESCENARIO]), { headers: { ETag: V2 } });
-      f.detectChanges();
+      expect(texto(f)).toContain('tu cambio no se aplicó');
+      // La recarga manual sigue disponible como recuperación mientras se muestra el error.
+      expect(
+        [...el(f).querySelectorAll('button')].some((b) => b.textContent?.includes('Recargar')),
+      ).toBeTrue();
       altaEscenario(f);
       expect(http.expectOne(`${B}/v1/casos/${C}/escenarios`).request.headers.get('If-Match')).toBe(
         V2,

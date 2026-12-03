@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   input,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -106,6 +107,11 @@ export class PanelContenidoM3 {
    * (parámetro `?caso=`), así que el panel no repite el selector de casos.
    */
   readonly enConstructor = input(false);
+  /**
+   * DC-CIERRE-AJUSTE-02: cada contenido leído del servidor se comunica al constructor por etapas para que su
+   * indicador superior de progreso refleje las preguntas guardadas sin esperar a cambiar de etapa.
+   */
+  readonly contenidoLeido = output<CasoContenido>();
 
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly contenido = signal<CasoContenido | null>(null);
@@ -557,9 +563,32 @@ export class PanelContenidoM3 {
             });
             return;
           }
+          // DC-CIERRE-AJUSTE-02: con una versión desactualizada (412/428) el cambio NO se aplicó. Se relee
+          // automáticamente la versión vigente, sin reintentar el cambio, y el docente decide si lo repite.
+          const f = aFalloAcademico(e);
+          if (f.estado === 412 || f.estado === 428) {
+            this.ocupado.set(false);
+            this.consultar(c.idCaso, {
+              tipo: 'error',
+              texto:
+                'El caso cambió desde otra operación y tu cambio no se aplicó. Ya se muestra la versión vigente: revísala y repite el cambio si sigue siendo necesario.',
+              detalle: this.detalle(f),
+            });
+            return;
+          }
           this.fallar(e);
         },
       });
+  }
+
+  /** DC-CIERRE-AJUSTE-02: «Añadir pregunta» de un escenario preselecciona ese escenario y lleva al enunciado. */
+  protected nuevaPregunta(idEscenario: string): void {
+    this.formPregunta.reset({ idEscenario, enunciado: '', textoAyuda: '' });
+    queueMicrotask(() => {
+      const campo = document.getElementById('nueva-pregunta-enunciado');
+      campo?.scrollIntoView?.({ block: 'center' });
+      campo?.focus();
+    });
   }
 
   /** Datos y versión siempre de la misma respuesta. */
@@ -568,6 +597,7 @@ export class PanelContenidoM3 {
     this.contenido.set(r.datos);
     this.etag.set(r.etag);
     this.requiereRecarga.set(false);
+    this.contenidoLeido.emit(r.datos);
     this.paramCaso.fijar(r.datos.idCaso);
     this.store.recordar({
       idCaso: r.datos.idCaso,
