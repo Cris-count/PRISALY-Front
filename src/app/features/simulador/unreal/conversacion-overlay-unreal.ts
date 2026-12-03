@@ -92,7 +92,7 @@ import { HospitalUnreal } from './hospital-unreal';
     .conversacion { pointer-events:auto; box-sizing:border-box; display:flex; flex-direction:column; width:min(100%, 56rem);
       max-height:max(40%, 9.5rem); min-height:0; overflow-y:auto;
       padding:clamp(.5rem, 1.2vw, .875rem) clamp(.75rem, 2vw, 1.25rem); color:#f4f7fb;
-      background:rgb(5 38 80 / .9); border:1px solid rgb(190 214 240 / .28); border-left:.375rem solid #4aa3f0;
+      background:rgb(6 22 43 / .9); border:1px solid rgb(190 214 240 / .28); border-left:.375rem solid #4aa3f0;
       border-radius:.75rem; box-shadow:0 .5rem 1.5rem rgb(0 0 0 / .35); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
     .conversacion-cabecera, .conversacion-pie, .espera, .recuperacion, .pista-nueva { flex:none; }
     .dialogo { flex:1 1 auto; min-height:1.5rem; overflow-y:auto; overscroll-behavior:contain; padding-right:.25rem;
@@ -125,10 +125,10 @@ import { HospitalUnreal } from './hospital-unreal';
     button { cursor:pointer; font:inherit; font-size:.9375rem; min-height:2.25rem; padding:.375rem .875rem; border-radius:.5rem; }
     .cerrar, .decision { border:1px solid rgba(190, 214, 240, .55); background:rgba(255, 255, 255, .06); color:#f4f7fb; text-align:left; }
     /* Acción principal con el naranja de acción de DESIGN.md (texto oscuro, contraste 7,9:1). */
-    .principal { border:1px solid #ff861b; background:#ff861b; color:#201000; font-weight:700; }
+    .principal { border:1px solid #ffa126; background:#ffa126; color:#201000; font-weight:700; }
     .principal:not(.terminar)::after { content:' →'; }
     .cerrar:hover:not(:disabled), .decision:hover:not(:disabled) { border-color:#6fb8ff; }
-    .principal:hover:not(:disabled) { background:#ff9b36; }
+    .principal:hover:not(:disabled) { background:#ffb24d; }
     button { transition:background-color .2s ease, border-color .2s ease; }
     @media (prefers-reduced-motion: reduce) { button { transition:none; } }
     button:disabled, .opciones:disabled button { opacity:.55; cursor:default; }

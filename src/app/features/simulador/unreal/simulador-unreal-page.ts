@@ -305,25 +305,27 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
     /*
      * DC-FE-SIM-UX-02 · Propuesta D. Tokens propios del simulador con los valores oficiales de DESIGN.md (azul
      * institucional, naranja de acción como acento). Se declaran aquí para no tocar los estilos globales.
+     * DC-UX-LIVING-MASTER-01 (V8): valores alineados con PRISALY Living Experience. Sin desenfoques ni animaciones
+     * decorativas: la ruta activa «lx-ahorro» y el vídeo de Pixel Streaming conserva la GPU.
      */
     :host {
-      --sim-institucional: #052650;
-      --sim-banner: #073575;
-      --sim-interaccion: #0755d9;
-      --sim-acento: #ff861b;
-      --sim-acento-hover: #ff9b36;
+      --sim-institucional: #06162b;
+      --sim-banner: #0b315e;
+      --sim-interaccion: #1557a5;
+      --sim-acento: #ffa126;
+      --sim-acento-hover: #ffb24d;
       --sim-acento-texto: #201000;
-      --sim-fondo: #f4f6fa;
+      --sim-fondo: #f3f6fa;
       --sim-superficie: #fff;
-      --sim-superficie-suave: #edf4ff;
-      --sim-texto: #172b4d;
+      --sim-superficie-suave: #eaf3fc;
+      --sim-texto: #0f2440;
       --sim-texto-2: #344968;
       --sim-borde: #dbe2ec;
       --sim-error-fondo: #fdecea;
       --sim-foco: #b45309;
-      --sim-radio: 8px;
-      --sim-radio-l: 12px;
-      --sim-sombra: 0 2px 8px #17314f14;
+      --sim-radio: 10px;
+      --sim-radio-l: 16px;
+      --sim-sombra: 0 1px 2px rgb(6 22 43 / 0.06), 0 8px 24px rgb(6 22 43 / 0.08);
       --sim-espacio-1: 4px;
       --sim-espacio-2: 8px;
       --sim-espacio-3: 12px;
@@ -339,6 +341,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       min-width: 0;
       color: var(--sim-texto);
       background: var(--sim-fondo);
+      font-family: var(--lx-fuente, inherit);
     }
     .sim {
       min-height: 100vh;
@@ -367,7 +370,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       color: var(--sim-acento-texto);
       font-weight: 700;
     }
-    button.primario:hover:not(:disabled) { background: var(--sim-acento-hover); }
+    button.primario:hover:not(:disabled) { background: var(--sim-acento-hover); border-color: var(--sim-acento-hover); }
     .visor:focus-visible, button:focus-visible, a:focus-visible {
       outline: 3px solid var(--sim-foco);
       outline-offset: 3px;
@@ -384,12 +387,16 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       gap: var(--sim-espacio-4);
       padding: 6px var(--sim-espacio-5);
       color: #fff;
-      background: linear-gradient(90deg, var(--sim-institucional), var(--sim-banner));
-      border-bottom: 3px solid var(--sim-acento);
+      /* Luz ambiental estática (sin animación) y trazo azul-naranja de la identidad. */
+      background:
+        radial-gradient(28rem 6rem at 100% 0%, rgb(83 199 255 / 0.18), transparent 70%),
+        linear-gradient(100deg, var(--sim-institucional), var(--sim-banner));
+      border-bottom: 3px solid transparent;
+      border-image: linear-gradient(90deg, #53c7ff, var(--sim-acento)) 1;
     }
     .marca { display: flex; align-items: center; gap: var(--sim-espacio-3); min-width: 0; }
     .marca img { width: auto; height: 32px; padding: 2px 4px; border-radius: var(--sim-radio); background: #fff; }
-    .producto { font-weight: 800; letter-spacing: 0.06em; white-space: nowrap; }
+    .producto { font-family: var(--lx-fuente-titulos, inherit); font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; }
     .lema { font-size: 0.8125rem; color: #cfe0f5; }
     .conexion {
       display: inline-flex;
@@ -427,7 +434,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       font-size: 0.75rem;
       font-weight: 700;
     }
-    h1 { margin: 0; font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.2; }
+    h1 { margin: 0; font-family: var(--lx-fuente-titulos, inherit); font-size: clamp(1.25rem, 2vw, 1.625rem); line-height: 1.2; letter-spacing: -0.01em; color: var(--sim-institucional); }
     .aviso-modo { max-width: 80ch; margin-top: 2px; font-size: 0.8125rem; line-height: 1.4; color: var(--sim-texto-2); }
     .indicadores { display: flex; flex-wrap: wrap; gap: var(--sim-espacio-2); margin: 0; }
     .indicadores > div {
@@ -467,7 +474,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       margin-inline: auto;
       border-radius: var(--sim-radio-l);
       overflow: hidden;
-      box-shadow: 0 4px 16px #17314f24;
+      box-shadow: 0 0 0 1px rgb(6 22 43 / 0.08), 0 12px 32px rgb(6 22 43 / 0.18);
     }
     .escena[hidden] { display: none; }
     .visor {
@@ -475,7 +482,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       width: 100%;
       aspect-ratio: 16 / 9;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 40%, #0b3a73, var(--sim-institucional) 70%);
+      background: radial-gradient(circle at 50% 40%, #0b315e, var(--sim-institucional) 70%);
     }
     .visor video,
     .visor #streamingVideo,
@@ -485,7 +492,7 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       object-fit: contain;
       display: block;
     }
-    .reproduccion { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgb(5 38 80 / 0.6); }
+    .reproduccion { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; background: rgb(6 22 43 / 0.6); }
     .pendiente, .alerta {
       padding: var(--sim-espacio-3) var(--sim-espacio-4);
       border: 1px solid var(--sim-borde);

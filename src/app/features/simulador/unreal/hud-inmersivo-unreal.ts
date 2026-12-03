@@ -39,22 +39,22 @@ export type HerramientaInmersiva = 'recorrido' | 'caso' | 'ayuda';
   styles: `
     :host { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #fff; font-size: 0.875rem; }
     p { margin: 0; }
-    .bloque, button { pointer-events: auto; border-radius: 10px; background: rgb(5 38 80 / 0.86); border: 1px solid rgb(255 255 255 / 0.18); }
+    .bloque, button { pointer-events: auto; border-radius: 10px; background: rgb(6 22 43 / 0.86); border: 1px solid rgb(255 255 255 / 0.18); }
     .bloque { padding: 8px 14px; }
     .sup-izq { position: absolute; top: 16px; left: 16px; max-width: 30%; }
     .marca { font-weight: 800; letter-spacing: 0.04em; }
     .tenue { opacity: 0.8; font-size: 0.8125rem; }
     .sup-centro { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); pointer-events: auto; }
     button { color: #fff; font: inherit; font-weight: 600; min-height: 2.5rem; padding: 6px 16px; cursor: pointer; }
-    button:hover:not(:disabled) { background: #073575; }
+    button:hover:not(:disabled) { background: #0b315e; }
     button:disabled { opacity: 0.55; cursor: default; }
     button:focus-visible { outline: 3px solid #ffad35; outline-offset: 2px; }
     button[aria-pressed='true'] { border-color: #ffad35; }
     .sup-der { position: absolute; top: 16px; right: 16px; }
     .herramientas { position: absolute; top: 72px; right: 16px; display: grid; gap: 8px; width: 9rem; }
     .controles { position: absolute; left: 16px; bottom: 16px; font-size: 0.8125rem; }
-    .finalizar { position: absolute; right: 16px; bottom: 16px; background: #ff861b; border-color: #ff861b; color: #201000; font-weight: 700; }
-    .finalizar:hover:not(:disabled) { background: #ff9b36; }
+    .finalizar { position: absolute; right: 16px; bottom: 16px; background: #ffa126; border-color: #ffa126; color: #201000; font-weight: 700; }
+    .finalizar:hover:not(:disabled) { background: #ffb24d; }
     @media (max-width: 800px) { .controles { display: none; } .sup-izq { max-width: 45%; } }
   `,
 })

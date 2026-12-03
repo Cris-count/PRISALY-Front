@@ -43,7 +43,10 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
       height: 100%; box-sizing: border-box; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 24px;
       text-align: center; color: #fff;
       /* Opaco: tapa el aviso «Conecta la ciudad 3D…» de la capa de avisos, que repetiría el mensaje. */
-      background: radial-gradient(circle at 50% 35%, #0b4a9a, #052650 70%);
+      background:
+        radial-gradient(36rem 18rem at 85% 0%, rgb(83 199 255 / 0.22), transparent 70%),
+        radial-gradient(30rem 16rem at 10% 110%, rgb(255 161 38 / 0.18), transparent 70%),
+        radial-gradient(circle at 50% 35%, #0b315e, #06162b 72%);
     }
     p { margin: 0; }
     .sobretitulo { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; color: #ffad35; }
@@ -51,9 +54,9 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
     .subtitulo { font-size: clamp(1rem, 1.6vw, 1.25rem); color: #dbe8f7; }
     .detalle { max-width: 48ch; font-size: 0.875rem; color: #c3d5ea; }
     .botones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
-    button { min-height: 2.75rem; padding: 8px 24px; border-radius: 8px; font: inherit; font-weight: 700; cursor: pointer; }
-    .primario { border: 1px solid #ff861b; background: #ff861b; color: #201000; }
-    .primario:hover { background: #ff9b36; }
+    button { min-height: 2.75rem; padding: 8px 24px; border-radius: 999px; font: inherit; font-weight: 700; cursor: pointer; }
+    .primario { border: 1px solid #ffa126; background: #ffa126; color: #201000; }
+    .primario:hover { background: #ffb24d; }
     .secundario { border: 1px solid rgb(255 255 255 / 0.6); background: transparent; color: #fff; font-weight: 600; }
     button:focus-visible { outline: 3px solid #ffad35; outline-offset: 3px; }
     @media (max-width: 640px) { :host { position: static; } }

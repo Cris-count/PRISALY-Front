@@ -87,7 +87,7 @@ type Seccion = 'libreta-pistas' | 'libreta-conversaciones' | 'libreta-notas';
   `,
   styles: `
     dialog { box-sizing: border-box; width: min(680px, calc(100vw - 2rem)); max-height: 88dvh; padding: 0; overflow: hidden; border: 1px solid #c7d5e8; border-radius: 1.25rem; background: #f4f6fa; color: #172b4d; box-shadow: 0 20px 60px #17314f40; }
-    dialog::backdrop { background: #05265080; }
+    dialog::backdrop { background: #06162b80; }
     header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.4rem; background: #fff; border-bottom: 1px solid #dbe2ec; }
     .cuerpo { max-height: calc(88dvh - 80px); overflow-y: auto; padding: 0 1.4rem 1.2rem; }
     h2 { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; font-size: 1.375rem; }
@@ -97,7 +97,7 @@ type Seccion = 'libreta-pistas' | 'libreta-conversaciones' | 'libreta-notas';
     .ayuda { margin: 0 0 .5rem; color: #344968; font-size: .875rem; }
     nav, .acciones { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; } nav { padding: .75rem 0; border-bottom: 1px solid #dbe2ec; }
     button { padding: .55rem .8rem; border: 1px solid #92adbf; border-radius: .5rem; background: white; color: #172b4d; cursor: pointer; } button:disabled { opacity: .55; cursor: default; }
-    .primario { background: #ff861b; color: #201000; border-color: #ff861b; font-weight: 700; } .primario:hover:not(:disabled) { background: #ff9b36; }
+    .primario { background: #ffa126; color: #201000; border-color: #ffa126; font-weight: 700; } .primario:hover:not(:disabled) { background: #ffb24d; }
     .peligro { border-color: #b42318; color: #b42318; font-weight: 700; } .confirmar { color: #b42318; font-size: .875rem; font-weight: 600; }
     textarea { display: block; width: 100%; box-sizing: border-box; margin: .5rem 0 .25rem; padding: .7rem; border: 1px solid #92adbf; border-radius: .5rem; font: inherit; resize: vertical; } label { font-weight: 600; }
     .limite { display: block; margin-bottom: .5rem; }

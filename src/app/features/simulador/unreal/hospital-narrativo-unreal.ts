@@ -118,18 +118,18 @@ export interface DestinoUnreal {
     .lugar-cabecera { display:flex; align-items:center; justify-content:space-between; gap:var(--sim-espacio-2, 8px); }
     .insignia { flex:none; padding:2px 8px; border:1px solid var(--sim-borde, #dbe2ec); border-radius:999px; font-size:.75rem; font-weight:700;
       color:var(--sim-texto-2, #344968); background:var(--sim-fondo, #f4f6fa); }
-    .en-curso .insignia { border-color:#9cc0ec; background:#edf4ff; color:#073575; }
+    .en-curso .insignia { border-color:#9cc0ec; background:#edf4ff; color:#0b315e; }
     .terminada .insignia { border-color:#9fd2b5; background:#e6f4ec; color:#1d6b45; }
     .visita { font-size:.8125rem; color:var(--sim-texto-2, #344968); }
     .personas li { display:flex; align-items:baseline; gap:6px; font-size:.875rem; }
     .punto { flex:none; width:8px; height:8px; border-radius:50%; border:1.5px solid #8796ab; transform:translateY(-1px); }
-    .punto.en-curso { border-color:#0755d9; background:#0755d9; opacity:.55; }
+    .punto.en-curso { border-color:#1557a5; background:#1557a5; opacity:.55; }
     .punto.completado { border-color:#1d6b45; background:#1d6b45; }
     .caminar { justify-self:start; margin-top:var(--sim-espacio-1, 4px); min-height:2.25rem; padding:6px 12px; border:1px solid #9cb3cf;
-      border-radius:var(--sim-radio, 8px); background:var(--sim-superficie, #fff); color:#073575; font:inherit; font-size:.875rem;
+      border-radius:var(--sim-radio, 8px); background:var(--sim-superficie, #fff); color:#0b315e; font:inherit; font-size:.875rem;
       font-weight:600; cursor:pointer; transition:background-color .2s ease, border-color .2s ease; }
     .caminar.plaza { margin:0 0 var(--sim-espacio-2, 8px); }
-    .caminar:hover:not(:disabled) { border-color:#0755d9; background:#edf4ff; }
+    .caminar:hover:not(:disabled) { border-color:#1557a5; background:#edf4ff; }
     .caminar:disabled { opacity:.55; cursor:default; }
     .pista { padding:var(--sim-espacio-2, 8px) var(--sim-espacio-3, 12px); border:1px solid var(--sim-borde, #dbe2ec);
       border-radius:var(--sim-radio, 8px); margin-bottom:var(--sim-espacio-2, 8px); background:var(--sim-superficie, #fff); }
