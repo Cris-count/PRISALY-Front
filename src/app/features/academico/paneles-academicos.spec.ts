@@ -672,6 +672,8 @@ describe('FE-53-D PanelSesionesM4', () => {
 });
 
 describe('FE-53-E PanelConvocatoriasM4', () => {
+  // DC-CIERRE-EVALUACION-FINAL-01: el panel enlaza al detalle de la sesión (RouterLink).
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
   const sesion = {
     id: S,
     casoId: C,

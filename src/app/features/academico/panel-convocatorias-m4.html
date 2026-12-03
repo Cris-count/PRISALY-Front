@@ -91,6 +91,16 @@
           >. Las convocatorias pertenecen a esta sesión. Elige a los estudiantes por nombre o
           correo.
         </p>
+        <!-- DC-CIERRE-EVALUACION-FINAL-01: acceso directo al detalle de la sesión (y a sus evaluaciones). -->
+        <p>
+          <a
+            routerLink="/dashboard/sesiones"
+            [queryParams]="{ sesion: s.id }"
+            queryParamsHandling="merge"
+            data-prueba="ir-sesion"
+            >Ver la sesión y sus evaluaciones</a
+          >
+        </p>
         @if (resultados().length > 0) {
           <div class="fila" data-prueba="resultado-convocatoria">
             <p><strong>Resultado por estudiante</strong></p>

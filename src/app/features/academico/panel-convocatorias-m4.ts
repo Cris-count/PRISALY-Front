@@ -15,6 +15,7 @@ import { catchError, concatMap, from, map, of, toArray } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { aFalloAcademico } from './academico-http';
 import { CasosSesionStore } from './casos-sesion.store';
+import { RouterLink } from '@angular/router';
 import { PARAM_SESION, ParametroRecorrido, SELECCION_INVALIDADA } from './contexto-recorrido';
 import { EstudiantePersonal } from './estudiantes-personal.api';
 import { PanelEstudiantesDocente } from './panel-estudiantes-docente';
@@ -39,7 +40,7 @@ export interface ResultadoConvocatoria {
  */
 @Component({
   selector: 'app-panel-convocatorias-m4',
-  imports: [PanelEstudiantesDocente],
+  imports: [PanelEstudiantesDocente, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-convocatorias-m4.html',
   styleUrls: [

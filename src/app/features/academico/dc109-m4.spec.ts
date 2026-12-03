@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -82,6 +83,7 @@ describe('DC-109 relación sesión y convocatoria', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfig(B),
+        provideRouter([]),
         { provide: SesionPersonalM1, useValue: { estado } },
       ],
     });
@@ -100,6 +102,10 @@ describe('DC-109 relación sesión y convocatoria', () => {
     f.detectChanges();
     // DC-CIERRE-DOCENTE-01: el caso se identifica por su título, nunca por el UUID.
     expect(raiz.querySelector('[data-prueba="caso-de-sesion"]')?.textContent).toContain('publicado');
+    // DC-CIERRE-EVALUACION-FINAL-01: acceso directo al detalle de la sesión desde convocatorias.
+    expect(raiz.querySelector('[data-prueba="ir-sesion"]')?.getAttribute('href')).toContain(
+      `sesion=${SESION}`,
+    );
     TestBed.inject(CasosSesionStore).recordar({
       idCaso: CASO,
       titulo: 'Caso clínico QA',

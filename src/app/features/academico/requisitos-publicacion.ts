@@ -117,6 +117,9 @@ export const MENSAJES_PUBLICACION: Readonly<Record<string, string>> = {
   INCONSISTENT_OPTIONS:
     'Cada pregunta necesita exactamente una respuesta correcta. Revisa las preguntas señaladas en «Preguntas y respuestas».',
   INCOMPLETE_RUBRIC: 'La rúbrica está incompleta: añade al menos un criterio en «Rúbrica».',
+  // DC-CIERRE-EVALUACION-FINAL-01: regla de M3 alineada con M6 (sin valor en cada pregunta no se puede calificar).
+  QUESTION_WEIGHTS_INCOMPLETE:
+    'Hay preguntas sin valor en la rúbrica y el caso no se podría evaluar. Asigna un valor a cada pregunta en «Rúbrica».',
   ALREADY_PUBLISHED: 'El caso ya estaba publicado.',
   CASE_NOT_EDITABLE: 'El caso no admite cambios en su estado actual.',
   ARCHIVED_CASE_OPERATION_PENDING: 'El caso está archivado y no admite cambios.',
