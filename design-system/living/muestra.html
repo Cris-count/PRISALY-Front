@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PRISALY Living Experience — muestra del sistema visual (V1)</title>
-    <!-- Muestra local y aislada (DC-UX-LIVING-01): fuera de src/, sin ruta ni datos de la plataforma. -->
+    <title>PRISALY Living Experience — muestra del sistema visual (V1–V2)</title>
+    <!-- Muestra local y aislada (DC-UX-LIVING-01/02): fuera de src/, sin ruta ni datos de la plataforma. -->
     <link rel="stylesheet" href="../../src/styles/living/tokens.css" />
     <link rel="stylesheet" href="../../src/styles/living/superficies.css" />
+    <link rel="stylesheet" href="../../src/styles/living/componentes.css" />
     <link rel="stylesheet" href="muestra.css" />
   </head>
   <body>
@@ -15,19 +16,19 @@
         <header class="cabecera lx-cristal lx-entrada">
           <img src="../../public/images/prisaly-logo.png" alt="PRISALY" />
           <div>
-            <div class="lx-ceja">Living Experience · V1</div>
+            <div class="lx-ceja">Living Experience · V1–V2</div>
             <strong>Muestra del sistema visual</strong>
             <div class="lx-texto-suave nota">
               Referencia local; no forma parte de la plataforma académica.
             </div>
           </div>
-          <div class="controles">
-            <button type="button" class="boton-lx boton-lx--cristal" id="reproducir">
+          <div class="lx-grupo-acciones">
+            <button type="button" class="lx-boton lx-boton--secundario" id="reproducir">
               Reproducir entrada
             </button>
             <button
               type="button"
-              class="boton-lx boton-lx--cristal"
+              class="lx-boton lx-boton--secundario"
               id="ahorro"
               aria-pressed="false"
             >
@@ -37,19 +38,19 @@
         </header>
 
         <section
-          class="bienvenida lx-cristal lx-acento-inferior lx-entrada"
+          class="bienvenida lx-cristal lx-acento-inferior lx-borde-luz lx-reflejo-cursor lx-entrada"
           aria-label="Composición de bienvenida"
         >
           <div>
             <div class="lx-ceja">Espacio académico</div>
             <h1 class="lx-titulo">Superficie de bienvenida</h1>
             <p class="lx-texto-suave">
-              Cristal oscuro sobre la escena ambiental, con reflejo superior y franja naranja de
-              identidad. El texto conserva contraste AA sobre la alternativa opaca.
+              Cristal oscuro con borde iluminado, reflejo que sigue al cursor y franja naranja de
+              identidad.
             </p>
-            <div class="fila-acciones">
-              <button type="button" class="boton-lx boton-lx--naranja">Acción principal</button>
-              <button type="button" class="boton-lx boton-lx--cristal">Acción secundaria</button>
+            <div class="lx-grupo-acciones" style="margin-top: var(--lx-espacio-4)">
+              <button type="button" class="lx-boton lx-boton--acento">Acción clave</button>
+              <button type="button" class="lx-boton lx-boton--secundario">Acción secundaria</button>
             </div>
           </div>
           <div
@@ -61,15 +62,12 @@
 
         <h2>Paleta</h2>
         <p class="lx-texto-suave">
-          Valores aprobados por Dirección Central; contraste medido en la prueba automatizada.
+          Valores aprobados por Dirección Central; contraste medido en las pruebas automatizadas.
         </p>
         <div class="rejilla" id="paleta"></div>
 
         <h2>Tipografía</h2>
-        <p class="lx-texto-suave">
-          Pila del sistema (San Francisco / Segoe UI Variable), sin fuentes externas.
-        </p>
-        <div class="escala lx-cristal">
+        <div class="escala lx-cristal bloque">
           <div>
             <code>--lx-texto-titulo · 700</code
             ><span class="lx-titulo">Experiencias que transforman</span>
@@ -98,89 +96,247 @@
           </div>
         </div>
 
-        <h2>Botones y estados de interacción</h2>
+        <h2>Acciones y botones</h2>
         <p class="lx-texto-suave">
-          Estados forzados para revisión. Pase el puntero o use Tab para verlos en vivo.
+          Azul digital para la acción principal; el naranja se reserva a la acción clave de una
+          vista. Estados forzados para revisión: pase el puntero o use Tab para verlos en vivo.
         </p>
-        <div class="desplazable" tabindex="0" aria-label="Tabla de estados de botón (desplazable)">
-          <div class="estados-boton lx-cristal">
-            <span></span>
-            <span class="encabezado">Normal</span><span class="encabezado">Hover</span
-            ><span class="encabezado">Foco</span> <span class="encabezado">Presionado</span
+        <div
+          class="desplazable lx-cristal bloque"
+          tabindex="0"
+          aria-label="Estados de botón (desplazable)"
+        >
+          <div class="estados-boton">
+            <span></span><span class="encabezado">Normal</span><span class="encabezado">Hover</span>
+            <span class="encabezado">Foco</span><span class="encabezado">Presionado</span
             ><span class="encabezado">Deshabilitado</span>
-            <span class="encabezado">Naranja</span>
-            <button type="button" class="boton-lx boton-lx--naranja">Ingresar</button>
-            <button type="button" class="boton-lx boton-lx--naranja es-hover">Ingresar</button>
-            <button type="button" class="boton-lx boton-lx--naranja es-foco">Ingresar</button>
-            <button type="button" class="boton-lx boton-lx--naranja es-presionado">Ingresar</button>
-            <button type="button" class="boton-lx boton-lx--naranja" disabled>Ingresar</button>
-            <span class="encabezado">Azul digital</span>
-            <button type="button" class="boton-lx boton-lx--digital">Guardar</button>
-            <button type="button" class="boton-lx boton-lx--digital es-hover">Guardar</button>
-            <button type="button" class="boton-lx boton-lx--digital es-foco">Guardar</button>
-            <button type="button" class="boton-lx boton-lx--digital es-presionado">Guardar</button>
-            <button type="button" class="boton-lx boton-lx--digital" disabled>Guardar</button>
-            <span class="encabezado">Cristal</span>
-            <button type="button" class="boton-lx boton-lx--cristal">Cancelar</button>
-            <button type="button" class="boton-lx boton-lx--cristal es-hover">Cancelar</button>
-            <button type="button" class="boton-lx boton-lx--cristal es-foco">Cancelar</button>
-            <button type="button" class="boton-lx boton-lx--cristal es-presionado">Cancelar</button>
-            <button type="button" class="boton-lx boton-lx--cristal" disabled>Cancelar</button>
+            <span class="encabezado">Principal</span>
+            <button type="button" class="lx-boton">Guardar</button>
+            <button type="button" class="lx-boton es-hover">Guardar</button>
+            <button type="button" class="lx-boton es-foco">Guardar</button>
+            <button type="button" class="lx-boton es-presionado">Guardar</button>
+            <button type="button" class="lx-boton" disabled>Guardar</button>
+            <span class="encabezado">Acento</span>
+            <button type="button" class="lx-boton lx-boton--acento">Ingresar</button>
+            <button type="button" class="lx-boton lx-boton--acento es-hover">Ingresar</button>
+            <button type="button" class="lx-boton lx-boton--acento es-foco">Ingresar</button>
+            <button type="button" class="lx-boton lx-boton--acento es-presionado">Ingresar</button>
+            <button type="button" class="lx-boton lx-boton--acento" disabled>Ingresar</button>
+            <span class="encabezado">Secundario</span>
+            <button type="button" class="lx-boton lx-boton--secundario">Cancelar</button>
+            <button type="button" class="lx-boton lx-boton--secundario es-hover">Cancelar</button>
+            <button type="button" class="lx-boton lx-boton--secundario es-foco">Cancelar</button>
+            <button type="button" class="lx-boton lx-boton--secundario es-presionado">
+              Cancelar
+            </button>
+            <button type="button" class="lx-boton lx-boton--secundario" disabled>Cancelar</button>
+            <span class="encabezado">Discreto</span>
+            <button type="button" class="lx-boton lx-boton--discreto">Ver detalle</button>
+            <button type="button" class="lx-boton lx-boton--discreto es-hover">Ver detalle</button>
+            <button type="button" class="lx-boton lx-boton--discreto es-foco">Ver detalle</button>
+            <button type="button" class="lx-boton lx-boton--discreto es-presionado">
+              Ver detalle
+            </button>
+            <button type="button" class="lx-boton lx-boton--discreto" disabled>Ver detalle</button>
+            <span class="encabezado">Destructivo</span>
+            <button type="button" class="lx-boton lx-boton--peligro">Eliminar</button>
+            <button type="button" class="lx-boton lx-boton--peligro es-hover">Eliminar</button>
+            <button type="button" class="lx-boton lx-boton--peligro es-foco">Eliminar</button>
+            <button type="button" class="lx-boton lx-boton--peligro es-presionado">Eliminar</button>
+            <button type="button" class="lx-boton lx-boton--peligro" disabled>Eliminar</button>
+          </div>
+        </div>
+        <div class="lx-superficie bloque" style="margin-top: var(--lx-espacio-4)">
+          <div class="lx-grupo-acciones">
+            <button type="button" class="lx-boton">Principal en superficie clara</button>
+            <button type="button" class="lx-boton lx-boton--secundario">Secundario</button>
+            <button type="button" class="lx-boton lx-boton--discreto">Discreto</button>
+            <button type="button" class="lx-boton" aria-busy="true">Guardando…</button>
+            <button
+              type="button"
+              class="lx-boton lx-boton--secundario lx-boton--icono"
+              aria-label="Buscar"
+            >
+              <svg viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+            </button>
+            <button type="button" class="lx-boton lx-boton--secundario">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Con icono
+            </button>
           </div>
         </div>
 
-        <h2>Superficies y cristal</h2>
+        <h2>Formularios</h2>
         <p class="lx-texto-suave">
-          Translucidez solo con <code>backdrop-filter</code>; sin soporte, en modo ahorro o con «más
-          contraste» la superficie es opaca.
+          Rejilla equilibrada de columnas iguales, altura de 44 px, ayuda y error bajo cada campo.
         </p>
+        <div class="lx-superficie-lectura bloque">
+          <form class="lx-formulario lx-formulario--columnas" onsubmit="return false;" novalidate>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-nombre">Nombre completo</label>
+              <input
+                class="lx-control"
+                id="m-nombre"
+                type="text"
+                placeholder="Nombre y apellidos"
+              />
+              <p class="lx-ayuda">Como aparece en el registro institucional.</p>
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-correo">Correo electrónico</label>
+              <input
+                class="lx-control es-foco"
+                id="m-correo"
+                type="email"
+                placeholder="nombre@universidad.edu"
+              />
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-clave">Contraseña</label>
+              <div class="lx-control-accion">
+                <input class="lx-control" id="m-clave" type="password" value="contrasena" />
+                <button type="button" class="lx-boton lx-boton--discreto lx-boton--sm">
+                  Mostrar
+                </button>
+              </div>
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-rol">Selector</label>
+              <select class="lx-control" id="m-rol">
+                <option>Seleccione una opción</option>
+              </select>
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-fecha">Fecha</label>
+              <input class="lx-control" id="m-fecha" type="date" />
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="m-error">Campo con error</label>
+              <input
+                class="lx-control"
+                id="m-error"
+                type="text"
+                aria-invalid="true"
+                aria-describedby="m-error-msg"
+              />
+              <p class="lx-error-campo" id="m-error-msg">Este campo es obligatorio.</p>
+            </div>
+            <div class="lx-campo lx-campo--completo">
+              <label class="lx-etiqueta" for="m-texto"
+                >Área de texto <span class="lx-opcional">(opcional)</span></label
+              >
+              <textarea class="lx-control" id="m-texto" placeholder="Escriba aquí"></textarea>
+            </div>
+            <fieldset class="lx-grupo-opciones">
+              <legend class="lx-etiqueta">Casillas</legend>
+              <label class="lx-casilla"><input type="checkbox" checked />Opción marcada</label>
+              <label class="lx-casilla"><input type="checkbox" />Opción sin marcar</label>
+            </fieldset>
+            <fieldset class="lx-grupo-opciones">
+              <legend class="lx-etiqueta">Opciones</legend>
+              <label class="lx-opcion"><input type="radio" name="m-op" checked />Primera</label>
+              <label class="lx-opcion"><input type="radio" name="m-op" />Segunda</label>
+            </fieldset>
+            <div class="lx-grupo-acciones">
+              <button type="submit" class="lx-boton">Guardar</button>
+              <button type="button" class="lx-boton lx-boton--secundario">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <h2>Superficies y profundidad</h2>
         <div class="fondo-imagen">
           <div class="rejilla">
             <div class="lx-cristal superficie-ejemplo">
-              <h3>Cristal oscuro</h3>
-              <p class="lx-texto-suave">Navegación, paneles inmersivos y encabezados.</p>
+              <h3>Cristal</h3>
+              <p class="lx-texto-suave">Navegación y paneles inmersivos.</p>
               <code>.lx-cristal</code>
             </div>
             <div class="lx-cristal-claro superficie-ejemplo">
               <h3>Cristal claro</h3>
-              <p class="lx-texto-suave">Paneles de apoyo sobre escenas.</p>
+              <p class="lx-texto-suave">Apoyo sobre escenas.</p>
               <code>.lx-cristal-claro</code>
             </div>
-            <div class="lx-superficie superficie-ejemplo">
-              <h3>Superficie clara</h3>
-              <p class="lx-texto-suave">Formularios y lectura prolongada; siempre opaca.</p>
-              <code>.lx-superficie</code>
+            <div class="lx-superficie-institucional superficie-ejemplo">
+              <h3>Institucional</h3>
+              <p class="lx-texto-suave">Bienvenidas y encabezados.</p>
+              <code>.lx-superficie-institucional</code>
             </div>
-            <div class="lx-ahorro">
-              <div class="lx-cristal superficie-ejemplo">
-                <h3>Alternativa opaca</h3>
-                <p class="lx-texto-suave">Misma jerarquía sin desenfoque (ahorro gráfico).</p>
-                <code>.lx-ahorro .lx-cristal</code>
-              </div>
+            <div class="lx-superficie-lectura superficie-ejemplo">
+              <h3>Lectura</h3>
+              <p class="lx-texto-suave">Tablas y formularios; siempre opaca.</p>
+              <code>.lx-superficie-lectura</code>
             </div>
           </div>
         </div>
-
-        <h2>Sombras e iluminación</h2>
-        <div class="zona-clara">
-          <div class="rejilla">
-            <div class="elevacion lx-elevacion-1">
-              <strong>Elevación 1</strong><br /><code>--lx-sombra-1</code>
+        <div class="rejilla" style="margin-top: var(--lx-espacio-4)">
+          <a class="lx-tarjeta lx-tarjeta--navegacion lx-cristal lx-borde-luz" href="#formularios">
+            <span class="lx-tarjeta__icono" aria-hidden="true"
+              ><svg viewBox="0 0 24 24">
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" /></svg
+            ></span>
+            <h3 class="lx-tarjeta__titulo">Tarjeta de navegación</h3>
+            <p class="lx-tarjeta__texto">
+              Toda la tarjeta es el enlace; se eleva al pasar el puntero.
+            </p>
+            <span class="lx-tarjeta__pie">Consultar →</span>
+          </a>
+          <div class="lx-tarjeta lx-tarjeta--informativa lx-superficie">
+            <span class="lx-tarjeta__icono" aria-hidden="true"
+              ><svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 8h.01M11 12h1v5h1" /></svg
+            ></span>
+            <div>
+              <h3 class="lx-tarjeta__titulo">Tarjeta informativa</h3>
+              <p class="lx-tarjeta__texto">Explicación breve con icono a la izquierda.</p>
             </div>
-            <div class="elevacion lx-elevacion-2">
-              <strong>Elevación 2</strong><br /><code>--lx-sombra-2</code>
+          </div>
+          <article class="lx-tarjeta lx-tarjeta--actividad lx-cristal lx-interactivo">
+            <div
+              class="lx-tarjeta__portada portada-ejemplo"
+              role="img"
+              aria-label="Recurso gráfico existente: campus"
+            ></div>
+            <div class="lx-tarjeta__cuerpo">
+              <span class="lx-ceja" style="color: var(--lx-color-naranja)"
+                >Experiencia académica</span
+              >
+              <h3 class="lx-tarjeta__titulo">Tarjeta de actividad</h3>
+              <span
+                ><span
+                  class="lx-insignia lx-insignia--info"
+                  style="background: transparent; color: var(--lx-color-luz)"
+                  >Disponible</span
+                ></span
+              >
+              <button type="button" class="lx-boton lx-boton--bloque">Acción de la tarjeta</button>
             </div>
-            <div class="elevacion lx-elevacion-3">
-              <strong>Elevación 3</strong><br /><code>--lx-sombra-3</code>
-            </div>
-            <div class="elevacion lx-elevacion-4">
-              <strong>Elevación 4</strong><br /><code>--lx-sombra-4</code>
+          </article>
+          <div class="lx-panel-detalle">
+            <h3>Panel de detalle</h3>
+            <p class="lx-texto-suave">
+              Datos de un elemento seleccionado, sobre superficie blanca.
+            </p>
+            <div
+              class="lx-progreso"
+              style="--lx-progreso: 40%"
+              role="progressbar"
+              aria-label="Progreso de ejemplo"
+              aria-valuenow="40"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <span></span>
             </div>
           </div>
         </div>
         <div class="rejilla" style="margin-top: var(--lx-espacio-4)">
           <div class="luz luz--azul">
-            <h3>Luz ambiental azul</h3>
+            <h3>Luz azul</h3>
             <code>--lx-luz-azul</code>
           </div>
           <div class="luz luz--digital">
@@ -197,128 +353,179 @@
           </div>
         </div>
 
-        <h2>Tarjetas y movimiento</h2>
-        <p class="lx-texto-suave">
-          Elevación de 2 px al pasar el puntero (220 ms) y compresión al pulsar; solo
-          <code>transform</code> y <code>opacity</code>. <span id="estado-movimiento"></span>
-        </p>
-        <div class="rejilla">
-          <div class="tarjeta-acceso lx-cristal lx-interactivo lx-entrada" tabindex="0">
-            <span class="icono" aria-hidden="true">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="9" cy="8" r="3.5" />
-                <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
-                <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2" />
-              </svg>
-            </span>
-            <h3>Tarjeta de acceso</h3>
-            <p class="lx-texto-suave nota">Icono, título y descripción breve.</p>
-            <span class="ir">Consultar →</span>
-          </div>
-          <div class="tarjeta-acceso lx-cristal lx-interactivo lx-entrada" tabindex="0">
-            <span class="icono icono--naranja" aria-hidden="true">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M12 3 4 6v6c0 4.4 3.4 7.8 8 9 4.6-1.2 8-4.6 8-9V6l-8-3Z" />
-              </svg>
-            </span>
-            <h3>Acceso con acento</h3>
-            <p class="lx-texto-suave nota">Variante de icono en naranja de identidad.</p>
-            <span class="ir">Consultar →</span>
-          </div>
-          <div
-            class="tarjeta-acceso lx-cristal lx-interactivo lx-seleccionado lx-entrada"
-            tabindex="0"
-          >
-            <span class="icono" aria-hidden="true">
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M3 9 12 4l9 5-9 5-9-5Z" />
-                <path d="M7 11.5V16c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.5" />
-              </svg>
-            </span>
-            <h3>Tarjeta activa</h3>
-            <p class="lx-texto-suave nota">
-              Selección marcada con halo naranja, no solo con color.
-            </p>
-            <span class="ir">Seleccionada ✓</span>
-          </div>
-          <article class="tarjeta-experiencia lx-cristal lx-interactivo lx-entrada">
-            <div class="portada" role="img" aria-label="Recurso gráfico existente: campus"></div>
-            <div class="cuerpo">
-              <div class="lx-ceja">Experiencia académica</div>
-              <h3>Tarjeta de experiencia</h3>
-              <p class="lx-texto-suave nota">
-                Composición para el portal; los datos reales llegarán desde el servidor.
-              </p>
-              <button type="button" class="boton-lx boton-lx--digital">Acción de la tarjeta</button>
+        <h2 id="formularios">Listados y navegación interna</h2>
+        <div class="lx-superficie-lectura bloque pila">
+          <div class="lx-encabezado-seccion">
+            <div>
+              <h2>Encabezado de sección</h2>
+              <p>Descripción breve de la sección.</p>
             </div>
-          </article>
+            <div class="lx-grupo-acciones">
+              <label class="lx-busqueda"
+                ><svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="m20 20-3.5-3.5" /></svg
+                ><input class="lx-control" type="search" placeholder="Buscar" aria-label="Buscar"
+              /></label>
+              <button type="button" class="lx-boton">Acción</button>
+            </div>
+          </div>
+          <nav class="lx-pestanas" aria-label="Pestañas de ejemplo">
+            <a class="lx-pestana" href="#" aria-current="page">Activa</a>
+            <a class="lx-pestana" href="#">Segunda</a>
+            <a class="lx-pestana" href="#">Tercera</a>
+          </nav>
+          <div class="lx-filtros">
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="f1">Estado</label
+              ><select class="lx-control" id="f1">
+                <option>Todos</option>
+              </select>
+            </div>
+            <div class="lx-campo">
+              <label class="lx-etiqueta" for="f2">Desde</label
+              ><input class="lx-control" id="f2" type="date" />
+            </div>
+          </div>
+          <div class="lx-tabla-contenedor">
+            <table class="lx-tabla">
+              <thead>
+                <tr>
+                  <th>Elemento</th>
+                  <th>Tipo</th>
+                  <th>Estado</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Elemento A</td>
+                  <td>Ejemplo</td>
+                  <td><span class="lx-insignia lx-insignia--exito">Activo</span></td>
+                  <td>
+                    <button type="button" class="lx-boton lx-boton--discreto lx-boton--sm">
+                      Ver
+                    </button>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Elemento B</td>
+                  <td>Ejemplo</td>
+                  <td><span class="lx-insignia lx-insignia--advertencia">Pendiente</span></td>
+                  <td>
+                    <button type="button" class="lx-boton lx-boton--discreto lx-boton--sm">
+                      Ver
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="lx-paginacion">
+            <span>Página anterior / siguiente</span>
+            <div class="lx-grupo-acciones">
+              <button type="button" class="lx-boton lx-boton--secundario lx-boton--sm" disabled>
+                Anterior
+              </button>
+              <button type="button" class="lx-boton lx-boton--secundario lx-boton--sm">
+                Siguiente
+              </button>
+            </div>
+          </div>
+          <div class="rejilla rejilla--2">
+            <ol class="lx-etapas" aria-label="Etapas de ejemplo">
+              <li class="completada">Datos</li>
+              <li aria-current="step">Contenido</li>
+              <li>Publicación</li>
+            </ol>
+            <ul class="lx-menu-contextual" aria-label="Menú contextual de ejemplo">
+              <li><button type="button">Editar</button></li>
+              <li><button type="button">Duplicar</button></li>
+              <li><button type="button" class="lx-menu-peligro">Eliminar</button></li>
+            </ul>
+          </div>
         </div>
 
-        <h2>Estados visuales</h2>
+        <h2>Retroalimentación</h2>
         <div class="rejilla rejilla--2">
-          <div class="lx-cristal superficie-ejemplo">
-            <h3>Estados del portal (con texto, no solo color)</h3>
-            <div class="insignias">
-              <span class="insignia insignia--programada">Programada</span>
-              <span class="insignia insignia--disponible">Disponible</span>
-              <span class="insignia insignia--curso">En curso</span>
-              <span class="insignia insignia--agotado">Tiempo agotado</span>
-              <span class="insignia insignia--finalizada">Finalizada</span>
-              <span class="insignia insignia--cerrada">Cerrada</span>
+          <div class="lx-superficie bloque pila">
+            <div class="lx-aviso lx-aviso--exito" role="status">
+              <span class="lx-aviso__icono" aria-hidden="true"><span>✓</span></span>
+              <div class="lx-aviso__cuerpo">
+                <strong class="lx-aviso__titulo">Cambios guardados</strong>
+                <div class="lx-aviso__contenido">Operación confirmada por el servidor.</div>
+              </div>
+            </div>
+            <div class="lx-aviso lx-aviso--advertencia" role="status">
+              <span class="lx-aviso__icono" aria-hidden="true"><span>!</span></span>
+              <div class="lx-aviso__cuerpo">
+                <strong class="lx-aviso__titulo">Revise antes de continuar</strong>
+                <div class="lx-aviso__contenido">Hay datos pendientes.</div>
+              </div>
+            </div>
+            <div class="lx-aviso lx-aviso--error" role="alert">
+              <span class="lx-aviso__icono" aria-hidden="true"><span>!</span></span>
+              <div class="lx-aviso__cuerpo">
+                <strong class="lx-aviso__titulo">No se pudo guardar</strong>
+                <div class="lx-aviso__contenido">
+                  Otra persona modificó este contenido. Recargue para continuar.
+                </div>
+                <details class="lx-detalle-tecnico">
+                  <summary>Detalle técnico</summary>
+                  Código conservado para diagnóstico
+                </details>
+              </div>
+            </div>
+            <div class="lx-aviso lx-aviso--info" role="status">
+              <span class="lx-aviso__icono" aria-hidden="true"><span>i</span></span>
+              <div class="lx-aviso__cuerpo">
+                <div class="lx-aviso__contenido">Mensaje informativo.</div>
+              </div>
             </div>
           </div>
-          <div
-            class="lx-superficie superficie-ejemplo"
-            style="display: grid; gap: var(--lx-espacio-2)"
-          >
-            <div class="aviso-lx aviso-lx--exito">
-              <strong>Éxito.</strong>Operación confirmada por el servidor.
+          <div class="lx-superficie bloque pila">
+            <div class="lx-carga" role="status">
+              <span class="lx-carga__indicador" aria-hidden="true"></span>Consultando…
             </div>
-            <div class="aviso-lx aviso-lx--aviso">
-              <strong>Aviso.</strong>Revise la información antes de continuar.
+            <div class="esqueletos" aria-hidden="true">
+              <span class="lx-esqueleto" style="width: 70%"></span><span class="lx-esqueleto"></span
+              ><span class="lx-esqueleto" style="width: 45%"></span>
             </div>
-            <div class="aviso-lx aviso-lx--error">
-              <strong>Error.</strong>El servidor rechazó la operación.
+            <div class="lx-vacio">
+              <strong>Sin elementos</strong><span>Cuando existan, aparecerán aquí.</span>
             </div>
-            <div class="aviso-lx aviso-lx--info">
-              <strong>Información.</strong>Dato complementario.
+            <div class="lx-grupo-acciones">
+              <span class="lx-avatar" aria-hidden="true">PR</span>
+              <span class="lx-avatar lx-avatar--lg" aria-hidden="true">PR</span>
+              <span class="lx-insignia lx-insignia--neutra">Programada</span>
+              <span class="lx-insignia lx-insignia--info">Disponible</span>
+              <span class="lx-insignia lx-insignia--acento">En curso</span>
+              <span class="lx-insignia lx-insignia--exito">Finalizada</span>
+              <span class="lx-insignia lx-insignia--error">Cerrada</span>
             </div>
-          </div>
-          <div
-            class="lx-superficie superficie-ejemplo"
-            style="display: grid; gap: var(--lx-espacio-3)"
-          >
-            <label class="campo-lx">Campo normal<input type="text" value="Texto" /></label>
-            <label class="campo-lx"
-              >Campo con foco<input type="text" class="es-foco" value="Texto"
-            /></label>
-            <label class="campo-lx"
-              >Campo con error<input type="text" aria-invalid="true" value="" />
-              <small style="color: var(--lx-error)">Este campo es obligatorio.</small></label
-            >
+            <div class="lx-grupo-acciones">
+              <button type="button" class="lx-boton lx-boton--secundario" id="abrir-modal">
+                Abrir ventana modal
+              </button>
+            </div>
           </div>
         </div>
+        <div class="lx-notificacion" role="status" style="margin-top: var(--lx-espacio-4)">
+          Notificación breve confirmada por el servidor.
+        </div>
+
+        <dialog class="lx-modal" id="modal" aria-labelledby="modal-titulo">
+          <h2 id="modal-titulo">Confirmar acción</h2>
+          <p class="lx-texto-suave">
+            Las ventanas modales usan &lt;dialog&gt; nativo: foco atrapado y cierre con Escape.
+          </p>
+          <div class="lx-grupo-acciones">
+            <button type="button" class="lx-boton lx-boton--secundario" id="cerrar-modal">
+              Cancelar
+            </button>
+            <button type="button" class="lx-boton" id="confirmar-modal">Confirmar</button>
+          </div>
+        </dialog>
       </div>
     </div>
     <script src="muestra.js"></script>

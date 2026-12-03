@@ -1,7 +1,6 @@
 /*
- * Estilos propios de la muestra (no forman parte del producto).
- * Los botones y tarjetas se componen aquí solo con tokens `--lx-*` para revisar el
- * sistema; su versión reutilizable corresponde a la fase V2.
+ * Maquetación de la muestra (no forma parte del producto). Los componentes que se revisan aquí
+ * son los de la biblioteca real `src/styles/living/componentes.css`; este archivo solo ordena la página.
  */
 html {
   background: var(--lx-color-profundidad);
@@ -26,7 +25,7 @@ body {
 }
 .muestra h3 {
   font-size: var(--lx-texto-md);
-  margin: 0 0 var(--lx-espacio-2);
+  margin: 0 0 var(--lx-espacio-3);
 }
 .muestra p {
   margin: 0 0 var(--lx-espacio-2);
@@ -41,10 +40,16 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 }
 .rejilla--2 {
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+}
+.bloque {
+  padding: var(--lx-espacio-5);
+}
+.pila {
+  display: grid;
+  gap: var(--lx-espacio-3);
 }
 
-/* Encabezado de la muestra. */
 .cabecera {
   display: flex;
   align-items: center;
@@ -56,17 +61,13 @@ body {
   height: 44px;
   width: auto;
 }
-.cabecera .lx-ceja {
+.cabecera .lx-ceja,
+.bienvenida .lx-ceja {
   color: var(--lx-color-naranja);
 }
-.cabecera .controles {
+.cabecera .lx-grupo-acciones {
   margin-left: auto;
-  display: flex;
-  gap: var(--lx-espacio-2);
-  flex-wrap: wrap;
 }
-
-/* Bienvenida. */
 .bienvenida {
   margin-top: var(--lx-espacio-5);
   padding: var(--lx-espacio-6);
@@ -76,9 +77,6 @@ body {
   align-items: center;
   border-radius: var(--lx-radio-banner);
 }
-.bienvenida .lx-ceja {
-  color: var(--lx-color-naranja);
-}
 .bienvenida .escena-imagen {
   height: 200px;
   border-radius: var(--lx-radio-tarjeta);
@@ -86,20 +84,13 @@ body {
     linear-gradient(90deg, rgb(16 48 92 / 0.9) 0%, rgb(16 48 92 / 0) 45%),
     url('../../public/images/estudiante-campus.webp') center / cover;
 }
-.fila-acciones {
-  display: flex;
-  gap: var(--lx-espacio-3);
-  flex-wrap: wrap;
-  margin-top: var(--lx-espacio-4);
-}
 
-/* Paleta. */
 .muestra-color {
   padding: var(--lx-espacio-3);
   border-radius: var(--lx-radio-tarjeta);
 }
 .muestra-color .chip {
-  height: 72px;
+  height: 64px;
   border-radius: var(--lx-radio-control);
   margin-bottom: var(--lx-espacio-3);
   border: 1px solid rgb(255 255 255 / 0.18);
@@ -110,11 +101,6 @@ body {
 .muestra-color small {
   display: block;
   font-size: var(--lx-texto-xs);
-}
-
-/* Tipografía. */
-.escala {
-  padding: var(--lx-espacio-5);
 }
 .escala div {
   display: flex;
@@ -129,81 +115,39 @@ body {
   color: var(--lx-color-luz);
 }
 
-/* Botones de revisión, compuestos con tokens. */
-.boton-lx {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--lx-espacio-2);
-  min-height: var(--lx-control-md);
-  padding: 0 var(--lx-espacio-5);
-  border-radius: var(--lx-radio-control);
-  border: 1px solid transparent;
-  font: inherit;
-  font-weight: var(--lx-peso-semi);
-  cursor: pointer;
-  transition:
-    transform var(--lx-duracion-rapida) var(--lx-curva-salida),
-    box-shadow var(--lx-duracion-media) var(--lx-curva-salida),
-    background-color var(--lx-duracion-rapida) var(--lx-curva-estandar);
-}
-.boton-lx--naranja {
-  background: var(--lx-color-naranja);
-  color: var(--lx-texto-sobre-naranja);
-}
-.boton-lx--naranja:hover,
-.boton-lx--naranja.es-hover {
-  background: var(--lx-color-naranja-hover);
-  box-shadow: var(--lx-halo-naranja);
-}
-.boton-lx--digital {
-  background: var(--lx-color-digital);
-  color: var(--lx-texto-sobre-digital);
-}
-.boton-lx--digital:hover,
-.boton-lx--digital.es-hover {
-  background: var(--lx-color-digital-hover);
-  box-shadow: var(--lx-halo-azul);
-}
-.boton-lx--cristal {
-  background: rgb(255 255 255 / 0.08);
-  color: var(--lx-texto-sobre-oscuro);
-  border: var(--lx-borde-cristal);
-}
-.boton-lx--cristal:hover,
-.boton-lx--cristal.es-hover {
-  background: rgb(255 255 255 / 0.14);
-}
-.boton-lx:active,
-.boton-lx.es-presionado {
-  transform: var(--lx-presionado-escala);
-}
-.boton-lx.es-foco {
-  outline: var(--lx-foco-ancho) solid var(--lx-foco-oscuro);
-  outline-offset: var(--lx-foco-separacion);
-}
-.boton-lx:disabled {
-  background: var(--lx-deshabilitado-fondo-oscuro);
-  color: var(--lx-deshabilitado-texto-oscuro);
-  border-color: rgb(255 255 255 / 0.08);
-  cursor: not-allowed;
-  box-shadow: none;
-  transform: none;
+/* Tabla de estados de botón. */
+.desplazable {
+  overflow-x: auto;
+  border-radius: var(--lx-radio-panel);
 }
 .estados-boton {
   display: grid;
-  grid-template-columns: 8rem repeat(5, minmax(0, 1fr));
+  grid-template-columns: 9rem repeat(5, minmax(0, 1fr));
   gap: var(--lx-espacio-3);
   align-items: center;
-  padding: var(--lx-espacio-5);
+  min-width: 860px;
 }
 .estados-boton .encabezado {
   font-size: var(--lx-texto-xs);
-  color: var(--lx-texto-sobre-oscuro-suave);
+  color: var(--lx-ctx-texto-suave);
+}
+/* Estados forzados solo para revisión estática. */
+.es-hover.lx-boton {
+  background: var(--lx-boton-hover);
+  box-shadow: var(--lx-boton-halo);
+}
+.es-foco.lx-boton {
+  outline: var(--lx-foco-ancho) solid var(--lx-ctx-foco);
+  outline-offset: var(--lx-foco-separacion);
+}
+.es-presionado.lx-boton {
+  transform: var(--lx-presionado-escala);
+}
+.lx-control.es-foco {
+  border-color: var(--lx-ctx-foco);
+  box-shadow: 0 0 0 var(--lx-foco-ancho) color-mix(in srgb, var(--lx-ctx-foco) 35%, transparent);
 }
 
-/* Superficies sobre imagen para apreciar el cristal. */
 .fondo-imagen {
   padding: var(--lx-espacio-5);
   border-radius: var(--lx-radio-banner);
@@ -213,15 +157,10 @@ body {
 }
 .superficie-ejemplo {
   padding: var(--lx-espacio-5);
-  min-height: 170px;
+  min-height: 150px;
 }
-
-/* Sombras e iluminación. */
 .zona-clara {
-  background: var(--lx-color-superficie-clara);
-  color: var(--lx-texto-sobre-claro);
   padding: var(--lx-espacio-5);
-  border-radius: var(--lx-radio-banner);
 }
 .elevacion {
   background: var(--lx-color-blanco);
@@ -230,7 +169,7 @@ body {
   text-align: center;
 }
 .luz {
-  min-height: 150px;
+  min-height: 120px;
   padding: var(--lx-espacio-5);
   border-radius: var(--lx-radio-tarjeta);
   background-color: var(--lx-color-profundidad);
@@ -245,160 +184,21 @@ body {
 .luz--digital {
   background-image: var(--lx-luz-digital);
 }
-
-/* Tarjetas de acceso. */
-.tarjeta-acceso {
-  padding: var(--lx-espacio-5);
-  border-radius: var(--lx-radio-tarjeta);
-  min-height: 160px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--lx-espacio-2);
-  cursor: pointer;
-}
-.tarjeta-acceso .icono {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: rgb(83 199 255 / 0.16);
-  color: var(--lx-color-luz);
-}
-.tarjeta-acceso .icono--naranja {
-  background: rgb(255 161 38 / 0.16);
-  color: var(--lx-color-naranja);
-}
-.tarjeta-acceso .ir {
-  margin-top: auto;
-  color: var(--lx-color-luz);
-  font-weight: var(--lx-peso-semi);
-  font-size: var(--lx-texto-sm);
-}
-.tarjeta-experiencia {
-  border-radius: var(--lx-radio-panel);
-}
-.tarjeta-experiencia .portada {
-  height: 160px;
-  background:
+.portada-ejemplo {
+  background-image:
     linear-gradient(180deg, rgb(6 22 43 / 0) 40%, rgb(16 48 92 / 0.95) 100%),
-    url('../../public/images/inicio-campus.webp') center 30% / cover;
+    url('../../public/images/inicio-campus.webp');
 }
-.tarjeta-experiencia .cuerpo {
-  padding: var(--lx-espacio-4) var(--lx-espacio-5) var(--lx-espacio-5);
-}
-.tarjeta-experiencia .lx-ceja {
-  color: var(--lx-color-naranja);
-}
-.tarjeta-experiencia .boton-lx {
-  width: 100%;
-  margin-top: var(--lx-espacio-3);
-}
-
-/* Estados visuales. */
-.insignia {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 12px;
-  border-radius: var(--lx-radio-pildora);
-  font-size: var(--lx-texto-sm);
-  font-weight: var(--lx-peso-semi);
-  border: 1px solid currentColor;
-}
-.insignia::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.insignias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lx-espacio-2);
-}
-.insignia--programada {
-  color: var(--lx-texto-sobre-oscuro-suave);
-}
-.insignia--disponible {
-  color: var(--lx-color-luz);
-}
-.insignia--curso {
-  color: var(--lx-color-naranja);
-}
-.insignia--agotado {
-  color: var(--lx-aviso-oscuro);
-}
-.insignia--finalizada {
-  color: var(--lx-exito-oscuro);
-}
-.insignia--cerrada {
-  color: #8ea2bd;
-}
-.aviso-lx {
-  padding: var(--lx-espacio-3) var(--lx-espacio-4);
-  border-radius: var(--lx-radio-control);
-  border: 1px solid currentColor;
-  font-size: var(--lx-texto-sm);
-}
-.aviso-lx strong {
-  margin-right: 6px;
-}
-.aviso-lx--exito {
-  color: var(--lx-exito);
-  background: var(--lx-exito-fondo);
-}
-.aviso-lx--aviso {
-  color: var(--lx-aviso);
-  background: var(--lx-aviso-fondo);
-}
-.aviso-lx--error {
-  color: var(--lx-error);
-  background: var(--lx-error-fondo);
-}
-.aviso-lx--info {
-  color: var(--lx-info);
-  background: var(--lx-info-fondo);
-}
-.campo-lx {
+.esqueletos {
   display: grid;
-  gap: 6px;
-  font-size: var(--lx-texto-sm);
-  font-weight: var(--lx-peso-semi);
-}
-.campo-lx input {
-  min-height: var(--lx-control-md);
-  border-radius: var(--lx-radio-control);
-  border: 1px solid #bbc7d8;
-  padding: 0 var(--lx-espacio-3);
-  font: inherit;
-  color: var(--lx-texto-sobre-claro);
-  background: var(--lx-color-blanco);
-}
-.campo-lx input.es-foco {
-  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
-  outline-offset: 2px;
-}
-.campo-lx input[aria-invalid='true'] {
-  border-color: var(--lx-error);
-}
-.campo-lx small {
-  font-weight: var(--lx-peso-normal);
+  gap: var(--lx-espacio-2);
 }
 .nota {
   font-size: var(--lx-texto-sm);
 }
-.desplazable {
-  overflow-x: auto;
-  border-radius: var(--lx-radio-panel);
-}
 @media (max-width: 900px) {
   .bienvenida {
     grid-template-columns: 1fr;
-  }
-  .estados-boton {
-    min-width: 760px;
   }
 }
 @media (max-width: 600px) {
@@ -409,13 +209,12 @@ body {
     flex-wrap: wrap;
     padding: var(--lx-espacio-4);
   }
-  .cabecera .controles {
+  .cabecera .lx-grupo-acciones {
     margin-left: 0;
     width: 100%;
   }
-  .cabecera .controles .boton-lx {
+  .cabecera .lx-grupo-acciones .lx-boton {
     flex: 1;
-    padding: 0 var(--lx-espacio-3);
   }
   .bienvenida {
     padding: var(--lx-espacio-5);
@@ -423,4 +222,7 @@ body {
   .fondo-imagen {
     padding: var(--lx-espacio-3);
   }
+}
+.muestra .lx-encabezado-seccion h2 {
+  margin: 0;
 }

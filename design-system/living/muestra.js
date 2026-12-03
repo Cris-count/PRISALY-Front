@@ -45,8 +45,28 @@
     ahorro.setAttribute('aria-pressed', String(activo));
   });
 
+  const modal = document.getElementById('modal');
+  document.getElementById('abrir-modal').addEventListener('click', function () {
+    modal.showModal();
+  });
+  ['cerrar-modal', 'confirmar-modal'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function () {
+      modal.close();
+    });
+  });
+
+  document.querySelectorAll('.lx-reflejo-cursor').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--lx-reflejo-x', ((e.clientX - r.left) / r.width) * 100 + '%');
+      el.style.setProperty('--lx-reflejo-y', ((e.clientY - r.top) / r.height) * 100 + '%');
+    });
+  });
+
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  document.getElementById('estado-movimiento').textContent = reducido
-    ? 'Movimiento reducido activo en este equipo: sin desplazamientos.'
-    : 'Con «reducir movimiento» del sistema, las duraciones pasan a 0 ms.';
+  const estado = document.getElementById('estado-movimiento');
+  if (estado)
+    estado.textContent = reducido
+      ? 'Movimiento reducido activo en este equipo: sin desplazamientos.'
+      : 'Con «reducir movimiento» del sistema, las duraciones pasan a 0 ms.';
 })();

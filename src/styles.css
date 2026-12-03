@@ -5,9 +5,10 @@
  * recursos oficiales de marca (logotipo, colores, tipografía). Cuando existan,
  * basta con reemplazar estos tokens.
  */
-/* PRISALY Living Experience (DC-UX-LIVING-01 V1): tokens `--lx-*` y superficies `lx-` opt-in. */
+/* PRISALY Living Experience (DC-UX-LIVING-01/02): tokens `--lx-*`, superficies y componentes `lx-` opt-in. */
 @import './styles/living/tokens.css';
 @import './styles/living/superficies.css';
+@import './styles/living/componentes.css';
 
 :root {
   --color-fondo: #f6f7f9;

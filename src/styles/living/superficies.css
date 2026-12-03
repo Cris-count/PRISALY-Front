@@ -162,12 +162,8 @@
 }
 
 .lx-texto-suave {
-  color: var(--lx-texto-sobre-oscuro-suave);
-}
-
-.lx-superficie .lx-texto-suave,
-.lx-cristal-claro .lx-texto-suave {
-  color: var(--lx-texto-sobre-claro-suave);
+  /* Contexto: claro u oscuro según la superficie contenedora (variables --lx-ctx-* de V2). */
+  color: var(--lx-ctx-texto-suave, var(--lx-texto-sobre-oscuro-suave));
 }
 
 /* Entrada única (no permanente): aparece y se asienta; se anula con reduced-motion. */
