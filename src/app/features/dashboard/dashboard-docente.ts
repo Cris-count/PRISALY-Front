@@ -12,6 +12,7 @@ import { EstructuraDocente } from './estructura-docente';
 import { ConstructorCasoEtapas } from '../academico/constructor-caso-etapas';
 import { PanelRubricaM3 } from '../academico/panel-rubrica-m3';
 import { RecorridoDocente } from '../academico/recorrido-docente';
+import { CabeceraModulo } from './cabecera-modulo';
 
 @Component({
   selector: 'app-dashboard-docente',
@@ -24,6 +25,7 @@ import { RecorridoDocente } from '../academico/recorrido-docente';
     ConstructorCasoEtapas,
     PanelRubricaM3,
     RecorridoDocente,
+    CabeceraModulo,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-docente.html',

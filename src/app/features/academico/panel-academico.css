@@ -11,6 +11,10 @@
   margin-block: var(--lx-espacio-5);
   color: var(--lx-texto-sobre-claro);
 }
+/* V6: dentro de una página de módulo Living el espaciado lo da la rejilla (.lx-modulo). */
+:host-context(.lx-modulo) {
+  margin-block: 0;
+}
 
 /* ── Superficies ──────────────────────────────────────────────────────── */
 .panel {
@@ -79,12 +83,69 @@ form {
     .fila,
     .campos,
     .tabla-desplazable,
+    .tabla-scroll,
     .tarjeta-pregunta,
     .pendientes
   ) {
   flex: 1 0 100%;
+  /* Sin esto, una tabla ancha ensancha el elemento flexible y desborda la página en móvil. */
+  min-width: 0;
   margin-block: 0;
 }
+.fila,
+.panel {
+  min-width: 0;
+}
+/* V6: persona en tablas (avatar con iniciales + nombre). */
+.persona {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+}
+
+/* V6: referencia técnica plegada (identificadores del servidor fuera de la lectura principal). */
+.referencia {
+  margin-block-start: var(--lx-espacio-1);
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.referencia > summary {
+  width: max-content;
+  cursor: pointer;
+}
+.referencia .mono {
+  display: block;
+  word-break: break-all;
+}
+.titulo-evaluacion {
+  padding-block-start: var(--lx-espacio-4);
+  border-block-start: 1px solid #dfe7f1;
+}
+
+/* V6: grupos de programación (ventana de disponibilidad / tiempo por estudiante). */
+.grupo-programacion {
+  flex: 1 0 100%;
+  display: grid;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+  padding: var(--lx-espacio-4);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+}
+.grupo-programacion > legend {
+  padding: 0 var(--lx-espacio-2);
+  font-weight: var(--lx-peso-fuerte);
+  color: var(--lx-color-institucional);
+}
+.grupo-programacion > p {
+  margin: 0;
+}
+.titulo-nueva-convocatoria {
+  padding-block-start: var(--lx-espacio-4);
+  border-block-start: 1px solid #dfe7f1;
+}
+
 /* V5: cada elemento de una lista editable (criterios y asociaciones de la rúbrica) es una tarjeta legible. */
 [formArrayName] > .campos {
   align-items: end;
@@ -317,6 +378,19 @@ table:not([class*='lx-']) {
   border: var(--lx-borde-claro);
   border-radius: var(--lx-radio-tarjeta);
 }
+/*
+ * V6: con espacio suficiente la tabla vuelve a ser tabla y ocupa todo el ancho (como bloque, el cuerpo no se
+ * estiraba). En pantallas estrechas sigue siendo un bloque con desplazamiento horizontal propio.
+ */
+@media (min-width: 64rem) {
+  .tabla {
+    display: table;
+  }
+}
+.tabla-scroll > .tabla {
+  display: table;
+  border: 0;
+}
 table:not([class*='lx-']) th {
   padding: var(--lx-espacio-3) var(--lx-espacio-4);
   background: var(--lx-color-superficie-clara);
@@ -326,12 +400,21 @@ table:not([class*='lx-']) th {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border-bottom: 1px solid #d6e0ec;
+  word-break: normal;
+}
+/* V6: los encabezados de columna no se parten letra a letra; la tabla se desplaza si no cabe. */
+table:not([class*='lx-']) thead th {
+  white-space: nowrap;
 }
 table:not([class*='lx-']) td {
   padding: var(--lx-espacio-3) var(--lx-espacio-4);
   border-bottom: 1px solid #e6ecf4;
   vertical-align: middle;
-  word-break: break-word;
+  /* V6: «overflow-wrap» no reduce el ancho mínimo de la columna (no parte palabras como «Gestionar»). */
+  overflow-wrap: break-word;
+}
+table:not([class*='lx-']) td :is(button, .boton) {
+  white-space: nowrap;
 }
 table:not([class*='lx-']) tbody tr:hover {
   background: #f6f9fd;

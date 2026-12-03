@@ -15,6 +15,7 @@ import { aFalloAcademico, mensajeFallo } from './academico-http';
 import { CAPACIDADES_DC99 } from './capacidades-dc99';
 import { EstudiantePersonal, EstudiantesPersonalApi } from './estudiantes-personal.api';
 import { accesoEstudianteHabilitado, textoAccesoEstudiante } from './panel-estudiantes-m1';
+import { inicialesNombre } from './panel-administracion-m1';
 
 type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
 
@@ -23,11 +24,13 @@ export function mensajeFalloEstudiantesDocente(e: unknown): string {
   const fallo = aFalloAcademico(e);
   let detalle: string;
   if (fallo.estado === 404 && fallo.codigo === null) {
-    detalle = 'El servidor de este entorno todavía no ofrece la gestión de estudiantes para docentes.';
+    detalle =
+      'El servidor de este entorno todavía no ofrece la gestión de estudiantes para docentes.';
   } else if (fallo.codigo === 'DUPLICATE_EMAIL') {
     detalle = 'Ya existe una cuenta con ese correo. Búscala por correo para seleccionarla.';
   } else if (fallo.codigo === 'FORBIDDEN') {
-    detalle = 'Tu cuenta no puede consultar estudiantes: se requiere un administrador o un docente activo con permiso para gestionar sesiones.';
+    detalle =
+      'Tu cuenta no puede consultar estudiantes: se requiere un administrador o un docente activo con permiso para gestionar sesiones.';
   } else if (fallo.codigo === 'STUDENT_ROLE_NOT_CONFIGURED' || fallo.codigo === 'ROLE_NOT_FOUND') {
     detalle = 'El rol ESTUDIANTE no está configurado en el servidor.';
   } else {
@@ -68,12 +71,16 @@ export class PanelEstudiantesDocente {
   protected readonly mostrarAlta = signal(false);
   protected readonly textoAcceso = textoAccesoEstudiante;
   protected readonly accesoHabilitado = accesoEstudianteHabilitado;
+  protected readonly iniciales = inicialesNombre;
   protected readonly totalElegidos = computed(() => this.elegidos().size);
 
   protected readonly formBusqueda = new FormGroup({
     q: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.maxLength(100), (c) => (String(c.value ?? '').trim().length < 2 ? { corto: true } : null)],
+      validators: [
+        Validators.maxLength(100),
+        (c) => (String(c.value ?? '').trim().length < 2 ? { corto: true } : null),
+      ],
     }),
   });
 
@@ -104,11 +111,15 @@ export class PanelEstudiantesDocente {
           this.resultados.set(lista);
           this.terminar(
             lista.length === 0
-              ? { tipo: 'info', texto: 'No hay estudiantes que coincidan. Puedes registrarlo abajo.' }
+              ? {
+                  tipo: 'info',
+                  texto: 'No hay estudiantes que coincidan. Puedes registrarlo abajo.',
+                }
               : null,
           );
         },
-        error: (e: unknown) => this.terminar({ tipo: 'error', texto: mensajeFalloEstudiantesDocente(e) }),
+        error: (e: unknown) =>
+          this.terminar({ tipo: 'error', texto: mensajeFalloEstudiantesDocente(e) }),
       });
   }
 
@@ -124,11 +135,18 @@ export class PanelEstudiantesDocente {
           this.formAlta.reset();
           this.mostrarAlta.set(false);
           // El registrado aparece en la lista (y, en modo selección, ya elegido).
-          this.resultados.update((l) => [e, ...(l ?? []).filter((x) => x.idEstudiante !== e.idEstudiante)]);
+          this.resultados.update((l) => [
+            e,
+            ...(l ?? []).filter((x) => x.idEstudiante !== e.idEstudiante),
+          ]);
           if (this.seleccionable()) this.alternar(e, true);
-          this.terminar({ tipo: 'exito', texto: `${e.nombre} registrado. ${textoAccesoEstudiante(e.estado)}` });
+          this.terminar({
+            tipo: 'exito',
+            texto: `${e.nombre} registrado. ${textoAccesoEstudiante(e.estado)}`,
+          });
         },
-        error: (e: unknown) => this.terminar({ tipo: 'error', texto: mensajeFalloEstudiantesDocente(e) }),
+        error: (e: unknown) =>
+          this.terminar({ tipo: 'error', texto: mensajeFalloEstudiantesDocente(e) }),
       });
   }
 

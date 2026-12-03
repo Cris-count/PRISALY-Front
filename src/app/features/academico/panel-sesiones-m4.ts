@@ -205,7 +205,8 @@ export class PanelSesionesM4 {
   protected readonly convocados = signal<readonly ConvocadoSesion[] | null>(null);
   protected readonly falloConvocados = signal<string | null>(null);
   protected readonly falloSeguimiento = signal(false);
-  protected readonly etiquetaParticipacion = (v: string) => etiquetaCatalogo(ETIQUETA_PARTICIPACION, v);
+  protected readonly etiquetaParticipacion = (v: string) =>
+    etiquetaCatalogo(ETIQUETA_PARTICIPACION, v);
   protected readonly etiquetaEvaluacion = (v: string) => etiquetaCatalogo(ETIQUETA_EVALUACION, v);
   protected readonly estados: readonly EstadoSesion[] = ['SinIniciar', 'EnCurso', 'Finalizado'];
 
@@ -215,7 +216,9 @@ export class PanelSesionesM4 {
     return (this.sesiones() ?? []).filter(
       (s) =>
         (estado === 'todas' || s.estado === estado) &&
-        (!q || s.titulo.toLowerCase().includes(q) || this.tituloCaso(s.casoId).toLowerCase().includes(q)),
+        (!q ||
+          s.titulo.toLowerCase().includes(q) ||
+          this.tituloCaso(s.casoId).toLowerCase().includes(q)),
     );
   });
 
@@ -226,9 +229,14 @@ export class PanelSesionesM4 {
     const conSeguimiento = vigentes.filter((c) => c.participacion);
     return {
       convocados: vigentes.length,
-      enCurso: conSeguimiento.filter((c) => c.participacion!.estadoParticipacion === 'PARTICIPACION_INICIADA').length,
-      finalizados: conSeguimiento.filter((c) => c.participacion!.estadoParticipacion === 'PARTICIPACION_FINALIZADA').length,
-      publicadas: conSeguimiento.filter((c) => c.participacion!.estadoEvaluacion === 'PUBLICADA').length,
+      enCurso: conSeguimiento.filter(
+        (c) => c.participacion!.estadoParticipacion === 'PARTICIPACION_INICIADA',
+      ).length,
+      finalizados: conSeguimiento.filter(
+        (c) => c.participacion!.estadoParticipacion === 'PARTICIPACION_FINALIZADA',
+      ).length,
+      publicadas: conSeguimiento.filter((c) => c.participacion!.estadoEvaluacion === 'PUBLICADA')
+        .length,
       seguimiento: this.seguimientoHabilitado && !this.falloSeguimiento(),
     };
   });
@@ -287,7 +295,9 @@ export class PanelSesionesM4 {
       .subscribe({
         next: ([convocatorias, filas]) => {
           if (this.seleccionada()?.id !== s.id) return;
-          const porConvocatoria = new Map((filas ?? []).map((f) => [f.idConvocatoria.toLowerCase(), f]));
+          const porConvocatoria = new Map(
+            (filas ?? []).map((f) => [f.idConvocatoria.toLowerCase(), f]),
+          );
           this.convocados.set(
             convocatorias.map((c) => ({
               convocatoria: c,
@@ -299,13 +309,20 @@ export class PanelSesionesM4 {
             [s.id]: convocatorias.filter(convocatoriaVigente).length,
           }));
         },
-        error: (e: unknown) => this.falloConvocados.set(partesM4(e, 'No se pudo consultar a los convocados.').texto),
+        error: (e: unknown) =>
+          this.falloConvocados.set(partesM4(e, 'No se pudo consultar a los convocados.').texto),
       });
   }
 
   protected readonly siguiente = SIGUIENTE_ESTADO;
   protected readonly admiteCambios = admiteCambios;
   protected readonly etiqueta = ETIQUETA_ESTADO;
+  /** DC-UX-LIVING-MASTER-01 (V6): insignia de cada estado de M4. */
+  protected readonly insignia: Readonly<Record<EstadoSesion, string>> = {
+    SinIniciar: 'lx-insignia lx-insignia--info',
+    EnCurso: 'lx-insignia lx-insignia--acento',
+    Finalizado: 'lx-insignia lx-insignia--neutra',
+  };
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly sesiones = signal<readonly SesionAcademica[] | null>(null);
   protected readonly seleccionada = signal<SesionAcademica | null>(null);
@@ -334,7 +351,9 @@ export class PanelSesionesM4 {
   /** Título del caso de una sesión, si es uno de los casos propios cargados; nunca el identificador. */
   protected tituloCaso(idCaso: string): string {
     const id = idCaso.toLowerCase();
-    return this.casos.casos().find((c) => c.idCaso.toLowerCase() === id)?.titulo ?? 'Caso publicado';
+    return (
+      this.casos.casos().find((c) => c.idCaso.toLowerCase() === id)?.titulo ?? 'Caso publicado'
+    );
   }
 
   protected cargarCasos(): void {
@@ -595,14 +614,17 @@ export class PanelSesionesM4 {
     if (
       this.hayDatosSinGuardar() &&
       !window.confirm('Hay datos sin guardar. ¿Quieres cambiar el caso de la sesión?')
-    ) return;
+    )
+      return;
     this.formCrear.controls.casoId.setValue(idCaso);
     this.formCrear.controls.casoId.markAsDirty();
     this.paramCaso.fijar(idCaso);
   }
 
   private hayDatosSinGuardar(): boolean {
-    return Object.entries(this.formCrear.controls).some(([nombre, campo]) => nombre !== 'casoId' && campo.dirty);
+    return Object.entries(this.formCrear.controls).some(
+      ([nombre, campo]) => nombre !== 'casoId' && campo.dirty,
+    );
   }
 
   @HostListener('window:beforeunload', ['$event'])

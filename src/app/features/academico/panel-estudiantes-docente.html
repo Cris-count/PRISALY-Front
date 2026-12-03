@@ -3,8 +3,8 @@
     {{ seleccionable() ? 'Elige a los estudiantes' : 'Estudiantes' }}
   </h2>
   <p class="etiqueta-real">
-    Busca por nombre o correo. Si el estudiante aún no tiene cuenta, regístralo: entrará con su correo y
-    un código de un solo uso, sin contraseña.
+    Busca por nombre o correo. Si el estudiante aún no tiene cuenta, regístralo: entrará con su
+    correo y un código de un solo uso, sin contraseña.
   </p>
 
   @if (!habilitada) {
@@ -52,7 +52,12 @@
     </form>
 
     @if (mostrarAlta()) {
-      <form class="fila" [formGroup]="formAlta" (ngSubmit)="registrar()" data-prueba="alta-estudiante-docente">
+      <form
+        class="fila"
+        [formGroup]="formAlta"
+        (ngSubmit)="registrar()"
+        data-prueba="alta-estudiante-docente"
+      >
         <h3>Registrar estudiante</h3>
         <div class="campos">
           <label
@@ -105,20 +110,46 @@
                       }
                     </td>
                   }
-                  <td>{{ e.nombre }}</td>
+                  <td>
+                    <span class="persona"
+                      ><span class="lx-avatar" aria-hidden="true">{{ iniciales(e.nombre) }}</span
+                      >{{ e.nombre }}</span
+                    >
+                  </td>
                   <td>{{ e.correo }}</td>
-                  <td>{{ textoAcceso(e.estado) }}</td>
+                  <td>
+                    <!-- V6: estado breve en la tabla; la explicación del acceso va una sola vez debajo. -->
+                    <span
+                      [class]="
+                        accesoHabilitado(e.estado)
+                          ? 'lx-insignia lx-insignia--exito'
+                          : 'lx-insignia lx-insignia--advertencia'
+                      "
+                      >{{
+                        accesoHabilitado(e.estado)
+                          ? 'Acceso habilitado'
+                          : 'Acceso no disponible · ' + e.estado
+                      }}</span
+                    >
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
+        <p class="nota">
+          Con acceso habilitado, el estudiante entra en «Ingresar como estudiante» con su correo y
+          recibe un código de un solo uso; no hay contraseña.
+        </p>
         @if (seleccionable()) {
           <p class="nota" aria-live="polite">Seleccionados: {{ totalElegidos() }}</p>
         }
       }
     } @else {
-      <p class="nota">Escribe al menos 2 caracteres del nombre o del correo y pulsa «Buscar» (máximo 20 resultados).</p>
+      <p class="nota">
+        Escribe al menos 2 caracteres del nombre o del correo y pulsa «Buscar» (máximo 20
+        resultados).
+      </p>
     }
   }
 </section>

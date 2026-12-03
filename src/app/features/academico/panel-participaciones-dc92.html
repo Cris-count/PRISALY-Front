@@ -11,8 +11,8 @@
     <p class="mensaje">Inicia sesión de personal para consultar las participaciones.</p>
   } @else {
     <p class="etiqueta-real">
-      Datos del servidor: solo el docente de la sesión ve a sus estudiantes convocados; la nota
-      aparece únicamente si está publicada.
+      Solo el docente de la sesión ve a sus estudiantes convocados. La nota aparece únicamente
+      cuando está publicada.
     </p>
 
     <div class="acciones">
@@ -74,138 +74,186 @@
           La sesión no tiene estudiantes convocados según el servidor.
         </p>
       } @else {
-        <table class="tabla" aria-label="Participaciones de la sesión">
-          <thead>
-            <tr>
-              <th>Estudiante</th>
-              <th>Convocatoria</th>
-              <th>Participación</th>
-              <th>Ingreso</th>
-              <th>Intentos</th>
-              <th>Intento considerado</th>
-              <th>Evaluación</th>
-              <th>Nota publicada</th>
-              <th>Acciones</th>
-              <th>Gestión</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (f of lista; track f.idConvocatoria) {
+        <div class="tabla-scroll">
+          <table class="tabla" aria-label="Participaciones de la sesión">
+            <thead>
               <tr>
-                <td>
-                  {{ f.nombreEstudiante ?? 'Sin nombre registrado' }}
-                  <span class="mono">{{ f.idEstudiante }}</span>
-                </td>
-                <td>
-                  {{ f.estadoConvocatoria ?? '—' }}
-                  @if (f.fechaRetiro) {
-                    <br />Retiro: {{ fecha(f.fechaRetiro) }}
-                  }
-                </td>
-                <td>{{ etiquetaParticipacion(f.estadoParticipacion) }}</td>
-                <td>{{ fecha(f.fechaIngreso) }}</td>
-                <td>{{ f.numeroIntentos }}</td>
-                <td>
-                  @if (f.idIntentoConsiderado) {
-                    <span class="mono">{{ f.idIntentoConsiderado }}</span>
-                    <br />{{ fecha(f.inicioIntento) }} – {{ fecha(f.finIntento) }}
-                  } @else if (f.estadoEvaluacion === 'SELECCION_PENDIENTE') {
-                    <span data-prueba="seleccion-dd04">
-                      Pendiente. La recuperación usa el intento que seleccione el docente.
-                    </span>
-                  } @else {
-                    —
-                  }
-                </td>
-                <td>{{ etiquetaEvaluacion(f.estadoEvaluacion) }}</td>
-                <td>
-                  @if (f.calificacionPublicada !== null) {
-                    {{ f.calificacionPublicada }}
-                    <br />{{ fecha(f.fechaPublicacion) }}
-                  } @else {
-                    —
-                  }
-                </td>
-                <td data-prueba="acciones-m6">
-                  @if (f.idIntentoConsiderado; as idIntento) {
-                    @if (f.estadoEvaluacion === 'SIN_EVALUAR' && f.estadoParticipacion === 'PARTICIPACION_FINALIZADA') {
-                      <button
-                        type="button"
-                        (click)="evaluar(idIntento)"
-                        [disabled]="accionEnCurso() !== null || !idCaso()"
-                        data-prueba="evaluar-intento"
-                      >
-                        {{ accionEnCurso() === idIntento ? 'Evaluando…' : 'Evaluar' }}
-                      </button>
-                    } @else if (f.estadoEvaluacion === 'EVALUADA_NO_PUBLICADA') {
-                      @if (notas()[idIntento] !== undefined) {
-                        <strong>{{ notas()[idIntento].toFixed(1) }}</strong><br />
-                      }
-                      <button
-                        type="button"
-                        (click)="liberar(idIntento)"
-                        [disabled]="accionEnCurso() !== null"
-                        data-prueba="liberar-nota"
-                      >
-                        {{ accionEnCurso() === idIntento ? 'Publicando…' : 'Publicar nota' }}
-                      </button>
-                    } @else if (f.estadoEvaluacion === 'PUBLICADA') {
-                      <span class="exito">✓ Publicada</span>
+                <th>Estudiante</th>
+                <th>Convocatoria</th>
+                <th>Participación</th>
+                <th>Ingreso</th>
+                <th>Intentos</th>
+                <th>Intento considerado</th>
+                <th>Evaluación</th>
+                <th>Nota publicada</th>
+                <th>Acciones</th>
+                <th>Gestión</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of lista; track f.idConvocatoria) {
+                <tr>
+                  <td>
+                    <strong>{{ f.nombreEstudiante ?? 'Sin nombre registrado' }}</strong>
+                    <!-- V6: el identificador queda como referencia técnica plegada, no como dato principal. -->
+                    <details class="referencia">
+                      <summary>Referencia</summary>
+                      <span class="mono">{{ f.idEstudiante }}</span>
+                    </details>
+                  </td>
+                  <td>
+                    {{ f.estadoConvocatoria ?? '—' }}
+                    @if (f.fechaRetiro) {
+                      <br />Retiro: {{ fecha(f.fechaRetiro) }}
+                    }
+                  </td>
+                  <td>{{ etiquetaParticipacion(f.estadoParticipacion) }}</td>
+                  <td>{{ fecha(f.fechaIngreso) }}</td>
+                  <td>{{ f.numeroIntentos }}</td>
+                  <td>
+                    @if (f.idIntentoConsiderado) {
+                      {{ fecha(f.inicioIntento) }} – {{ fecha(f.finIntento) }}
+                      <details class="referencia">
+                        <summary>Referencia</summary>
+                        <span class="mono">{{ f.idIntentoConsiderado }}</span>
+                      </details>
+                    } @else if (f.estadoEvaluacion === 'SELECCION_PENDIENTE') {
+                      <span data-prueba="seleccion-dd04">
+                        Pendiente. La recuperación usa el intento que seleccione el docente.
+                      </span>
                     } @else {
                       —
                     }
-                  } @else {
-                    —
-                  }
-                </td>
-                <td>
-                  <button type="button" class="secundario" (click)="gestionar(f)" data-prueba="gestionar-participacion">
-                    {{ gestionando() === f.idConvocatoria ? 'Cerrar' : 'Gestionar' }}
-                  </button>
-                </td>
-              </tr>
-              @if (gestionando() === f.idConvocatoria) {
-                <tr class="gestion" data-prueba="gestion-dc92">
-                  <td colspan="10">
-                    <label [for]="'gestion-' + f.idConvocatoria">Retroalimentación general o motivo de la acción</label>
-                    <textarea
-                      [id]="'gestion-' + f.idConvocatoria"
-                      rows="3"
-                      maxlength="2000"
-                      [value]="textoGestion()"
-                      (input)="escribir($event)"
-                    ></textarea>
-                    <div class="acciones">
-                      @if (f.idParticipacion) {
-                        <button type="button" (click)="ejecutar('retroalimentacion', f)" [disabled]="ocupadoGestion() || !textoGestion().trim()" data-prueba="guardar-retro">
-                          Guardar retroalimentación (RF-26)
+                  </td>
+                  <td>{{ etiquetaEvaluacion(f.estadoEvaluacion) }}</td>
+                  <td>
+                    @if (f.calificacionPublicada !== null) {
+                      {{ f.calificacionPublicada }}
+                      <br />{{ fecha(f.fechaPublicacion) }}
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td data-prueba="acciones-m6">
+                    @if (f.idIntentoConsiderado; as idIntento) {
+                      @if (
+                        f.estadoEvaluacion === 'SIN_EVALUAR' &&
+                        f.estadoParticipacion === 'PARTICIPACION_FINALIZADA'
+                      ) {
+                        <button
+                          type="button"
+                          (click)="evaluar(idIntento)"
+                          [disabled]="accionEnCurso() !== null || !idCaso()"
+                          data-prueba="evaluar-intento"
+                        >
+                          {{ accionEnCurso() === idIntento ? 'Evaluando…' : 'Evaluar' }}
                         </button>
+                      } @else if (f.estadoEvaluacion === 'EVALUADA_NO_PUBLICADA') {
+                        @if (notas()[idIntento] !== undefined) {
+                          <strong>{{ notas()[idIntento].toFixed(1) }}</strong
+                          ><br />
+                        }
+                        <button
+                          type="button"
+                          (click)="liberar(idIntento)"
+                          [disabled]="accionEnCurso() !== null"
+                          data-prueba="liberar-nota"
+                        >
+                          {{ accionEnCurso() === idIntento ? 'Publicando…' : 'Publicar nota' }}
+                        </button>
+                      } @else if (f.estadoEvaluacion === 'PUBLICADA') {
+                        <span class="exito">✓ Publicada</span>
+                      } @else {
+                        —
                       }
-                      @if (f.estadoParticipacion === 'AUSENTE_PENDIENTE_REVISION') {
-                        <button type="button" (click)="ejecutar('justificada', f)" [disabled]="ocupadoGestion()" data-prueba="ausencia-justificada">
-                          Ausencia justificada (RF-24)
-                        </button>
-                        <button type="button" (click)="ejecutar('no-justificada', f)" [disabled]="ocupadoGestion()" data-prueba="ausencia-no-justificada">
-                          Ausencia no justificada (RF-24)
-                        </button>
-                      }
-                      @if (f.estadoParticipacion === 'PARTICIPACION_FINALIZADA' && f.idParticipacion) {
-                        <button type="button" (click)="ejecutar('repeticion', f)" [disabled]="ocupadoGestion() || !textoGestion().trim()" data-prueba="autorizar-repeticion">
-                          Autorizar repetición excepcional (RF-25)
-                        </button>
-                      }
-                      @if (!f.fechaRetiro && f.estadoParticipacion !== 'RETIRADO') {
-                        <button type="button" class="peligro" (click)="ejecutar('retiro', f)" [disabled]="ocupadoGestion()" data-prueba="retirar-estudiante">
-                          Retirar de la convocatoria (RF-21)
-                        </button>
-                      }
-                    </div>
+                    } @else {
+                      —
+                    }
+                  </td>
+                  <td>
+                    <button
+                      type="button"
+                      class="secundario"
+                      (click)="gestionar(f)"
+                      data-prueba="gestionar-participacion"
+                    >
+                      {{ gestionando() === f.idConvocatoria ? 'Cerrar' : 'Gestionar' }}
+                    </button>
                   </td>
                 </tr>
+                @if (gestionando() === f.idConvocatoria) {
+                  <tr class="gestion" data-prueba="gestion-dc92">
+                    <td colspan="10">
+                      <label [for]="'gestion-' + f.idConvocatoria"
+                        >Retroalimentación general o motivo de la acción</label
+                      >
+                      <textarea
+                        [id]="'gestion-' + f.idConvocatoria"
+                        rows="3"
+                        maxlength="2000"
+                        [value]="textoGestion()"
+                        (input)="escribir($event)"
+                      ></textarea>
+                      <div class="acciones">
+                        @if (f.idParticipacion) {
+                          <button
+                            type="button"
+                            (click)="ejecutar('retroalimentacion', f)"
+                            [disabled]="ocupadoGestion() || !textoGestion().trim()"
+                            data-prueba="guardar-retro"
+                          >
+                            Guardar retroalimentación (RF-26)
+                          </button>
+                        }
+                        @if (f.estadoParticipacion === 'AUSENTE_PENDIENTE_REVISION') {
+                          <button
+                            type="button"
+                            (click)="ejecutar('justificada', f)"
+                            [disabled]="ocupadoGestion()"
+                            data-prueba="ausencia-justificada"
+                          >
+                            Ausencia justificada (RF-24)
+                          </button>
+                          <button
+                            type="button"
+                            (click)="ejecutar('no-justificada', f)"
+                            [disabled]="ocupadoGestion()"
+                            data-prueba="ausencia-no-justificada"
+                          >
+                            Ausencia no justificada (RF-24)
+                          </button>
+                        }
+                        @if (
+                          f.estadoParticipacion === 'PARTICIPACION_FINALIZADA' && f.idParticipacion
+                        ) {
+                          <button
+                            type="button"
+                            (click)="ejecutar('repeticion', f)"
+                            [disabled]="ocupadoGestion() || !textoGestion().trim()"
+                            data-prueba="autorizar-repeticion"
+                          >
+                            Autorizar repetición excepcional (RF-25)
+                          </button>
+                        }
+                        @if (!f.fechaRetiro && f.estadoParticipacion !== 'RETIRADO') {
+                          <button
+                            type="button"
+                            class="peligro"
+                            (click)="ejecutar('retiro', f)"
+                            [disabled]="ocupadoGestion()"
+                            data-prueba="retirar-estudiante"
+                          >
+                            Retirar de la convocatoria (RF-21)
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                }
               }
-            }
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
       }
     }
   }

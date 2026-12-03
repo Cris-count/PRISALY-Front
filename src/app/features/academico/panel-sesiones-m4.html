@@ -1,8 +1,7 @@
 <section class="panel" aria-labelledby="sesiones-m4-titulo">
   <h2 id="sesiones-m4-titulo">Programación de sesiones</h2>
   <p class="etiqueta-real">
-    Datos reales del servidor. Solo se admiten casos publicados; las transiciones las valida el
-    Backend.
+    Consulta tus sesiones, programa una nueva con un caso publicado y revisa el detalle de cada una.
   </p>
 
   @if (!sesionValida()) {
@@ -27,151 +26,219 @@
     }
 
     <div class="pestanas" role="tablist" aria-label="Espacios de sesiones">
-      <button type="button" role="tab" [attr.aria-selected]="vista() === 'mis-sesiones'" (click)="mostrar('mis-sesiones')" data-prueba="vista-mis-sesiones">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="vista() === 'mis-sesiones'"
+        (click)="mostrar('mis-sesiones')"
+        data-prueba="vista-mis-sesiones"
+      >
         Mis sesiones
       </button>
-      <button type="button" role="tab" [attr.aria-selected]="vista() === 'programar'" (click)="mostrar('programar')" data-prueba="vista-programar">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="vista() === 'programar'"
+        (click)="mostrar('programar')"
+        data-prueba="vista-programar"
+      >
         Programar sesión
       </button>
       @if (seleccionada(); as actual) {
-        <button type="button" role="tab" [attr.aria-selected]="vista() === 'detalle'" (click)="mostrar('detalle')" data-prueba="vista-detalle">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="vista() === 'detalle'"
+          (click)="mostrar('detalle')"
+          data-prueba="vista-detalle"
+        >
           Detalle: {{ actual.titulo }}
         </button>
       }
     </div>
 
     @if (vista() === 'mis-sesiones') {
-    <div class="fila" data-prueba="mis-sesiones">
-      <div class="filtros-sesiones">
-        <label
-          >Buscar por título o caso
-          <input type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" data-prueba="buscar-sesion" />
-        </label>
-        <label
-          >Estado
-          <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)" data-prueba="filtro-estado">
-            <option value="todas">Todos</option>
-            @for (e of estados; track e) {
-              <option [value]="e">{{ etiqueta[e] }}</option>
-            }
-          </select>
-        </label>
-        <button type="button" class="secundario" (click)="listar()" [disabled]="ocupado()">Actualizar</button>
-      </div>
-      @if (sesiones(); as lista) {
-        @if (lista.length === 0) {
-          <p data-prueba="sin-sesiones">Aún no tienes sesiones. Prográmalas en «Programar sesión».</p>
-        } @else {
-          <div class="tabla-scroll">
-          <table class="tabla" aria-label="Mis sesiones">
-            <thead>
-              <tr>
-                <th>Título</th>
-                <th>Caso</th>
-                <th>Inicio</th>
-                <th>Fin</th>
-                <th>Duración máx.</th>
-                <th>Estado</th>
-                <th>Convocados</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (s of visibles(); track s.id) {
-                <tr data-prueba="fila-sesion">
-                  <td>{{ s.titulo }}</td>
-                  <td>{{ tituloCaso(s.casoId) }}</td>
-                  <td>{{ fecha(s.fechaInicio) }}</td>
-                  <td>{{ fecha(s.fechaFin) }}</td>
-                  <td>{{ duracion(s.tiempoMaximoParticipacionSegundos) }}</td>
-                  <td>{{ etiqueta[s.estado] }}</td>
-                  <td data-prueba="convocados-sesion">{{ convocadosDe(s.id) }}</td>
-                  <td>
-                    <button type="button" (click)="consultar(s.id)" [disabled]="ocupado()">Ver detalle</button>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="8">Ninguna sesión coincide con la búsqueda.</td></tr>
+      <div class="fila" data-prueba="mis-sesiones">
+        <div class="filtros-sesiones">
+          <label
+            >Buscar por título o caso
+            <input
+              type="search"
+              [value]="busqueda()"
+              (input)="busqueda.set($any($event.target).value)"
+              data-prueba="buscar-sesion"
+            />
+          </label>
+          <label
+            >Estado
+            <select
+              [value]="filtroEstado()"
+              (change)="filtroEstado.set($any($event.target).value)"
+              data-prueba="filtro-estado"
+            >
+              <option value="todas">Todos</option>
+              @for (e of estados; track e) {
+                <option [value]="e">{{ etiqueta[e] }}</option>
               }
-            </tbody>
-          </table>
-          </div>
+            </select>
+          </label>
+          <button type="button" class="secundario" (click)="listar()" [disabled]="ocupado()">
+            Actualizar
+          </button>
+        </div>
+        @if (sesiones(); as lista) {
+          @if (lista.length === 0) {
+            <p data-prueba="sin-sesiones">
+              Aún no tienes sesiones. Prográmalas en «Programar sesión».
+            </p>
+          } @else {
+            <div class="tabla-scroll">
+              <table class="tabla" aria-label="Mis sesiones">
+                <thead>
+                  <tr>
+                    <th>Título</th>
+                    <th>Caso</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>Tiempo máx. por estudiante</th>
+                    <th>Estado</th>
+                    <th>Convocados</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (s of visibles(); track s.id) {
+                    <tr data-prueba="fila-sesion">
+                      <td>{{ s.titulo }}</td>
+                      <td>{{ tituloCaso(s.casoId) }}</td>
+                      <td>{{ fecha(s.fechaInicio) }}</td>
+                      <td>{{ fecha(s.fechaFin) }}</td>
+                      <td>{{ duracion(s.tiempoMaximoParticipacionSegundos) }}</td>
+                      <td>
+                        <span [class]="insignia[s.estado]">{{ etiqueta[s.estado] }}</span>
+                      </td>
+                      <td data-prueba="convocados-sesion">{{ convocadosDe(s.id) }}</td>
+                      <td>
+                        <button type="button" (click)="consultar(s.id)" [disabled]="ocupado()">
+                          Ver detalle
+                        </button>
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="8">Ninguna sesión coincide con la búsqueda.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         }
-      }
-    </div>
+      </div>
     }
 
     @if (vista() === 'programar') {
-    <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
-      <h3>Programar sesión</h3>
-      <p id="casos-programables">1. Elige el caso publicado de la sesión:</p>
-      @if (casosPublicados().length > 0) {
-        <div class="acciones" role="group" aria-labelledby="casos-programables" data-prueba="casos-publicados">
-          @for (c of casosPublicados(); track c.idCaso) {
-            <button type="button" (click)="usarCaso(c.idCaso)" [attr.aria-pressed]="casoParaProgramar() === c.idCaso">
-              {{ c.titulo }}
+      <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
+        <h3>Programar sesión</h3>
+        <p id="casos-programables">1. Elige el caso publicado de la sesión:</p>
+        @if (casosPublicados().length > 0) {
+          <div
+            class="acciones"
+            role="group"
+            aria-labelledby="casos-programables"
+            data-prueba="casos-publicados"
+          >
+            @for (c of casosPublicados(); track c.idCaso) {
+              <button
+                type="button"
+                (click)="usarCaso(c.idCaso)"
+                [attr.aria-pressed]="casoParaProgramar() === c.idCaso"
+              >
+                {{ c.titulo }}
+              </button>
+            }
+          </div>
+        } @else if (cargandoCasos()) {
+          <p role="status">Cargando tus casos…</p>
+        } @else {
+          <p class="mensaje" data-prueba="sin-casos-publicados">
+            Aún no tienes casos publicados. Crea y publica uno en «Casos académicos».
+          </p>
+        }
+        @if (falloCasos(); as f) {
+          <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
+        }
+        <p class="etiqueta-real" aria-live="polite" data-prueba="caso-elegido">
+          @if (tituloCasoElegido(); as t) {
+            Caso elegido: <strong>{{ t }}</strong>
+          } @else if (casoParaProgramar()) {
+            Caso elegido desde Casos académicos.
+          } @else {
+            Ningún caso elegido.
+          }
+          @if (listadoCasos) {
+            <button
+              type="button"
+              class="secundario"
+              (click)="cargarCasos()"
+              [disabled]="cargandoCasos()"
+            >
+              Actualizar casos
             </button>
           }
+        </p>
+        @if (casosNoPublicados().length > 0) {
+          <p class="etiqueta-real" data-prueba="casos-no-publicados">
+            Tus casos aún no publicados (no se pueden programar):
+            @for (c of casosNoPublicados(); track c.idCaso; let ultimo = $last) {
+              {{ c.titulo }} · {{ c.estado }}{{ ultimo ? '' : '; ' }}
+            }
+          </p>
+        }
+        <div class="campos">
+          <label>Título <input formControlName="titulo" maxlength="150" /></label>
+          <label>Lugar físico <input formControlName="lugarFisico" maxlength="200" /></label>
         </div>
-      } @else if (cargandoCasos()) {
-        <p role="status">Cargando tus casos…</p>
-      } @else {
-        <p class="mensaje" data-prueba="sin-casos-publicados">
-          Aún no tienes casos publicados. Crea y publica uno en «Casos académicos».
-        </p>
-      }
-      @if (falloCasos(); as f) {
-        <p class="mensaje error" role="status">No se pudieron cargar tus casos: {{ f }}</p>
-      }
-      <p class="etiqueta-real" aria-live="polite" data-prueba="caso-elegido">
-        @if (tituloCasoElegido(); as t) {
-          Caso elegido: <strong>{{ t }}</strong>
-        } @else if (casoParaProgramar()) {
-          Caso elegido desde Casos académicos.
-        } @else {
-          Ningún caso elegido.
-        }
-        @if (listadoCasos) {
-          <button type="button" class="secundario" (click)="cargarCasos()" [disabled]="cargandoCasos()">
-            Actualizar casos
-          </button>
-        }
-      </p>
-      @if (casosNoPublicados().length > 0) {
-        <p class="etiqueta-real" data-prueba="casos-no-publicados">
-          Tus casos aún no publicados (no se pueden programar):
-          @for (c of casosNoPublicados(); track c.idCaso; let ultimo = $last) {
-            {{ c.titulo }} · {{ c.estado }}{{ ultimo ? '' : '; ' }}
-          }
-        </p>
-      }
-      <div class="campos">
-        <label>Título <input formControlName="titulo" maxlength="150" /></label>
-        <label>Inicio <input formControlName="fechaInicio" type="datetime-local" /></label>
-        <label>Fin <input formControlName="fechaFin" type="datetime-local" /></label>
+        <!-- V6: la ventana de disponibilidad y el tiempo de cada estudiante son conceptos distintos. -->
+        <fieldset class="grupo-programacion" aria-describedby="ayuda-ventana">
+          <legend>2. Ventana de disponibilidad</legend>
+          <p id="ayuda-ventana" class="etiqueta-real">
+            Periodo en el que los estudiantes convocados pueden entrar a la experiencia.
+          </p>
+          <div class="campos">
+            <label>Inicio <input formControlName="fechaInicio" type="datetime-local" /></label>
+            <label>Fin <input formControlName="fechaFin" type="datetime-local" /></label>
+          </div>
+        </fieldset>
+        <fieldset class="grupo-programacion" aria-describedby="ayuda-tiempo">
+          <legend>3. Tiempo máximo de participación</legend>
+          <p id="ayuda-tiempo" class="etiqueta-real">
+            Tiempo del que dispone cada estudiante desde que inicia su intento, dentro de la
+            ventana.
+          </p>
+          <div class="campos">
+            <label
+              >Minutos por estudiante <input formControlName="minutosMaximos" type="number" min="1"
+            /></label>
+          </div>
+        </fieldset>
         <label
-          >Tiempo máximo de participación (minutos)
-          <input formControlName="minutosMaximos" type="number" min="1"
-        /></label>
-        <label>Lugar físico <input formControlName="lugarFisico" maxlength="200" /></label>
-      </div>
-      <label
-        >Mensaje para los estudiantes
-        <textarea formControlName="mensajePersonalizado" rows="2"></textarea>
-      </label>
-      @if (formCrear.touched && formCrear.invalid) {
-        <span class="error-campo">
-          @if (formCrear.hasError('rango')) {
-            La fecha de fin debe ser posterior al inicio.
-          } @else {
-            Elige un caso publicado e indica título, fechas y tiempo máximo.
-          }
-        </span>
-      }
-      <div class="acciones">
-        <button type="submit" [disabled]="ocupado()">Programar sesión</button>
-      </div>
-    </form>
+          >Mensaje para los estudiantes
+          <textarea formControlName="mensajePersonalizado" rows="2"></textarea>
+        </label>
+        @if (formCrear.touched && formCrear.invalid) {
+          <span class="error-campo">
+            @if (formCrear.hasError('rango')) {
+              La fecha de fin debe ser posterior al inicio.
+            } @else {
+              Elige un caso publicado e indica título, fechas y tiempo máximo.
+            }
+          </span>
+        }
+        <div class="acciones">
+          <button type="submit" [disabled]="ocupado()">Programar sesión</button>
+        </div>
+      </form>
     }
 
     @if (vista() === 'detalle' && seleccionada(); as s) {
@@ -189,10 +256,12 @@
             </tr>
             <tr>
               <th>Estado</th>
-              <td>{{ etiqueta[s.estado] }}</td>
+              <td>
+                <span [class]="insignia[s.estado]">{{ etiqueta[s.estado] }}</span>
+              </td>
             </tr>
             <tr>
-              <th>Inicio y fin planificados</th>
+              <th>Ventana de disponibilidad</th>
               <td>{{ fecha(s.fechaInicio) }} — {{ fecha(s.fechaFin) }}</td>
             </tr>
             @if (s.lugarFisico) {
@@ -216,7 +285,7 @@
               <td>{{ fecha(s.fechaFinReal) }}</td>
             </tr>
             <tr>
-              <th>Tiempo máximo</th>
+              <th>Tiempo máximo por estudiante</th>
               <td>{{ s.tiempoMaximoParticipacionSegundos / 60 }} min</td>
             </tr>
           </tbody>
@@ -228,24 +297,41 @@
             <p class="mensaje error" role="status">{{ f }}</p>
           } @else if (resumenConvocados(); as r) {
             <dl class="resumen-convocados" data-prueba="resumen-convocados">
-              <div><dt>Convocados</dt><dd>{{ r.convocados }}</dd></div>
+              <div>
+                <dt>Convocados</dt>
+                <dd>{{ r.convocados }}</dd>
+              </div>
               @if (r.seguimiento) {
-                <div><dt>Intentos en curso</dt><dd>{{ r.enCurso }}</dd></div>
-                <div><dt>Participaciones finalizadas</dt><dd>{{ r.finalizados }}</dd></div>
-                <div><dt>Notas publicadas</dt><dd>{{ r.publicadas }}</dd></div>
+                <div>
+                  <dt>Intentos en curso</dt>
+                  <dd>{{ r.enCurso }}</dd>
+                </div>
+                <div>
+                  <dt>Participaciones finalizadas</dt>
+                  <dd>{{ r.finalizados }}</dd>
+                </div>
+                <div>
+                  <dt>Notas publicadas</dt>
+                  <dd>{{ r.publicadas }}</dd>
+                </div>
               }
             </dl>
             @if (r.convocados === 0) {
               <p class="mensaje" data-prueba="sin-convocados">
                 @if (admiteCambios(s.estado)) {
-                  Esta sesión aún no tiene estudiantes convocados. Convócalos antes de iniciarla: después M4 ya no lo admite.
+                  Esta sesión aún no tiene estudiantes convocados. Convócalos antes de iniciarla:
+                  después M4 ya no lo admite.
                 } @else {
-                  Esta sesión no tiene estudiantes convocados y ya no admite convocatorias. Para convocar, programa una nueva sesión.
+                  Esta sesión no tiene estudiantes convocados y ya no admite convocatorias. Para
+                  convocar, programa una nueva sesión.
                 }
               </p>
             }
             @if (falloSeguimiento()) {
-              <p class="mensaje" role="status">No se pudo consultar el seguimiento de participación; se muestran solo las convocatorias.</p>
+              <p class="mensaje" role="status">
+                No se pudo consultar el seguimiento de participación; se muestran solo las
+                convocatorias.
+              </p>
             }
             @if ((convocados() ?? []).length > 0) {
               <div class="tabla-scroll">
@@ -266,12 +352,20 @@
                         <td>{{ c.convocatoria.estudianteNombre ?? 'Estudiante' }}</td>
                         <td>{{ c.convocatoria.estudianteCorreo ?? '—' }}</td>
                         <td>{{ estadoConvocatoria(c.convocatoria) }}</td>
-                        <td>{{ c.participacion ? etiquetaParticipacion(c.participacion.estadoParticipacion) : '—' }}</td>
+                        <td>
+                          {{
+                            c.participacion
+                              ? etiquetaParticipacion(c.participacion.estadoParticipacion)
+                              : '—'
+                          }}
+                        </td>
                         <td>{{ c.participacion ? c.participacion.numeroIntentos : '—' }}</td>
                         <td>
                           @if (c.participacion; as fp) {
                             {{ etiquetaEvaluacion(fp.estadoEvaluacion) }}
-                            @if (fp.calificacionPublicada !== null) { · {{ fp.calificacionPublicada }} }
+                            @if (fp.calificacionPublicada !== null) {
+                              · {{ fp.calificacionPublicada }}
+                            }
                           } @else {
                             —
                           }
@@ -286,10 +380,24 @@
             <p role="status">Consultando convocados…</p>
           }
           <div class="acciones">
-            <a class="boton" routerLink="/dashboard/convocatorias" [queryParams]="{ sesion: s.id }" data-prueba="ir-convocatorias">
-              {{ admiteCambios(s.estado) ? 'Convocar estudiantes' : 'Ver historial de convocatorias' }}
+            <a
+              class="boton"
+              routerLink="/dashboard/convocatorias"
+              [queryParams]="{ sesion: s.id }"
+              data-prueba="ir-convocatorias"
+            >
+              {{
+                admiteCambios(s.estado) ? 'Convocar estudiantes' : 'Ver historial de convocatorias'
+              }}
             </a>
-            <button type="button" class="secundario" (click)="cargarConvocados(s)" [disabled]="ocupado()">Actualizar convocados</button>
+            <button
+              type="button"
+              class="secundario"
+              (click)="cargarConvocados(s)"
+              [disabled]="ocupado()"
+            >
+              Actualizar convocados
+            </button>
           </div>
         </div>
 
@@ -334,7 +442,7 @@
         </div>
 
         <!-- FE-61 Fase 2 · DD-09/DD-11 + M6: evaluación de intentos, publicación y reporte CSV. -->
-        <h3 data-prueba="evaluacion-m6">Evaluación (M6) y reporte</h3>
+        <h3 data-prueba="evaluacion-m6" class="titulo-evaluacion">Evaluación y reporte</h3>
         <app-panel-participaciones-dc92 [idSesion]="s.id" [idCaso]="s.casoId" />
       </div>
     }

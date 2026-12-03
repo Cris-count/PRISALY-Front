@@ -1,8 +1,8 @@
 <section class="panel" aria-labelledby="convocatorias-m4-titulo">
   <h2 id="convocatorias-m4-titulo">Convocatorias</h2>
   <p class="etiqueta-real">
-    Datos reales del servidor. M4 solo admite convocatorias mientras la sesión está «Sin iniciar»; en
-    las sesiones iniciadas o finalizadas se conserva el historial.
+    Elige una sesión para consultar a sus convocados. Solo las sesiones sin iniciar admiten nuevas
+    convocatorias; en las demás se conserva el historial.
   </p>
 
   @if (!sesionValida()) {
@@ -37,7 +37,12 @@
           <p>No hay sesiones programadas.</p>
         } @else {
           <p id="sesiones-abiertas"><strong>Aceptan convocatorias</strong> (sin iniciar):</p>
-          <div class="acciones" role="group" aria-labelledby="sesiones-abiertas" data-prueba="sesiones-abiertas">
+          <div
+            class="acciones"
+            role="group"
+            aria-labelledby="sesiones-abiertas"
+            data-prueba="sesiones-abiertas"
+          >
             @for (s of abiertas(); track s.id) {
               <button
                 type="button"
@@ -48,12 +53,19 @@
                 {{ s.titulo }} · {{ etiqueta[s.estado] }}
               </button>
             } @empty {
-              <span class="etiqueta-real">Ninguna. Programa una sesión nueva en «Sesiones» para convocar.</span>
+              <span class="etiqueta-real"
+                >Ninguna. Programa una sesión nueva en «Sesiones» para convocar.</span
+              >
             }
           </div>
           @if (cerradas().length > 0) {
             <p id="sesiones-cerradas"><strong>Solo historial</strong> (iniciadas o finalizadas):</p>
-            <div class="acciones" role="group" aria-labelledby="sesiones-cerradas" data-prueba="sesiones-cerradas">
+            <div
+              class="acciones"
+              role="group"
+              aria-labelledby="sesiones-cerradas"
+              data-prueba="sesiones-cerradas"
+            >
               @for (s of cerradas(); track s.id) {
                 <button
                   type="button"
@@ -75,21 +87,26 @@
       <div class="fila">
         <h3>Convocatorias de «{{ s.titulo }}»</h3>
         <p class="etiqueta-real">
-          Caso <strong data-prueba="caso-de-sesion">{{ tituloCaso(s.casoId) }}</strong>. Las
-          convocatorias pertenecen a esta sesión. Elige a los estudiantes por nombre o correo.
+          Caso <strong data-prueba="caso-de-sesion">{{ tituloCaso(s.casoId) }}</strong
+          >. Las convocatorias pertenecen a esta sesión. Elige a los estudiantes por nombre o
+          correo.
         </p>
         @if (resultados().length > 0) {
           <div class="fila" data-prueba="resultado-convocatoria">
             <p><strong>Resultado por estudiante</strong></p>
             <ul class="resultado-convocatoria">
               @for (r of resultados(); track r.correo) {
-                <li [attr.data-resultado]="r.ok ? 'ok' : 'error'">{{ r.nombre }} · {{ r.correo }}: {{ r.texto }}</li>
+                <li [attr.data-resultado]="r.ok ? 'ok' : 'error'">
+                  {{ r.nombre }} · {{ r.correo }}: {{ r.texto }}
+                </li>
               }
             </ul>
           </div>
         }
         @if (convocatorias(); as lista) {
-          <p data-prueba="total-convocados">Convocados vigentes: <strong>{{ vigentes() }}</strong></p>
+          <p data-prueba="total-convocados">
+            Convocados vigentes: <strong>{{ vigentes() }}</strong>
+          </p>
           @if (lista.length === 0) {
             <p>La sesión no tiene estudiantes convocados.</p>
           } @else {
@@ -117,6 +134,7 @@
         }
 
         @if (admiteCambios(s.estado)) {
+          <h3 class="titulo-nueva-convocatoria">Nueva convocatoria</h3>
           <app-panel-estudiantes-docente
             [seleccionable]="true"
             [excluidos]="idsConvocados()"
@@ -126,8 +144,8 @@
             <div class="fila form-opcion" data-prueba="revision-convocatoria">
               <p>
                 <strong>Revisa la selección.</strong> Se convocará a {{ elegidos().length }}
-                {{ elegidos().length === 1 ? 'estudiante' : 'estudiantes' }} a «{{ s.titulo }}» y cada
-                uno recibirá la notificación por correo que registra PRISALY:
+                {{ elegidos().length === 1 ? 'estudiante' : 'estudiantes' }} a «{{ s.titulo }}» y
+                cada uno recibirá la notificación por correo que registra PRISALY:
               </p>
               <ul>
                 @for (e of elegidos(); track e.idEstudiante) {
@@ -135,10 +153,20 @@
                 }
               </ul>
               <div class="acciones">
-                <button type="button" (click)="convocar()" [disabled]="ocupado()" data-prueba="confirmar-convocatoria">
+                <button
+                  type="button"
+                  (click)="convocar()"
+                  [disabled]="ocupado()"
+                  data-prueba="confirmar-convocatoria"
+                >
                   Confirmar convocatoria
                 </button>
-                <button type="button" class="secundario" (click)="volverASeleccion()" [disabled]="ocupado()">
+                <button
+                  type="button"
+                  class="secundario"
+                  (click)="volverASeleccion()"
+                  [disabled]="ocupado()"
+                >
                   Volver a la selección
                 </button>
               </div>
@@ -157,9 +185,9 @@
           }
         } @else {
           <p class="mensaje" data-prueba="sesion-cerrada-convocatorias">
-            Esta sesión está «{{ etiqueta[s.estado] }}»: no admite nuevas convocatorias (M4 solo las acepta
-            antes de iniciarla). Arriba se conserva el historial de convocados. Para convocar a más
-            estudiantes con este caso, programa una sesión nueva en «Sesiones».
+            Esta sesión está «{{ etiqueta[s.estado] }}»: no admite nuevas convocatorias (M4 solo las
+            acepta antes de iniciarla). Arriba se conserva el historial de convocados. Para convocar
+            a más estudiantes con este caso, programa una sesión nueva en «Sesiones».
           </p>
         }
       </div>
