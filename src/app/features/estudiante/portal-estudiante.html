@@ -9,14 +9,25 @@
     </div>
     <div class="cuenta">
       <!-- C3: nombre y correo de la cuenta autenticada (M1). Sin respuesta, solo se afirma la sesión activa. -->
-      <span class="sesion" data-prueba="portal-sesion"><span class="punto" aria-hidden="true"></span>
+      @if (perfil(); as p) {
+        <span class="lx-avatar avatar-barra" aria-hidden="true">{{ iniciales(p.nombre) }}</span>
+      }
+      <span class="sesion" data-prueba="portal-sesion"
+        ><span class="punto" aria-hidden="true"></span>
         @if (perfil(); as p) {
-          <strong data-prueba="portal-nombre">{{ p.nombre }}</strong>&nbsp;·&nbsp;<span data-prueba="portal-correo">{{ p.correo }}</span>
+          <strong data-prueba="portal-nombre">{{ p.nombre }}</strong
+          >&nbsp;·&nbsp;<span data-prueba="portal-correo">{{ p.correo }}</span>
         } @else {
           Sesión de estudiante activa
         }
       </span>
-      <button type="button" class="salir" (click)="salir()" [disabled]="cerrandoSesion()" data-prueba="portal-salir">
+      <button
+        type="button"
+        class="salir"
+        (click)="salir()"
+        [disabled]="cerrandoSesion()"
+        data-prueba="portal-salir"
+      >
         {{ cerrandoSesion() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
       </button>
     </div>
@@ -37,8 +48,13 @@
     @switch (vista()) {
       @case ('convocatorias') {
         <section aria-labelledby="titulo-convocatorias">
-          <div class="encabezado">
-            <div>
+          <!-- DC-UX-LIVING-MASTER-01 (V7): bienvenida con el nombre real de /me; sin datos inventados. -->
+          <div class="encabezado bienvenida-portal lx-superficie-institucional">
+            <div class="bienvenida-texto">
+              <p class="ceja-portal">PRISALY · Psicología social</p>
+              @if (perfil(); as p) {
+                <p class="saludo" data-prueba="portal-saludo">Hola, {{ p.nombre }}</p>
+              }
               <h1 id="titulo-convocatorias">Mi espacio académico</h1>
               <p class="descripcion">Tus convocatorias y el estado de cada sesión académica.</p>
             </div>
@@ -63,14 +79,31 @@
               </div>
             } @else {
               <dl class="indicadores" data-prueba="portal-indicadores">
-                <div class="ind-todas"><dt>Convocatorias</dt><dd>{{ resumen().todas }}</dd></div>
-                <div class="ind-abiertas"><dt>Abiertas</dt><dd>{{ resumen().abiertas }}</dd></div>
-                <div class="ind-proximas"><dt>Próximas</dt><dd>{{ resumen().proximas }}</dd></div>
-                <div class="ind-cerradas"><dt>Cerradas o con plazo vencido</dt><dd>{{ resumen().cerradas }}</dd></div>
+                <div class="ind-todas">
+                  <dt>Convocatorias</dt>
+                  <dd>{{ resumen().todas }}</dd>
+                </div>
+                <div class="ind-abiertas">
+                  <dt>Abiertas</dt>
+                  <dd>{{ resumen().abiertas }}</dd>
+                </div>
+                <div class="ind-proximas">
+                  <dt>Próximas</dt>
+                  <dd>{{ resumen().proximas }}</dd>
+                </div>
+                <div class="ind-cerradas">
+                  <dt>Cerradas o con plazo vencido</dt>
+                  <dd>{{ resumen().cerradas }}</dd>
+                </div>
               </dl>
               <div class="filtros" role="group" aria-label="Filtrar convocatorias">
                 @for (f of filtros; track f.id) {
-                  <button type="button" class="filtro" [attr.aria-pressed]="filtro() === f.id" (click)="filtro.set(f.id)">
+                  <button
+                    type="button"
+                    class="filtro"
+                    [attr.aria-pressed]="filtro() === f.id"
+                    (click)="filtro.set(f.id)"
+                  >
                     {{ f.texto }} ({{ resumen()[f.id] }})
                   </button>
                 }
@@ -78,12 +111,30 @@
               <h2 class="seccion">Mis convocatorias</h2>
               <ul class="tarjetas">
                 @for (c of visibles(); track c.idConvocatoria) {
-                  <li class="tarjeta" data-prueba="portal-convocatoria">
+                  <li
+                    class="tarjeta"
+                    data-prueba="portal-convocatoria"
+                    [attr.data-etiqueta]="estadoSesion(c)"
+                  >
+                    <!-- V7: franja visual sin imágenes de escenarios (no hay capturas reales de MUNDO-24 en el repositorio). -->
+                    <div class="tarjeta-franja" aria-hidden="true">
+                      <svg viewBox="0 0 24 24">
+                        <path
+                          d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01M9 13h.01M15 13h.01"
+                        />
+                      </svg>
+                    </div>
                     <div class="tarjeta-cabecera">
-                      <h2 data-prueba="portal-titulo-convocatoria">{{ tituloDe(c) ?? 'Sesión académica' }}</h2>
-                      <span class="estado" [attr.data-estado]="vencida(c) ? 'PlazoVencido' : c.estadoSesion" data-prueba="portal-estado-sesion">{{
-                        estadoSesion(c)
-                      }}</span>
+                      <h2 data-prueba="portal-titulo-convocatoria">
+                        {{ tituloDe(c) ?? 'Sesión académica' }}
+                      </h2>
+                      <span
+                        class="estado"
+                        [attr.data-estado]="vencida(c) ? 'PlazoVencido' : c.estadoSesion"
+                        [attr.data-etiqueta]="estadoSesion(c)"
+                        data-prueba="portal-estado-sesion"
+                        >{{ estadoSesion(c) }}</span
+                      >
                     </div>
                     <dl class="datos">
                       <div>
@@ -95,26 +146,49 @@
                         <dd>{{ fecha(c.finPrevisto) }}</dd>
                       </div>
                       <div>
-                        <dt>Tiempo máximo</dt>
+                        <dt>Tiempo máximo de participación</dt>
                         <dd>{{ minutos(c.tiempoMaximoParticipacionSegundos) }}</dd>
                       </div>
                     </dl>
                     @if (intentosDe(c); as ic) {
                       <!-- C2a (D02): estado principal, estado del resultado y bandera de repetición, sin juzgar validez. -->
-                      <p class="estado-intento" data-prueba="portal-estado-intento" [attr.data-estado]="ic.estado">
+                      <p
+                        class="estado-intento"
+                        data-prueba="portal-estado-intento"
+                        [attr.data-estado]="ic.estado"
+                      >
                         Intento {{ ic.vigente.numeroIntento }}:
-                        {{ ic.estado === 'Finalizada' ? 'finalizado' : ic.estado === 'TiempoAgotado' ? 'tiempo agotado' : 'en curso' }}
-                        @if (ic.estado === 'EnCurso') { · hasta {{ fecha(ic.vigente.limiteTemporal) }} }
-                        @if (ic.estado === 'Finalizada' && resultados()[ic.vigente.idIntento]; as r) {
-                          <span data-prueba="portal-estado-resultado">· {{ r === 'publicado' ? 'Resultado publicado' : 'Resultado pendiente' }}</span>
+                        {{
+                          ic.estado === 'Finalizada'
+                            ? 'finalizado'
+                            : ic.estado === 'TiempoAgotado'
+                              ? 'tiempo agotado'
+                              : 'en curso'
+                        }}
+                        @if (ic.estado === 'EnCurso') {
+                          · hasta {{ fecha(ic.vigente.limiteTemporal) }}
                         }
-                        @if (ic.repeticion) { <span data-prueba="portal-repeticion">· Repetición</span> }
+                        @if (
+                          ic.estado === 'Finalizada' && resultados()[ic.vigente.idIntento];
+                          as r
+                        ) {
+                          <span data-prueba="portal-estado-resultado"
+                            >·
+                            {{
+                              r === 'publicado' ? 'Resultado publicado' : 'Resultado pendiente'
+                            }}</span
+                          >
+                        }
+                        @if (ic.repeticion) {
+                          <span data-prueba="portal-repeticion">· Repetición</span>
+                        }
                       </p>
                     }
                     <div class="acciones">
                       @if (vencida(c)) {
                         <p data-prueba="portal-plazo-vencido">
-                          El plazo para iniciar esta actividad terminó. Si ya la habías iniciado, puedes retomar tu intento.
+                          El plazo para iniciar esta actividad terminó. Si ya la habías iniciado,
+                          puedes retomar tu intento.
                         </p>
                         <button
                           type="button"
@@ -132,10 +206,17 @@
                           [disabled]="cargando()"
                           data-prueba="portal-entrar"
                         >
-                          {{ intentosDe(c)?.estado === 'Finalizada' ? 'Iniciar otro intento' : 'Iniciar o continuar' }}
+                          {{
+                            intentosDe(c)?.estado === 'Finalizada'
+                              ? 'Iniciar otro intento'
+                              : 'Iniciar o continuar'
+                          }}
                         </button>
                         @if (intentosDe(c)?.estado === 'Finalizada') {
-                          <p class="nota-contrato">Solo si tu docente habilitó una repetición; si no, el servidor lo indicará.</p>
+                          <p class="nota-contrato">
+                            Solo si tu docente habilitó una repetición; si no, el servidor lo
+                            indicará.
+                          </p>
                         }
                       } @else if (c.estadoSesion === 'SinIniciar') {
                         <p>Podrás participar cuando tu docente inicie la sesión.</p>
@@ -144,15 +225,15 @@
                       }
                       @if (intentosDe(c)?.vigente; as v) {
                         @if (v.estado === 'Finalizado') {
-                        <button
-                          type="button"
-                          class="secundario"
-                          (click)="verResultado(v.idIntento)"
-                          [disabled]="cargando()"
-                          data-prueba="portal-ver-resultado"
-                        >
-                          Ver resultado
-                        </button>
+                          <button
+                            type="button"
+                            class="secundario"
+                            (click)="verResultado(v.idIntento)"
+                            [disabled]="cargando()"
+                            data-prueba="portal-ver-resultado"
+                          >
+                            Ver resultado
+                          </button>
                         }
                       }
                     </div>
@@ -162,8 +243,8 @@
                 }
               </ul>
               <p class="nota-contrato" data-prueba="portal-nota-titulos">
-                El estado de tus intentos y el título del caso los informa el servidor; si una actividad todavía no tiene
-                intento, verás el horario y el estado de la sesión.
+                El estado de tus intentos y el título del caso los informa el servidor; si una
+                actividad todavía no tiene intento, verás el horario y el estado de la sesión.
               </p>
             }
           }
@@ -175,10 +256,13 @@
           <section aria-labelledby="titulo-exploracion" data-prueba="portal-exploracion">
             <div class="encabezado">
               <div>
-                <p class="etiqueta" data-prueba="portal-titulo-exploracion">Investigación del caso{{ tituloActual() ? ' · ' + tituloActual() : '' }}</p>
+                <p class="etiqueta" data-prueba="portal-titulo-exploracion">
+                  Investigación del caso{{ tituloActual() ? ' · ' + tituloActual() : '' }}
+                </p>
                 <h1 id="titulo-exploracion">Explora el caso y habla con los personajes</h1>
                 <p class="descripcion">
-                  Cuando termines de investigar, finaliza la investigación para pasar al cuestionario.
+                  Cuando termines de investigar, finaliza la investigación para pasar al
+                  cuestionario.
                   @if (intento()?.limiteTemporal) {
                     Tienes hasta {{ fecha(intento()!.limiteTemporal) }} para finalizar el intento.
                   }
@@ -193,34 +277,57 @@
             </div>
             @if (vencidoEnExploracion()) {
               <p class="aviso error" role="alert" data-prueba="portal-intento-vencido">
-                El tiempo máximo de este intento terminó el {{ fecha(intento()?.limiteTemporal ?? null) }} y el servidor ya
-                no permite pasar al cuestionario de este intento. Consulta con tu docente.
+                El tiempo máximo de este intento terminó el
+                {{ fecha(intento()?.limiteTemporal ?? null) }} y el servidor ya no permite pasar al
+                cuestionario de este intento. Consulta con tu docente.
               </p>
             }
 
-            <aside class="simulador" data-prueba="portal-simulador" [attr.data-estado]="simulador()">
+            <aside
+              class="simulador"
+              data-prueba="portal-simulador"
+              [attr.data-estado]="simulador()"
+            >
               <div>
                 <strong>Simulación 3D</strong>
                 @switch (simulador()) {
                   @case ('configuracion-pendiente') {
-                    <span>MUNDO-24 está pendiente de entrega y configuración en este equipo. Puedes leer los diálogos aquí.</span>
+                    <span
+                      >MUNDO-24 está pendiente de entrega y configuración en este equipo. Puedes
+                      leer los diálogos aquí.</span
+                    >
                   }
                   @case ('comprobando') {
-                    <span role="status">Comprobando la conexión con la sesión visual asignada…</span>
+                    <span role="status"
+                      >Comprobando la conexión con la sesión visual asignada…</span
+                    >
                   }
                   @case ('senalizacion-disponible') {
                     <span>La señalización responde. Abre la simulación para recorrer el caso.</span>
                   }
                   @default {
-                    <span>No fue posible conectar con el entorno 3D. Puedes leer los diálogos aquí.</span>
+                    <span
+                      >No fue posible conectar con el entorno 3D. Puedes leer los diálogos
+                      aquí.</span
+                    >
                   }
                 }
               </div>
               <div class="acciones">
-                <button type="button" class="secundario" (click)="comprobarSimulador()" [disabled]="simulador() === 'comprobando'">
+                <button
+                  type="button"
+                  class="secundario"
+                  (click)="comprobarSimulador()"
+                  [disabled]="simulador() === 'comprobando'"
+                >
                   Reintentar
                 </button>
-                <button type="button" (click)="abrirSimulador()" [disabled]="!visorQaHabilitado" data-prueba="portal-abrir-simulador">
+                <button
+                  type="button"
+                  (click)="abrirSimulador()"
+                  [disabled]="!visorQaHabilitado"
+                  data-prueba="portal-abrir-simulador"
+                >
                   Abrir simulación 3D
                 </button>
               </div>
@@ -228,10 +335,17 @@
 
             @for (i of intervenciones(); track i.id) {
               <article class="escenario" data-prueba="portal-intervencion">
-                <h2>{{ i.personaje }}@if (i.rol) {<span class="descripcion"> · {{ i.rol }}</span>}</h2>
+                <h2>
+                  {{ i.personaje }}
+                  @if (i.rol) {
+                    <span class="descripcion"> · {{ i.rol }}</span>
+                  }
+                </h2>
                 <p class="contexto">{{ i.espacio }}</p>
                 @for (l of i.lineas; track $index) {
-                  <p class="dialogo" data-prueba="portal-dialogo"><strong>{{ l.quien }}:</strong> {{ l.texto }}</p>
+                  <p class="dialogo" data-prueba="portal-dialogo">
+                    <strong>{{ l.quien }}:</strong> {{ l.texto }}
+                  </p>
                 }
               </article>
             } @empty {
@@ -239,16 +353,31 @@
             }
 
             @if (confirmandoInvestigacion()) {
-              <div class="aviso info" role="alertdialog" aria-labelledby="confirmar-investigacion" data-prueba="portal-confirmar-investigacion">
+              <div
+                class="aviso info"
+                role="alertdialog"
+                aria-labelledby="confirmar-investigacion"
+                data-prueba="portal-confirmar-investigacion"
+              >
                 <p id="confirmar-investigacion">
-                  <strong>¿Finalizar la investigación?</strong> Pasarás al cuestionario y ya no podrás volver a la
-                  investigación de este intento.
+                  <strong>¿Finalizar la investigación?</strong> Pasarás al cuestionario y ya no
+                  podrás volver a la investigación de este intento.
                 </p>
                 <div class="acciones">
-                  <button type="button" class="secundario" (click)="cancelarFinalizarInvestigacion()" [disabled]="cargando()">
+                  <button
+                    type="button"
+                    class="secundario"
+                    (click)="cancelarFinalizarInvestigacion()"
+                    [disabled]="cargando()"
+                  >
                     Seguir investigando
                   </button>
-                  <button type="button" (click)="finalizarInvestigacion()" [disabled]="cargando()" data-prueba="portal-confirmar-finalizar-investigacion">
+                  <button
+                    type="button"
+                    (click)="finalizarInvestigacion()"
+                    [disabled]="cargando()"
+                    data-prueba="portal-confirmar-finalizar-investigacion"
+                  >
                     {{ cargando() ? 'Abriendo el cuestionario…' : 'Sí, ir al cuestionario' }}
                   </button>
                 </div>
@@ -256,9 +385,15 @@
             }
 
             <div class="pie">
-              <button type="button" class="secundario" (click)="volver()" [disabled]="cargando()">Volver</button>
-              <button type="button" (click)="pedirFinalizarInvestigacion()" [disabled]="cargando() || confirmandoInvestigacion() || vencidoEnExploracion()"
-                data-prueba="portal-finalizar-investigacion">
+              <button type="button" class="secundario" (click)="volver()" [disabled]="cargando()">
+                Volver
+              </button>
+              <button
+                type="button"
+                (click)="pedirFinalizarInvestigacion()"
+                [disabled]="cargando() || confirmandoInvestigacion() || vencidoEnExploracion()"
+                data-prueba="portal-finalizar-investigacion"
+              >
                 Finalizar investigación
               </button>
             </div>
@@ -288,68 +423,69 @@
 
             @if (fase() === 'CUESTIONARIO') {
               <p class="nota-contrato" data-prueba="portal-investigacion-cerrada">
-                La investigación de este intento terminó: el simulador 3D ya no está disponible para él.
+                La investigación de este intento terminó: el simulador 3D ya no está disponible para
+                él.
               </p>
             } @else {
-            <aside
-              class="simulador"
-              data-prueba="portal-simulador"
-              [attr.data-estado]="simulador()"
-            >
-              <div>
-                <strong>Simulación 3D</strong>
-                @switch (simulador()) {
-                  @case ('configuracion-pendiente') {
-                    <span
-                      >MUNDO-24 está pendiente de entrega y configuración en este equipo. Puedes
-                      continuar con la actividad aquí.</span
-                    >
+              <aside
+                class="simulador"
+                data-prueba="portal-simulador"
+                [attr.data-estado]="simulador()"
+              >
+                <div>
+                  <strong>Simulación 3D</strong>
+                  @switch (simulador()) {
+                    @case ('configuracion-pendiente') {
+                      <span
+                        >MUNDO-24 está pendiente de entrega y configuración en este equipo. Puedes
+                        continuar con la actividad aquí.</span
+                      >
+                    }
+                    @case ('contexto-pendiente') {
+                      <span
+                        >Aún no hay una sesión visual asignada a este caso. Continúa con el
+                        recorrido académico.</span
+                      >
+                    }
+                    @case ('comprobando') {
+                      <span role="status"
+                        >Comprobando la conexión con la sesión visual asignada…</span
+                      >
+                    }
+                    @case ('senalizacion-disponible') {
+                      <span
+                        >La señalización responde. La conexión de Unreal y su integración académica
+                        todavía deben verificarse.</span
+                      >
+                    }
+                    @default {
+                      <span
+                        >No fue posible conectar con el entorno 3D. Tus respuestas y tu actividad
+                        académica siguen disponibles aquí.</span
+                      >
+                    }
                   }
-                  @case ('contexto-pendiente') {
-                    <span
-                      >Aún no hay una sesión visual asignada a este caso. Continúa con el recorrido
-                      académico.</span
-                    >
-                  }
-                  @case ('comprobando') {
-                    <span role="status"
-                      >Comprobando la conexión con la sesión visual asignada…</span
-                    >
-                  }
-                  @case ('senalizacion-disponible') {
-                    <span
-                      >La señalización responde. La conexión de Unreal y su integración académica
-                      todavía deben verificarse.</span
-                    >
-                  }
-                  @default {
-                    <span
-                      >No fue posible conectar con el entorno 3D. Tus respuestas y tu actividad
-                      académica siguen disponibles aquí.</span
-                    >
-                  }
-                }
-              </div>
-              <div class="acciones">
-                <button
-                  type="button"
-                  class="secundario"
-                  (click)="comprobarSimulador()"
-                  [disabled]="simulador() === 'comprobando'"
-                >
-                  Reintentar
-                </button>
-                <button
-                  type="button"
-                  (click)="abrirSimulador()"
-                  [disabled]="!visorQaHabilitado"
-                  title="Pendiente de entrega y asignación académica de MUNDO-24"
-                  data-prueba="portal-abrir-simulador"
-                >
-                  Abrir simulación 3D
-                </button>
-              </div>
-            </aside>
+                </div>
+                <div class="acciones">
+                  <button
+                    type="button"
+                    class="secundario"
+                    (click)="comprobarSimulador()"
+                    [disabled]="simulador() === 'comprobando'"
+                  >
+                    Reintentar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="abrirSimulador()"
+                    [disabled]="!visorQaHabilitado"
+                    title="Pendiente de entrega y asignación académica de MUNDO-24"
+                    data-prueba="portal-abrir-simulador"
+                  >
+                    Abrir simulación 3D
+                  </button>
+                </div>
+              </aside>
             }
 
             @if (c.caso.historia) {
@@ -404,18 +540,35 @@
             }
 
             @if (confirmandoFinalizar()) {
-              <div class="aviso info" role="alertdialog" aria-labelledby="confirmar-finalizar" data-prueba="portal-confirmar-finalizar-intento">
+              <div
+                class="aviso info"
+                role="alertdialog"
+                aria-labelledby="confirmar-finalizar"
+                data-prueba="portal-confirmar-finalizar-intento"
+              >
                 <p id="confirmar-finalizar">
-                  <strong>¿Finalizar el intento?</strong> Tus respuestas se enviarán y ya no podrás cambiarlas.
+                  <strong>¿Finalizar el intento?</strong> Tus respuestas se enviarán y ya no podrás
+                  cambiarlas.
                   @if (sinResponder() > 0) {
-                    Tienes {{ sinResponder() }} {{ sinResponder() === 1 ? 'pregunta' : 'preguntas' }} sin responder.
+                    Tienes {{ sinResponder() }}
+                    {{ sinResponder() === 1 ? 'pregunta' : 'preguntas' }} sin responder.
                   }
                 </p>
                 <div class="acciones">
-                  <button type="button" class="secundario" (click)="confirmandoFinalizar.set(false)" [disabled]="cargando()">
+                  <button
+                    type="button"
+                    class="secundario"
+                    (click)="confirmandoFinalizar.set(false)"
+                    [disabled]="cargando()"
+                  >
                     Seguir respondiendo
                   </button>
-                  <button type="button" (click)="finalizar()" [disabled]="cargando()" data-prueba="portal-confirmar-finalizar">
+                  <button
+                    type="button"
+                    (click)="finalizar()"
+                    [disabled]="cargando()"
+                    data-prueba="portal-confirmar-finalizar"
+                  >
                     {{ cargando() ? 'Finalizando…' : 'Sí, finalizar' }}
                   </button>
                 </div>

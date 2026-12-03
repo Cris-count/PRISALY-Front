@@ -1,3 +1,4 @@
+import { inicialesNombre } from '../academico/panel-administracion-m1';
 import { ContextoAcademicoUnreal, VISOR_QA_HABILITADO } from '../simulador/unreal/acceso-simulador';
 import {
   ChangeDetectionStrategy,
@@ -84,7 +85,10 @@ export function intentosPorConvocatoria(
 export type FiltroConvocatorias = 'todas' | 'abiertas' | 'proximas' | 'cerradas';
 
 /** Grupo de una convocatoria según los datos que M4 entrega al estudiante (sin estado de intento: no lo publica). */
-export function grupoConvocatoria(c: ConvocatoriaEstudiante, ahora: number): Exclude<FiltroConvocatorias, 'todas'> {
+export function grupoConvocatoria(
+  c: ConvocatoriaEstudiante,
+  ahora: number,
+): Exclude<FiltroConvocatorias, 'todas'> {
   if (c.estadoSesion === 'SinIniciar') return 'proximas';
   if (c.estadoSesion === 'EnCurso' && !plazoVencido(c, ahora)) return 'abiertas';
   return 'cerradas';
@@ -160,7 +164,10 @@ export function intervencionesDelGuion(n: NarrativaIntentoM5): IntervencionVista
     rol: persona.get(i.idPersonaje ?? '')?.rol ?? '',
     lineas: (i.dialogos ?? [])
       .filter((l) => typeof l.texto === 'string')
-      .map((l) => ({ quien: persona.get(l.idPersonaje ?? '')?.nombre ?? l.idPersonaje ?? '', texto: l.texto! })),
+      .map((l) => ({
+        quien: persona.get(l.idPersonaje ?? '')?.nombre ?? l.idPersonaje ?? '',
+        texto: l.texto!,
+      })),
   }));
 }
 
@@ -226,10 +233,16 @@ export class PortalEstudiante implements OnInit {
   protected readonly reloj = inject(RelojIntento);
   /** OBS-01.3: el límite del intento pasó en exploración; M5 rechazará la entrada al cuestionario (D-SIM-3). */
   protected readonly vencidoEnExploracion = computed(
-    () => this.fase() === 'EXPLORACION' && this.reloj.vencido() && this.reloj.intento() === this.intento()?.idIntento,
+    () =>
+      this.fase() === 'EXPLORACION' &&
+      this.reloj.vencido() &&
+      this.reloj.intento() === this.intento()?.idIntento,
   );
   protected readonly filtro = signal<FiltroConvocatorias>('todas');
-  protected readonly filtros: readonly { readonly id: FiltroConvocatorias; readonly texto: string }[] = [
+  protected readonly filtros: readonly {
+    readonly id: FiltroConvocatorias;
+    readonly texto: string;
+  }[] = [
     { id: 'todas', texto: 'Todas' },
     { id: 'abiertas', texto: 'Abiertas' },
     { id: 'proximas', texto: 'Próximas' },
@@ -239,16 +252,26 @@ export class PortalEstudiante implements OnInit {
   protected readonly resumen = computed(() => {
     const lista = this.convocatorias() ?? [];
     const ahora = this.ahora();
-    const cuenta = (g: FiltroConvocatorias) => lista.filter((c) => grupoConvocatoria(c, ahora) === g).length;
-    return { todas: lista.length, abiertas: cuenta('abiertas'), proximas: cuenta('proximas'), cerradas: cuenta('cerradas') };
+    const cuenta = (g: FiltroConvocatorias) =>
+      lista.filter((c) => grupoConvocatoria(c, ahora) === g).length;
+    return {
+      todas: lista.length,
+      abiertas: cuenta('abiertas'),
+      proximas: cuenta('proximas'),
+      cerradas: cuenta('cerradas'),
+    };
   });
   protected readonly visibles = computed(() => {
     const f = this.filtro();
     const ahora = this.ahora();
-    return (this.convocatorias() ?? []).filter((c) => f === 'todas' || grupoConvocatoria(c, ahora) === f);
+    return (this.convocatorias() ?? []).filter(
+      (c) => f === 'todas' || grupoConvocatoria(c, ahora) === f,
+    );
   });
   /** C3: nombre y correo de la cuenta de la sesión (M1). Se vacía al cerrar sesión. */
   protected readonly perfil = signal<PerfilEstudiante | null>(null);
+  /** V7: iniciales del nombre real para el avatar (misma regla que el directorio administrativo). */
+  protected readonly iniciales = inicialesNombre;
   /**
    * C2a: intentos propios según M5 (recuperables desde cualquier navegador). Sustituye al registro en `sessionStorage`.
    * `null` mientras no se haya podido consultar: entonces no se afirma ningún estado de intento.
@@ -335,7 +358,8 @@ export class PortalEstudiante implements OnInit {
           this.convocatorias.set(lista);
           this.cargando.set(false);
           this.cargarIntentosPropios();
-          const pendiente = this.reanudarSesion && lista.find((c) => c.idSesion === this.reanudarSesion);
+          const pendiente =
+            this.reanudarSesion && lista.find((c) => c.idSesion === this.reanudarSesion);
           this.reanudarSesion = null;
           if (pendiente) this.entrar(pendiente);
         },
@@ -384,7 +408,8 @@ export class PortalEstudiante implements OnInit {
       .resultado(idIntento)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (r) => this.resultados.update((m) => ({ ...m, [idIntento]: r ? 'publicado' : 'pendiente' })),
+        next: (r) =>
+          this.resultados.update((m) => ({ ...m, [idIntento]: r ? 'publicado' : 'pendiente' })),
         error: () => undefined,
       });
   }
@@ -406,7 +431,12 @@ export class PortalEstudiante implements OnInit {
     this.intento.set(intento);
     this.cargarTitulo(intento.idIntento);
     if (intento.estado === 'EnCurso')
-      this.reloj.registrar(intento.idIntento, intento.limiteTemporal, intento.ahoraServidor, intento.inicio);
+      this.reloj.registrar(
+        intento.idIntento,
+        intento.limiteTemporal,
+        intento.ahoraServidor,
+        intento.inicio,
+      );
     this.seleccion.set(
       Object.fromEntries(
         intento.respuestas.map((r) => [
@@ -436,7 +466,12 @@ export class PortalEstudiante implements OnInit {
         next: (f) => {
           this.fase.set(f?.fase ?? null);
           if (f && f.estadoIntento === 'EnCurso')
-            this.reloj.registrar(f.idIntento, f.limiteTemporal, f.ahoraServidor, intento.inicio ?? f.fechaInicioExploracion);
+            this.reloj.registrar(
+              f.idIntento,
+              f.limiteTemporal,
+              f.ahoraServidor,
+              intento.inicio ?? f.fechaInicioExploracion,
+            );
           if (f?.fase === 'EXPLORACION') this.abrirExploracion(intento.idIntento);
           else this.cargarContenido(intento.idIntento);
         },
@@ -458,7 +493,8 @@ export class PortalEstudiante implements OnInit {
         },
         error: (e: unknown) => {
           // La exploración se cerró en otra pestaña: se continúa con el cuestionario.
-          if (e instanceof FalloPortal && e.codigo === 'EXPLORACION_CERRADA') this.cargarContenido(idIntento);
+          if (e instanceof FalloPortal && e.codigo === 'EXPLORACION_CERRADA')
+            this.cargarContenido(idIntento);
           else this.fallo(e);
         },
       });
@@ -555,7 +591,9 @@ export class PortalEstudiante implements OnInit {
 
   /** DC-SIM-UX-03-R2: «Finalizar intento» es irreversible; se confirma y se avisa si quedan preguntas sin responder. */
   protected readonly confirmandoFinalizar = signal(false);
-  protected readonly sinResponder = computed(() => Math.max(0, this.totalPreguntas() - this.respondidas()));
+  protected readonly sinResponder = computed(() =>
+    Math.max(0, this.totalPreguntas() - this.respondidas()),
+  );
 
   protected pedirFinalizarIntento(): void {
     this.aviso.set(null);
@@ -658,7 +696,10 @@ export class PortalEstudiante implements OnInit {
       error: (e: unknown) => {
         this.cerrandoSesion.set(false);
         if (e instanceof FalloPortal && e.estado === 401) return limpiar();
-        this.aviso.set({ tipo: 'error', texto: 'No se pudo cerrar la sesión en el servidor. Inténtalo de nuevo.' });
+        this.aviso.set({
+          tipo: 'error',
+          texto: 'No se pudo cerrar la sesión en el servidor. Inténtalo de nuevo.',
+        });
       },
     });
   }
@@ -757,7 +798,10 @@ export class PortalEstudiante implements OnInit {
     // FE-UX-03 (obs. 2 de DC-OPS-81): sin sesión estudiantil (401) no se deja la estructura vacía; se vuelve
     // al acceso por código con un aviso. Es independiente de la sesión de personal.
     if (e instanceof FalloPortal && e.estado === 401) {
-      void this.router.navigate(['/estudiante/acceso'], { queryParams: { aviso: 'sesion-estudiante' }, replaceUrl: true });
+      void this.router.navigate(['/estudiante/acceso'], {
+        queryParams: { aviso: 'sesion-estudiante' },
+        replaceUrl: true,
+      });
       return;
     }
     this.aviso.set({ tipo: 'error', texto: mensajePortal(e, vencido) });
