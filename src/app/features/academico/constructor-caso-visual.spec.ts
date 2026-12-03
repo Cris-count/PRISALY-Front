@@ -115,8 +115,45 @@ describe('ConstructorCasoVisual (FE-UX-06)', () => {
     t.clic('guardar-narrativa');
     const alerta = t.raiz.querySelector('.mensaje.error') as HTMLElement;
     expect(alerta.getAttribute('role')).toBe('alert');
-    expect(alerta.textContent).toContain('Falta el diálogo del personaje.');
+    expect(alerta.textContent).toContain('Dra. López (');
+    expect(alerta.textContent).toContain('Falta el diálogo');
     expect(alerta.textContent).not.toContain('DIALOGO_REQUERIDO');
+    expect(alerta.textContent).not.toContain('personajes[0]');
+  });
+
+  it('DC-CIERRE-AJUSTE-01: guarda personajes sin diálogo como borrador y exige los diálogos para publicar', async () => {
+    const t = await crear();
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    t.escribir('nombre-hosp-npc-doctor', 'Dra. López');
+    expect(t.$('guardar-narrativa').disabled).toBeFalse(); // el diálogo pendiente no bloquea el borrador
+    const errores = t.$('errores-locales').textContent!;
+    expect(errores).toContain('Dra. López (');
+    expect(errores).toContain('obligatorio antes de publicar');
+    expect(errores).not.toContain('npc:');
+    t.clic('guardar-narrativa');
+    const doc = guardados[0] as { personajes: unknown[]; intervenciones: unknown[] };
+    expect(doc.personajes.length).toBe(1);
+    expect(doc.intervenciones).toEqual([]); // M3 admite 0 intervenciones; nunca se inventa un diálogo
+    expect(t.raiz.textContent).toContain('Completa los diálogos pendientes antes de publicar');
+    expect(t.$('publicar-narrativa').disabled).toBeTrue();
+    expect(t.$('estado-publicacion').textContent).toContain('cada personaje necesita su diálogo');
+    // Al volver a abrir el borrador, el personaje se conserva con el diálogo vacío.
+    expect((t.$('nombre-hosp-npc-doctor') as HTMLInputElement).value).toBe('Dra. López');
+    t.escribir('dialogo-hosp-npc-doctor', 'Buenos días.');
+    t.clic('guardar-narrativa');
+    expect(t.$('publicar-narrativa').disabled).toBeFalse();
+  });
+
+  it('DC-CIERRE-AJUSTE-01: el nombre sigue siendo obligatorio para guardar y se describe sin identificadores técnicos', async () => {
+    const t = await crear();
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    expect(t.$('guardar-narrativa').disabled).toBeTrue();
+    const errores = t.$('errores-locales').textContent!;
+    expect(errores).toContain('Personaje sin nombre · Médico');
+    expect(errores).toContain('Falta el nombre del personaje.');
+    expect(errores).not.toContain('npc:');
   });
 
   it('DC-DIA-INTEGRACION-03: publica solo lo guardado y, tras publicar, sigue mostrando el guion publicado', async () => {

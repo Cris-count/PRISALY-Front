@@ -318,7 +318,7 @@ export const contarIntervenciones = (dialogo: string) =>
           <button
             type="button"
             (click)="guardar()"
-            [disabled]="bloqueado() || erroresLocales().length > 0 || !hayCambios()"
+            [disabled]="bloqueado() || erroresGuardado().length > 0 || !hayCambios()"
             data-prueba="guardar-narrativa"
           >
             Guardar en el caso
@@ -358,6 +358,9 @@ export const contarIntervenciones = (dialogo: string) =>
               Aún no hay guion publicado: los estudiantes solo lo reciben después de publicarlo.
             }
             Publica antes de programar la sesión; después el guion queda bloqueado.
+            @if (faltanDialogos()) {
+              Para publicar, cada personaje necesita su diálogo.
+            }
           </p>
         }
         @if (muestra('vista-previa')) {
@@ -460,6 +463,17 @@ export class ConstructorCasoVisual {
     return cat ? validarSeleccion(cat, this.seleccion()) : [];
   });
 
+  /**
+   * DC-CIERRE-AJUSTE-01: lo que impide GUARDAR el borrador. Un diálogo pendiente no lo bloquea (M3 acepta personajes
+   * sin intervención); sí bloquea publicar, porque `puedePublicar` exige `erroresLocales()` vacío.
+   */
+  protected readonly erroresGuardado = computed(() =>
+    this.erroresLocales().filter((e) => e.codigo !== 'DIALOGO_REQUERIDO'),
+  );
+  protected readonly faltanDialogos = computed(() =>
+    this.erroresLocales().some((e) => e.codigo === 'DIALOGO_REQUERIDO'),
+  );
+
   /** Cambios sin guardar: el guion que saldría del formulario frente al que devolvió el servidor (misma normalización). */
   protected readonly hayCambios = computed(() => {
     const cat = this.catalogo()?.catalogo;
@@ -499,7 +513,11 @@ export class ConstructorCasoVisual {
 
   /** Solo se publica un borrador ya guardado y sin cambios pendientes: lo publicado es exactamente lo guardado. */
   protected readonly puedePublicar = computed(
-    () => !this.bloqueado() && this.guardado()?.estado === 'Borrador' && !this.hayCambios(),
+    () =>
+      !this.bloqueado() &&
+      this.guardado()?.estado === 'Borrador' &&
+      !this.hayCambios() &&
+      this.erroresLocales().length === 0,
   );
 
   protected readonly etapas = computed<Etapa[]>(() => {
@@ -625,16 +643,34 @@ export class ConstructorCasoVisual {
       PUESTO_DUPLICADO: 'Ese puesto ya está ocupado.',
       EDIFICIO_NO_SELECCIONADO: 'El personaje pertenece a un edificio no elegido.',
       NOMBRE_REQUERIDO: 'Falta el nombre del personaje.',
-      DIALOGO_REQUERIDO: 'Falta el diálogo del personaje.',
+      DIALOGO_REQUERIDO:
+        'Falta el diálogo: puedes guardar el borrador, pero es obligatorio antes de publicar.',
       TEXTO_DEMASIADO_LARGO: 'Cada intervención admite hasta 1000 caracteres.',
       MARCADO_NO_PERMITIDO: 'El texto no puede contener etiquetas.',
     };
-    return `${textos[e.codigo] ?? e.codigo} (${e.campo})`;
+    const lugar = this.nombreLegible(e.campo);
+    return `${lugar ? lugar + ': ' : ''}${textos[e.codigo] ?? e.codigo}`;
+  }
+
+  /** DC-CIERRE-AJUSTE-01: nombre comprensible del personaje o edificio en lugar de su identificador técnico. */
+  private nombreLegible(campo: string): string {
+    const cat = this.catalogo()?.catalogo;
+    if (!cat || campo === 'edificios') return '';
+    const edificio = cat.edificios.find((x) => x.clave === campo);
+    if (edificio) return edificio.nombre;
+    const indice = /^personajes\[(\d+)\]/.exec(campo);
+    const clave = indice ? this.seleccion().personajes[Number(indice[1])]?.puesto : campo;
+    const puesto = cat.puestos.find((x) => x.clave === clave);
+    if (!puesto) return campo;
+    const nombre = this.personajes()[puesto.clave]?.nombre.trim();
+    const sitio = cat.edificios.find((x) => x.clave === puesto.edificio)?.nombre ?? '';
+    const modelo = this.modelos[puesto.modelo] ?? puesto.modelo;
+    return nombre ? `${nombre} (${sitio})` : `Personaje sin nombre · ${modelo}, ${sitio}`;
   }
 
   protected guardar(): void {
     const cat = this.catalogo()?.catalogo;
-    if (!cat || this.bloqueado() || this.erroresLocales().length) return;
+    if (!cat || this.bloqueado() || this.erroresGuardado().length) return;
     const idCaso = this.idCaso();
     this.ocupado.set(true);
     this.aviso.set(null);
@@ -651,8 +687,9 @@ export class ConstructorCasoVisual {
           this.ocupado.set(false);
           this.aviso.set({
             tipo: 'exito',
-            texto:
-              'Caso guardado y verificado en el servidor. Publícalo para que lo reciban los estudiantes.',
+            texto: this.faltanDialogos()
+              ? 'Borrador guardado y verificado en el servidor. Completa los diálogos pendientes antes de publicar.'
+              : 'Caso guardado y verificado en el servidor. Publícalo para que lo reciban los estudiantes.',
           });
         },
         error: (e: unknown) => this.fallar(e),
