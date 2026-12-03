@@ -191,3 +191,8 @@ a:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* DC-UX-LIVING-MASTER-01 (V5–V6): página de módulo operativa (cabecera en app-cabecera-modulo). */
+.espacio-docente {
+  padding-block-end: var(--lx-espacio-6);
+}

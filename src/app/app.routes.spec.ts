@@ -33,17 +33,18 @@ describe('Rutas públicas de presentación', () => {
   // DC-SIM-LIMPIEZA-01: las direcciones del simulador 2D/2.5D retirado llevan al visor de MUNDO-24.
   const RUTAS_SIMULADOR = ['/simulador', '/simulador-unreal', '/simulador-tecnico-2d5', '/simulador-integrado'];
 
-  for (const ruta of ['/', '/login', '/dashboard', ...RUTAS_SIMULADOR, '/ruta-inexistente']) {
+  for (const ruta of ['/', '/acceso', '/login', '/dashboard', ...RUTAS_SIMULADOR, '/ruta-inexistente']) {
     it(`resuelve ${ruta} hacia el inicio público sin atribuir identidad ni iniciar intentos`, async () => {
       const harness = await RouterTestingHarness.create(ruta);
       const esUnreal = RUTAS_SIMULADOR.includes(ruta);
       const esDashboard = ruta === '/dashboard';
       expect(TestBed.inject(Router).url).toBe(
-        ruta === '/' ? '/acceso' : esUnreal ? '/simulador-unreal' : esDashboard ? '/dashboard' : '/login',
+        // DC-UX-LIVING-02 (V3): la raíz abre la escena unificada de acceso.
+        esUnreal ? '/simulador-unreal' : esDashboard ? '/dashboard' : '/login',
       );
       expect(
         harness.routeNativeElement?.querySelector(
-          ruta === '/' ? 'h1' : esUnreal ? '#titulo-disponibilidad' : esDashboard ? '#bienvenida-dashboard' : 'form',
+          esUnreal ? '#titulo-disponibilidad' : esDashboard ? '#bienvenida-dashboard' : 'form',
         ),
       ).not.toBeNull();
       for (const operacion of Object.values(gateway)) {

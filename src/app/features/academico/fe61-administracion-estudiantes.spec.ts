@@ -35,6 +35,7 @@ describe('FE-61 capacidades DC-99', () => {
       reporteParticipacion: false,
       participacionHttp: false,
       listadoCasos: false,
+      recuperacionValores: false,
     });
     expect(
       leerCapacidadesDc99({
@@ -51,6 +52,7 @@ describe('FE-61 capacidades DC-99', () => {
       reporteParticipacion: false,
       participacionHttp: false,
       listadoCasos: false,
+      recuperacionValores: false,
     });
     expect(leerCapacidadesDc99({ participacionHttp: true }).participacionHttp).toBeTrue();
   });
@@ -64,6 +66,7 @@ describe('FE-61 capacidades DC-99', () => {
       reporteParticipacion: false,
       participacionHttp: false,
       listadoCasos: false,
+      recuperacionValores: false,
     });
   });
 });

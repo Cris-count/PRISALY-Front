@@ -1,0 +1,35 @@
+2026-12-02T12:14:21Z imagen f8b2140
+tras clic: [true,"simsin-panelinmersivo","Ciudadconectada"]
+AJ-02 conectado: [true,1366,768,[1365,768]] [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", ""]
+libreta en inmersivo: [ true, true, "Las conversaciones de este caso no generan pistas automáticas. Usa «Mis notas» para regist"]
+expediente en inmersivo: [true,true]
+W+E puerta: [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ubicación confirmada: Interior: Hospital Central.", "sin-overlay", "visor"]
+E personaje: [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ubicación confirmada: Interior: Hospital Central.", "overlay", ""]
+overlay: {"ratio":0.28,"controlesHUD":false,"finalizarHUD":false}
+tras terminar: [ "Ciudad conectada", "Interior: Hospital Central", "1 de 2 terminadas", "EPulsa E para:Volver a conversar con Dra. Lucía Campos", "Ubicación confirmada: Interior: Hospital Central.", "sin-overlay", "visor"]
+S tras cerrar: [ "Ciudad conectada", "Interior: Hospital Central", "1 de 2 terminadas", "EPulsa E para:Volver a conversar con Dra. Lucía Campos", "Ubicación confirmada: Interior: Hospital Central.", "sin-overlay", "visor"]
+reloj: "Tiempo restante2:46:49"
+Esc (CDP): [true,"siminmersivosin-panel"]
+exitFullscreen: [ false, "sim", "Ciudad conectada"]
+tras salir: [ "Ciudad conectada", "Interior: Hospital Central", "1 de 2 terminadas", "EPulsa E para:Volver a conversar con Dra. Lucía Campos", "Ubicación confirmada: Interior: Hospital Central.", "sin-overlay", "visor"] reloj "TIEMPO RESTANTE 2:46:17"
+activación manual: [true,"simsin-panelinmersivo"]
+confirmación R2 en inmersivo: [true,true,544]
+tras R2: [ "/estudiante/portal", false, "Herida en urgencias: cadena de custodia (UX-03)", "TIEMPO RESTANTE 2:46:01", true, true]
+confirmación con 1 sin responder: "¿Finalizar el intento? Tus respuestas se enviarán y ya no podrás cambiarlas. Tienes 1 pregunta sin responder. Seguir respondiendo Sí, finalizar"
+progreso: "2 / 2 respondidas"
+confirmación completa: "¿Finalizar el intento? Tus respuestas se enviarán y ya no podrás cambiarlas. Seguir respondiendo Sí, finalizar"
+finalizado: [ "Intento finalizado", false]
+pendiente: "Tu docente todavía no ha publicado la calificación. Vuelve a consultar más tarde."
+M6: evaluar 201 5.0 liberar 201 True 
+resultado: "rrar sesión RESULTADO PUBLICADO Tu calificación 5.0 escala 0-5 Publicada el 2/12/2026, 7:17 a. m. · formativa Mis convocatorias"
+cerrar sesión: "/acceso" API después: 401 portal protegido: "/estudiante/acceso" sessionStorage: null
+== SIN_FASES login: "/estudiante/portal"
+sin residuos del estudiante anterior: [1,false]
+vista: [ "Herida en urgencias: cadena de custodia (UX-03)", false, 2, true, true]
+finalizado: "Intento finalizado"
+M6: evaluar 201 5.0 liberar 201 True 
+resultado: "rrar sesión RESULTADO PUBLICADO Tu calificación 5.0 escala 0-5 Publicada el 2/12/2026, 7:22 a. m. · formativa "
+== RV-11.3 login: "/estudiante/portal"
+antes: [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ubicación confirmada: Interior: Hospital Central.", "overlay", ""]
+después: [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "EPulsa E para:Entrar a Hospital Central", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+errores JS de página: "[]"

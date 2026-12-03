@@ -1,3 +1,4 @@
+import { provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
@@ -6,6 +7,7 @@ import { provideApiConfig } from '../../core/config/api.config';
 import { EstadoSesionPersonal } from '../autenticacion/m1-personal.models';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { FalloAcademico } from './academico-http';
+import { CasosSesionStore } from './casos-sesion.store';
 import { PanelConvocatoriasM4 } from './panel-convocatorias-m4';
 import { SesionesM4Api } from './sesiones-m4.api';
 
@@ -81,6 +83,7 @@ describe('DC-109 relación sesión y convocatoria', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideApiConfig(B),
+        provideRouter([]),
         { provide: SesionPersonalM1, useValue: { estado } },
       ],
     });
@@ -97,6 +100,22 @@ describe('DC-109 relación sesión y convocatoria', () => {
     boton('Sesión QA').click();
     http.expectOne(`${B}/m4/sesiones/${SESION}/convocatorias`).flush([]);
     f.detectChanges();
-    expect(raiz.querySelector('[data-prueba="caso-de-sesion"]')?.textContent).toContain(CASO);
+    // DC-CIERRE-DOCENTE-01: el caso se identifica por su título, nunca por el UUID.
+    expect(raiz.querySelector('[data-prueba="caso-de-sesion"]')?.textContent).toContain('publicado');
+    // DC-CIERRE-EVALUACION-FINAL-01: acceso directo al detalle de la sesión desde convocatorias.
+    expect(raiz.querySelector('[data-prueba="ir-sesion"]')?.getAttribute('href')).toContain(
+      `sesion=${SESION}`,
+    );
+    TestBed.inject(CasosSesionStore).recordar({
+      idCaso: CASO,
+      titulo: 'Caso clínico QA',
+      tiempoEstimadoSegundos: 600,
+      estado: 'PUBLICADO',
+    });
+    f.detectChanges();
+    expect(raiz.querySelector('[data-prueba="caso-de-sesion"]')?.textContent).toContain(
+      'Caso clínico QA',
+    );
+    expect(raiz.textContent).not.toContain(CASO);
   });
 });

@@ -151,15 +151,19 @@ export function construirGuion(catalogo: CatalogoVisual, s: SeleccionCaso): Guio
     ids.add(id);
     return { idPersonaje: id, nombre: p.nombre.trim(), ...(p.rol.trim() ? { rol: p.rol.trim() } : {}), recursoVisual: p.puesto };
   });
-  const intervenciones = s.personajes.map((p, i) => {
+  // DC-CIERRE-AJUSTE-01: un personaje aún sin diálogo se guarda sin intervención (M3 admite 0 intervenciones y exige
+  // al menos un diálogo en cada una). Publicar sigue exigiendo el diálogo de todos los personajes (constructor).
+  const intervenciones = s.personajes.flatMap((p, i) => {
     const puesto = catalogo.puestos.find((x) => x.clave === p.puesto)!;
     const idPersonaje = personajes[i].idPersonaje;
-    return {
+    const dialogos = p.dialogo.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((texto) => ({ idPersonaje, texto }));
+    if (dialogos.length === 0) return [];
+    return [{
       idIntervencion: `${idPersonaje}-conversacion`,
       idEspacio: puesto.edificio.replace('edificio:', ''),
       idPersonaje,
-      dialogos: p.dialogo.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean).map((texto) => ({ idPersonaje, texto })),
-    };
+      dialogos,
+    }];
   });
   return { formato: 'prisaly-guion-1', inicio: espacios[0]?.idEspacio ?? '', espacios, personajes, intervenciones };
 }

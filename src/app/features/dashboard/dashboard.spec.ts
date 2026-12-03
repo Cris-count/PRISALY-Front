@@ -58,7 +58,9 @@ describe('Dashboard público de demostración', () => {
     expect(TestBed.inject(Router).url).toBe('/dashboard');
     expect(raiz().querySelectorAll('.acceso').length).toBe(DASHBOARD_NAVEGACION.length);
     expect(raiz().textContent).toContain('Sin sesión autenticada');
-    expect(raiz().textContent).toContain('Entorno local de pruebas');
+    // DC-UX-LIVING-02 (V3): sin rótulos técnicos de entorno en la estructura.
+    expect(raiz().textContent).not.toContain('Entorno local de pruebas');
+    expect(raiz().textContent).not.toContain('ENTORNO DE DEMOSTRACIÓN');
     expect(raiz().querySelector('form')).toBeNull();
     expect(raiz().querySelector('table')).toBeNull();
     expect(raiz().querySelector('img')?.getAttribute('src')).toBe('images/prisaly-logo.png');
@@ -199,15 +201,16 @@ describe('Dashboard público de demostración', () => {
       for (const contraido of [false, true]) {
         if (contraido) await pulsar('.contraer-menu');
         const referencia = identidad();
-        expect(referencia.campus[0]).toContain('inicio-ciudad.webp');
-        expect(referencia.esquina[0]).toContain('radial-gradient');
+        // DC-UX-LIVING-02 (V3): panel de cristal (con reflejo superior) en lugar de la foto del campus.
+        expect(lateral.classList).toContain('lx-cristal');
+        expect(referencia.campus[0]).toContain('linear-gradient');
         for (const ruta of rutas) {
           await pulsar('nav a[href="' + ruta + '"]');
           expect(TestBed.inject(Router).url).toBe(ruta);
           expect(raiz().querySelector('.lateral')).toBe(lateral);
           expect(lateral.querySelector('.marca img')).toBe(logo);
           expect(logo.getAttribute('src')).toBe('images/prisaly-logo.png');
-          expect(lateral.querySelectorAll('nav a').length).toBe(8);
+          expect(lateral.querySelectorAll('nav a').length).toBe(9);
           expect(lateral.querySelectorAll('nav [aria-current="page"]').length).toBe(1);
           expect(lateral.querySelector('nav [aria-current="page"]')?.getAttribute('href')).toBe(
             ruta,
@@ -216,9 +219,7 @@ describe('Dashboard público de demostración', () => {
           expect(identidad())
             .withContext(ruta + ' / compacto=' + contraido)
             .toEqual(referencia);
-          expect(lateral.querySelector('.nota-demo')?.textContent).toContain(
-            'Entorno local de pruebas',
-          );
+          expect(lateral.textContent).not.toContain('Entorno local de pruebas');
           expect(lateral.querySelector('.volver')?.getAttribute('href')).toBe('/login');
           expect(raiz().querySelector('.area h1')).not.toBeNull();
         }
@@ -256,7 +257,9 @@ describe('Dashboard público de demostración', () => {
       expect(raiz().textContent).toContain(
         seccion.ruta === 'usuarios-docentes'
           ? 'sesión administrativa verificada'
-          : 'Implementación pendiente',
+          : seccion.ruta === 'estudiantes'
+            ? 'no está habilitada en este entorno'
+            : 'Implementación pendiente',
       );
       await pulsar('.regreso');
       expect(TestBed.inject(Router).url).toBe('/dashboard');
@@ -869,9 +872,12 @@ describe('Dashboard público de demostración', () => {
           }
           expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(ventana.innerWidth);
           contenedor.classList.remove('dashboard--compacto');
+          // DC-UX-LIVING-02 (V3): escena ambiental fija y estática detrás del contenido.
           const fondo = doc.querySelector<HTMLElement>('.fondo-dashboard')!;
-          expect(ventana.getComputedStyle(fondo).display).toBe('none');
+          expect(fondo.getAttribute('aria-hidden')).toBe('true');
+          expect(ventana.getComputedStyle(fondo).position).toBe('fixed');
           expect(ventana.getComputedStyle(fondo).pointerEvents).toBe('none');
+          expect(fondo.getAnimations({ subtree: true }).length).toBe(0);
           expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(ventana.innerWidth);
           // Contraste WCAG AA para textos peque?os sobre las superficies claras.
           function luminancia(color: string): number {

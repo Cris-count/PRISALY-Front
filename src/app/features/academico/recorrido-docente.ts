@@ -90,16 +90,23 @@ export const PASOS_RECORRIDO: readonly PasoRecorrido[] = [
     :host {
       display: contents;
     }
+    /* DC-UX-LIVING-MASTER-01 (V5): tokens Living; misma estructura y navegación. */
     .recorrido {
-      margin: 0 0 1rem;
-      padding: 1rem;
-      border: 1px solid var(--p-borde);
-      border-radius: 0.5rem;
-      background: #f5f8fc;
+      margin: 0 0 var(--lx-espacio-4);
+      padding: var(--lx-espacio-4) var(--lx-espacio-5);
+      border: 1px solid #dfe7f1;
+      border-radius: var(--lx-radio-tarjeta);
+      background: var(--lx-color-blanco);
+      box-shadow: var(--lx-sombra-1);
+      color: var(--lx-texto-sobre-claro);
     }
     .titulo {
-      margin: 0 0 0.25rem;
-      font-weight: 600;
+      margin: 0 0 var(--lx-espacio-2);
+      color: var(--lx-texto-sobre-claro-suave);
+      font-size: var(--lx-texto-xs);
+      font-weight: var(--lx-peso-fuerte);
+      letter-spacing: var(--lx-tracking-ceja);
+      text-transform: uppercase;
     }
     ol {
       display: flex;
@@ -115,17 +122,27 @@ export const PASOS_RECORRIDO: readonly PasoRecorrido[] = [
       gap: 0.35rem;
       min-height: 2.75rem;
       padding-inline: 0.65rem;
-      border-radius: 0.5rem;
-      color: var(--p-azul);
+      border-radius: var(--lx-radio-pildora);
+      color: var(--lx-color-digital);
+      font-weight: var(--lx-peso-semi);
+    }
+    a:hover {
+      background: var(--lx-hover-velo-claro);
+    }
+    a:focus-visible {
+      outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+      outline-offset: var(--lx-foco-separacion);
     }
     a[aria-current] {
-      font-weight: 700;
-      background: var(--p-azul-profundo);
-      color: var(--p-blanco, white);
+      font-weight: var(--lx-peso-fuerte);
+      background: var(--lx-color-institucional);
+      color: var(--lx-color-blanco);
+      box-shadow: inset 0 -2px 0 var(--lx-color-naranja);
     }
     .contexto {
-      margin: 0.25rem 0 0;
-      font-size: 0.9rem;
+      margin: var(--lx-espacio-2) 0 0;
+      color: var(--lx-texto-sobre-claro-suave);
+      font-size: var(--lx-texto-sm);
     }
     code {
       word-break: break-all;

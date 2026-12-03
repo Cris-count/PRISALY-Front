@@ -33,13 +33,6 @@
   --p-activo-fondo: #ffead4;
   --p-activo-texto: #713600;
 }
-button:not(:disabled):hover {
-  border-color: var(--p-azul);
-  background: var(--p-suave);
-}
-button:disabled {
-  cursor: not-allowed;
-}
 /* Estas vistas reparten su alto libre sin alterar las demás rutas. */
 .dashboard:has(nav .activo[href='/dashboard/rubricas']) .area,
 .dashboard:has(nav .activo[href='/dashboard/configuracion']) .area,

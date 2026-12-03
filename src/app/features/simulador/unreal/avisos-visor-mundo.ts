@@ -40,13 +40,13 @@ import type { AvisoConexion, AvisoInteraccion } from './aviso-interaccion';
   styles: `
     :host {
       /* Valores de DESIGN.md (azul profundo, naranja de acción y su texto). */
-      --aviso-fondo: rgb(5 38 80 / 0.9);
+      --aviso-fondo: rgb(6 22 43 / 0.9);
       --aviso-texto: #fff;
-      --aviso-tecla: #ff861b;
+      --aviso-tecla: #ffa126;
       --aviso-tecla-texto: #201000;
       --aviso-restriccion: #ffd9b0;
       --aviso-radio: 0.75rem;
-      --aviso-sombra: 0 0.375rem 1.125rem rgb(5 38 80 / 0.35);
+      --aviso-sombra: 0 0.375rem 1.125rem rgb(6 22 43 / 0.35);
       position: absolute;
       inset: 0;
       pointer-events: none;

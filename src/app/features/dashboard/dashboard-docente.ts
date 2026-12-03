@@ -9,10 +9,10 @@ import { DashboardSesiones } from './dashboard-sesiones';
 import { DashboardConvocatorias } from './dashboard-convocatorias';
 import { EstadoPanel } from './estado-panel';
 import { EstructuraDocente } from './estructura-docente';
-import { PanelCasosM3 } from '../academico/panel-casos-m3';
+import { ConstructorCasoEtapas } from '../academico/constructor-caso-etapas';
 import { PanelRubricaM3 } from '../academico/panel-rubrica-m3';
-import { PanelContenidoM3 } from '../academico/panel-contenido-m3';
 import { RecorridoDocente } from '../academico/recorrido-docente';
+import { CabeceraModulo } from './cabecera-modulo';
 
 @Component({
   selector: 'app-dashboard-docente',
@@ -22,10 +22,10 @@ import { RecorridoDocente } from '../academico/recorrido-docente';
     EstructuraDocente,
     DashboardSesiones,
     DashboardConvocatorias,
-    PanelCasosM3,
+    ConstructorCasoEtapas,
     PanelRubricaM3,
-    PanelContenidoM3,
     RecorridoDocente,
+    CabeceraModulo,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-docente.html',

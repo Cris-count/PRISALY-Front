@@ -69,8 +69,12 @@ describe('Dashboard de personal QA con HTTP simulado', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('router-outlet')).toBeNull();
     expect(fixture.nativeElement.textContent).not.toContain('Personal verificado');
-    expect(fixture.nativeElement.querySelector('button.volver').textContent).toContain(
-      'Reintentar cierre',
+    // DC-UX-LIVING-02 (V3): el botón conserva su nombre exacto y un estado explica el reintento.
+    expect(fixture.nativeElement.querySelector('button.volver').textContent.trim()).toBe(
+      'Cerrar sesión',
+    );
+    expect(fixture.nativeElement.querySelector('#cierre-estado').textContent).toContain(
+      'No pudimos confirmar el cierre',
     );
     expect(navegar).not.toHaveBeenCalled();
     http.expectNone(() => true);

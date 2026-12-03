@@ -1,187 +1,330 @@
-/* Estilos funcionales mínimos de los paneles conectados; heredan tipografía y colores del dashboard. */
+/*
+ * Paneles académicos conectados (M1, M3, M4, M6) — piel PRISALY Living Experience (DC-UX-LIVING-MASTER-01).
+ *
+ * Un solo archivo compartido por los once paneles. Los elementos nativos (botones, campos, tablas)
+ * adoptan el lenguaje de `src/styles/living/componentes.css` mediante los tokens `--lx-*`; los
+ * elementos que ya usan una clase `lx-*` quedan fuera (`:not([class*='lx-'])`) para que la
+ * biblioteca global decida. Solo presentación: ninguna regla altera validaciones ni contratos.
+ */
 :host {
   display: block;
-  margin-block: 1.5rem;
+  margin-block: var(--lx-espacio-5);
+  color: var(--lx-texto-sobre-claro);
+}
+/* V6: dentro de una página de módulo Living el espaciado lo da la rejilla (.lx-modulo). */
+:host-context(.lx-modulo) {
+  margin-block: 0;
 }
 
+/* ── Superficies ──────────────────────────────────────────────────────── */
 .panel {
-  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
-  border-radius: 12px;
-  padding: 1rem 1.25rem;
   display: grid;
-  gap: 1rem;
+  gap: var(--lx-espacio-4);
+  padding: var(--lx-espacio-5);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-panel);
+  background: var(--lx-color-blanco);
+  box-shadow: var(--lx-sombra-2);
 }
-
+.panel .panel {
+  padding: var(--lx-espacio-4);
+  background: var(--lx-color-superficie-clara);
+  box-shadow: none;
+}
 .panel h2,
 .panel h3 {
   margin: 0;
+  font-family: var(--lx-fuente-titulos);
+  letter-spacing: var(--lx-tracking-titulo);
+  line-height: var(--lx-interlinea-titulo);
 }
-
-.etiqueta-real {
-  font-size: 0.8rem;
-  opacity: 0.8;
+.panel h2 {
+  font-size: var(--lx-texto-xl);
 }
-
-form,
-.fila {
-  display: grid;
-  gap: 0.6rem;
+.panel h3 {
+  font-size: var(--lx-texto-lg);
 }
-
-.campos {
-  display: grid;
-  gap: 0.6rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-}
-
-label {
-  display: grid;
-  gap: 0.25rem;
-  font-size: 0.9rem;
-}
-
-input,
-select,
-textarea {
-  font: inherit;
-  padding: 0.45rem 0.6rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-  background: transparent;
-  color: inherit;
-  min-width: 0;
-}
-
-.acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-button {
-  font: inherit;
-  padding: 0.45rem 0.9rem;
-  border-radius: 8px;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid currentColor;
-  outline-offset: 2px;
-}
-
-/* FE-UX-01 · D-1: aviso con borde completo y fondo tintado (tokens semánticos), no barra lateral. */
-.mensaje {
+.panel p {
   margin: 0;
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-borde, #d5d9e0);
-  background: var(--color-superficie, #fff);
+  line-height: var(--lx-interlinea);
 }
 
-.mensaje.error {
-  border-color: var(--color-error, #b42318);
-  background: var(--color-error-fondo, #fdecea);
-  color: var(--color-error, #b42318);
+.etiqueta-real,
+.nota {
+  font-size: var(--lx-texto-sm);
+  color: var(--lx-texto-sobre-claro-suave);
 }
 
-.mensaje.exito {
-  border-color: var(--color-exito, #1d6b45);
-  background: var(--color-exito-fondo, #e6f4ec);
-  color: var(--color-exito, #1d6b45);
+/* ── Disposición ──────────────────────────────────────────────────────── */
+/* `hidden` debe ganar a `display` de autor (p. ej. la búsqueda por correo en el registro). */
+[hidden] {
+  display: none !important;
 }
-
-.error-campo {
-  font-size: 0.8rem;
-  color: #c0392b;
-}
-
-.tabla {
-  width: 100%;
-  border-collapse: collapse;
-  overflow-x: auto;
-  display: block;
-}
-
-.tabla th,
-.tabla td {
-  text-align: left;
-  padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent);
-  word-break: break-word;
-}
-
-.mono {
-  font-family: ui-monospace, monospace;
-  font-size: 0.8rem;
-}
-
-/* DC-118: gestión de participaciones (RF-21, RF-24, RF-25, RF-26). */
-.gestion td {
-  background: #f4f7fb;
-}
-.gestion textarea {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0.4rem 0 0.6rem;
-  padding: 0.5rem;
-  border: 1px solid #c3cad5;
-  border-radius: 0.4rem;
-  font: inherit;
-}
-button.peligro {
-  background: #b42318;
-  border-color: #b42318;
-  color: #fff;
-}
-
-.panel {
-  background: #fff;
-  border-color: #dbe2ec;
-}
-.tabla-scroll {
-  overflow-x: auto;
-}
-table {
-  min-width: 38rem;
+form {
+  display: grid;
+  gap: var(--lx-espacio-3);
 }
 .fila {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.75rem;
+  gap: var(--lx-espacio-3);
 }
-button {
-  min-height: 2.6rem;
-  border-radius: 0.5rem;
+/* V5: títulos, listas, tablas y grupos de campos ocupan su propia línea dentro de una fila de formulario. */
+.fila
+  > :is(
+    h2,
+    h3,
+    h4,
+    p,
+    ul,
+    ol,
+    table,
+    .fila,
+    .campos,
+    .tabla-desplazable,
+    .tabla-scroll,
+    .tarjeta-pregunta,
+    .pendientes
+  ) {
+  flex: 1 0 100%;
+  /* Sin esto, una tabla ancha ensancha el elemento flexible y desborda la página en móvil. */
+  min-width: 0;
+  margin-block: 0;
 }
-input,
-select,
-textarea {
-  background: #fff;
-  border-color: #aebcd0;
+.fila,
+.panel {
+  min-width: 0;
 }
-label {
+/* V5: cada elemento de una lista editable (criterios y asociaciones de la rúbrica) es una tarjeta legible. */
+[formArrayName] > .campos {
+  align-items: end;
+  padding: var(--lx-espacio-4);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+}
+[formArrayName] > .campos > span:first-child {
+  align-self: center;
+  font-weight: var(--lx-peso-semi);
+}
+.campos {
+  display: grid;
+  gap: var(--lx-espacio-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.acciones,
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lx-espacio-2);
+}
+
+/* ── Campos nativos ───────────────────────────────────────────────────── */
+label:not([class*='lx-']) {
+  display: grid;
   flex: 1;
-  min-width: 12rem;
+  gap: var(--lx-espacio-1);
+  min-width: min(100%, 12rem);
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
 }
-.nota {
-  color: #526278;
+:is(input, select, textarea):not([class*='lx-'], [type='checkbox'], [type='radio']) {
+  min-width: 0;
+  min-height: var(--lx-control-md);
+  padding: 0 var(--lx-espacio-4);
+  border: 1px solid #8ea2bd;
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-blanco);
+  color: var(--lx-texto-sobre-claro);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: var(--lx-peso-normal);
+  transition: border-color var(--lx-duracion-rapida) var(--lx-curva-estandar);
 }
+textarea:not([class*='lx-']) {
+  min-height: 6rem;
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  line-height: var(--lx-interlinea);
+  resize: vertical;
+}
+:is(input, select, textarea):not([class*='lx-']):hover:not(:disabled, :focus) {
+  border-color: var(--lx-color-digital);
+}
+:is(input, select, textarea):not([class*='lx-'])[aria-invalid='true'],
+:is(input, select, textarea).ng-touched.ng-invalid:not([class*='lx-']) {
+  border-color: var(--lx-error);
+}
+:is(input, select, textarea):not([class*='lx-']):disabled {
+  background: var(--lx-deshabilitado-fondo-claro);
+  color: var(--lx-deshabilitado-texto-claro);
+}
+input[type='checkbox']:not([class*='lx-']),
+input[type='radio']:not([class*='lx-']) {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--lx-color-digital);
+}
+
+/* ── Botones nativos: principal (enviar), secundario (resto), peligro y enlace ── */
+button:not([class*='lx-']) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lx-espacio-2);
+  min-height: var(--lx-control-md);
+  padding: 0 var(--lx-espacio-5);
+  border: 1px solid #8ea2bd;
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-blanco);
+  color: var(--lx-texto-sobre-claro);
+  font: inherit;
+  font-weight: var(--lx-peso-semi);
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background-color var(--lx-duracion-rapida) var(--lx-curva-estandar),
+    box-shadow var(--lx-duracion-media) var(--lx-curva-salida),
+    transform var(--lx-duracion-rapida) var(--lx-curva-salida);
+}
+button[type='submit']:not([class*='lx-'], .secundario, .enlace) {
+  border-color: transparent;
+  background: var(--lx-color-digital);
+  color: var(--lx-texto-sobre-digital);
+}
+button:not([class*='lx-']):hover:not(:disabled) {
+  background: var(--lx-hover-velo-claro);
+}
+button[type='submit']:not([class*='lx-'], .secundario, .enlace):hover:not(:disabled) {
+  background: var(--lx-color-digital-hover);
+  box-shadow: var(--lx-halo-azul);
+}
+button:not([class*='lx-']):active:not(:disabled) {
+  transform: var(--lx-presionado-escala);
+}
+button:not([class*='lx-']):disabled {
+  border-color: transparent;
+  background: var(--lx-deshabilitado-fondo-claro);
+  color: var(--lx-deshabilitado-texto-claro);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+button.secundario:not(:disabled) {
+  background: var(--lx-color-blanco);
+  color: var(--lx-color-institucional);
+}
+button.peligro:not(:disabled) {
+  border-color: transparent;
+  background: var(--lx-error);
+  color: var(--lx-color-blanco);
+}
+button.peligro:hover:not(:disabled) {
+  background: #9a1c13;
+}
+:is(button, input, select, textarea, a):focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: 2px;
+}
+.herramientas button:not([class*='lx-']) {
+  min-height: var(--lx-control-sm);
+  padding-inline: var(--lx-espacio-3);
+  font-size: var(--lx-texto-sm);
+}
+.enlace {
+  min-height: auto;
+  margin-left: var(--lx-espacio-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lx-color-digital);
+  font: inherit;
+  font-weight: var(--lx-peso-semi);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+button.enlace:hover:not(:disabled) {
+  background: none;
+  color: var(--lx-color-institucional);
+}
+a.boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lx-control-md);
+  padding: 0 var(--lx-espacio-5);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-digital);
+  color: var(--lx-texto-sobre-digital);
+  font-weight: var(--lx-peso-semi);
+  text-decoration: none;
+}
+
+/* ── Mensajes ─────────────────────────────────────────────────────────── */
+.mensaje,
+.error,
+.pendientes {
+  margin: 0;
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  border: 1px solid #c9d5e5;
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-info-fondo);
+  color: var(--lx-texto-sobre-claro);
+  line-height: var(--lx-interlinea);
+}
+.mensaje.exito {
+  border-color: rgb(29 107 69 / 0.35);
+  background: var(--lx-exito-fondo);
+  color: var(--lx-exito);
+}
+.mensaje.error,
 .error {
-  color: #9c2117;
-  background: #fff0ed;
-  padding: 0.8rem;
-  border-radius: 0.5rem;
+  border-color: rgb(180 35 24 / 0.35);
+  background: var(--lx-error-fondo);
+  color: var(--lx-error);
+}
+.pendientes {
+  border-color: rgb(138 90 0 / 0.35);
+  background: var(--lx-aviso-fondo);
+  color: #4d3300;
+}
+.pendientes p,
+.pendientes ul {
+  margin: 0;
+}
+.pendientes ul {
+  display: grid;
+  gap: var(--lx-espacio-1);
+  padding-left: 1.1rem;
+}
+.error-campo {
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-medio);
+  color: var(--lx-error);
+}
+/* DC-CIERRE-AJUSTE-03: valor de cada pregunta en la rúbrica (necesario para evaluar). */
+.pista-campo {
+  font-size: var(--lx-texto-sm);
+  color: #6b4500;
+}
+.cobertura-valores {
+  margin: 0;
+  padding: var(--lx-espacio-2) var(--lx-espacio-3);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-aviso-fondo);
+}
+.cobertura-valores[data-completa='true'] {
+  background: var(--lx-exito-fondo);
+}
+.detalle-tecnico {
+  display: block;
+  margin-top: var(--lx-espacio-1);
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not([class*='lx-']),
+  :is(input, select, textarea):not([class*='lx-']) {
+    transition: none;
+  }
 }

@@ -238,6 +238,17 @@ describe('FE-54 interceptor académico: rutas de contenido', () => {
     expect(esRutaAcademicaAutorizada('POST', `v1/casos/${C}/narrativa`)).toBeFalse();
   });
 
+  it('DC-CIERRE-FUNCIONAL-04: autoriza la edición, eliminación y orden de preguntas y opciones', () => {
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/preguntas/${P}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/preguntas/${P}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PUT', `v1/casos/${C}/escenarios/${E}/preguntas/orden`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/opciones/${O}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/opciones/${O}`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('PUT', `v1/casos/${C}/preguntas/${P}/opciones/orden`)).toBeTrue();
+    expect(esRutaAcademicaAutorizada('DELETE', `v1/casos/${C}/escenarios/${E}`)).toBeFalse();
+    expect(esRutaAcademicaAutorizada('PATCH', `v1/casos/${C}/opciones/x`)).toBeFalse();
+  });
+
   it('añade Bearer al alta de escenario con opt-in QA', () => {
     TestBed.configureTestingModule({
       providers: [
@@ -324,7 +335,6 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
   function altaEscenario(f: ComponentFixture<PanelContenidoM3>): HTMLFormElement {
     const form = formulario(f, 'Añadir escenario')!;
     escribir(f, form, 'titulo', 'Nuevo');
-    escribir(f, form, 'orden', '2');
     enviar(f, form);
     return form;
   }
@@ -347,6 +357,27 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     expect(el(f).querySelector('[data-prueba="observaciones"]')).toBeNull();
   });
 
+  it('DC-CIERRE-AJUSTE-02: tarjeta con indicador circular, opción bajo demanda y sin recarga manual habitual', () => {
+    const f = montar();
+    cargar(f);
+    // Sin errores, recargar no es necesario: cada cambio ya relee el servidor.
+    expect([...el(f).querySelectorAll('button')].some((b) => b.textContent?.includes('Recargar'))).toBeFalse();
+    const opcion = el(f).querySelector('[data-prueba="opcion"]')!;
+    expect(opcion.querySelector('.indicador.marcado')).not.toBeNull();
+    expect(opcion.textContent).toContain('Respuesta correcta');
+    expect(opcion.querySelector('.explicacion')).not.toBeNull();
+    // El formulario de opción solo aparece al pedirlo.
+    expect(formulario(f, 'Añadir opción')).toBeUndefined();
+    (el(f).querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    expect(formulario(f, 'Añadir opción')).toBeDefined();
+    // «Nueva pregunta» del escenario preselecciona ese escenario en el formulario de alta.
+    (el(f).querySelector('[data-prueba="nueva-pregunta"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    const select = formulario(f, 'Añadir pregunta')!.querySelector('select') as HTMLSelectElement;
+    expect(select.value).toBe(E);
+  });
+
   it('presenta el estado vacío y las observaciones de contenido incompleto', () => {
     const f = montar();
     cargar(f, contenido([]));
@@ -360,9 +391,10 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     const f = montar();
     cargar(f);
     const form = formulario(f, 'Añadir escenario')!;
-    escribir(f, form, 'orden', 'uno');
     enviar(f, form);
-    expect(texto(f)).toContain('número entero');
+    expect(texto(f)).toContain('El título del escenario es obligatorio');
+    // DC-CIERRE-DOCENTE-03: el orden ya no se escribe a mano.
+    expect(form.querySelector('[formcontrolname="orden"]')).toBeNull();
   });
 
   it('tras un alta relee el contenido y usa el ETag de la relectura, no el del 201', () => {
@@ -428,25 +460,23 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     [412, 'STALE_CASE'],
     [428, 'IF_MATCH_REQUIRED'],
   ] as const) {
-    it(`${estadoHttp} ${codigo} no sobrescribe y exige recargar antes de otra alta`, () => {
+    it(`${estadoHttp} ${codigo} no sobrescribe: relee la versión vigente sin reintentar el alta (AJUSTE-02)`, () => {
       const f = montar();
       cargar(f);
       altaEscenario(f);
       http
         .expectOne(`${B}/v1/casos/${C}/escenarios`)
         .flush({ code: codigo, message: 'x' }, { status: estadoHttp, statusText: 'Error' });
+      // Relectura automática (sin pulsar «Recargar») y ningún reintento del alta.
+      http.expectOne(URL_CONTENIDO).flush(contenido([ESCENARIO]), { headers: { ETag: V2 } });
+      http.expectNone(`${B}/v1/casos/${C}/escenarios`);
       f.detectChanges();
       expect(texto(f)).toContain(`HTTP ${estadoHttp} · ${codigo}`);
-      expect(texto(f)).toContain('Recarga el contenido');
-      expect(formulario(f, 'Añadir escenario')).toBeUndefined();
-      // El contenido mostrado sigue siendo el de V1; recargar trae la versión vigente.
-      (
-        [...el(f).querySelectorAll('button')].find((b) =>
-          b.textContent?.includes('Recargar'),
-        ) as HTMLButtonElement
-      ).click();
-      http.expectOne(URL_CONTENIDO).flush(contenido([ESCENARIO]), { headers: { ETag: V2 } });
-      f.detectChanges();
+      expect(texto(f)).toContain('tu cambio no se aplicó');
+      // La recarga manual sigue disponible como recuperación mientras se muestra el error.
+      expect(
+        [...el(f).querySelectorAll('button')].some((b) => b.textContent?.includes('Recargar')),
+      ).toBeTrue();
       altaEscenario(f);
       expect(http.expectOne(`${B}/v1/casos/${C}/escenarios`).request.headers.get('If-Match')).toBe(
         V2,
@@ -458,7 +488,7 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     [400, 'INVALID_CASE_REQUEST', 'validaciones del servidor'],
     [401, 'UNAUTHENTICATED', 'Inicia sesión de nuevo'],
     [403, 'FORBIDDEN', 'propietario del caso'],
-    [404, 'ELEMENT_NOT_IN_CASE', 'no pertenece a este caso'],
+    [404, 'ELEMENT_NOT_IN_CASE', 'ya no existe en este caso'],
     [409, 'SCENARIO_ORDER_IN_USE', 'ese orden'],
     [409, 'SCENARIO_ADD_REQUIRES_DRAFT', 'caso en borrador'],
   ] as const) {
@@ -513,10 +543,11 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     const fp = formulario(f, 'Añadir pregunta')!;
     escribir(f, fp, 'idEscenario', E);
     escribir(f, fp, 'enunciado', 'Nueva pregunta');
-    escribir(f, fp, 'orden', '2');
     enviar(f, fp);
     const rp = http.expectOne(`${B}/v1/casos/${C}/escenarios/${E}/preguntas`);
     const idP = (rp.request.body as { idPregunta: string }).idPregunta;
+    // Orden calculado: siguiente posición libre del escenario.
+    expect((rp.request.body as { orden: number }).orden).toBe(2);
     rp.flush({ id: idP }, { status: 201, statusText: 'Created', headers: { ETag: V2 } });
     const conPregunta = structuredClone(ESCENARIO) as typeof ESCENARIO;
     conPregunta.preguntas.push({
@@ -531,11 +562,19 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     expect(texto(f)).toContain('Pregunta guardada en el servidor');
     expect(texto(f)).toContain('no tiene opciones de respuesta');
 
+    // El formulario de opción se abre dentro de la pregunta; sin correcta aún, se propone como correcta.
+    const pregunta = [...el(f).querySelectorAll('[data-prueba="pregunta"]')][1] as HTMLElement;
+    expect(pregunta.querySelector('[data-prueba="estado-pregunta"]')?.textContent).toContain(
+      'Faltan las opciones',
+    );
+    (pregunta.querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
     const fo = formulario(f, 'Añadir opción')!;
-    escribir(f, fo, 'idPregunta', idP);
+    const casilla = fo.querySelector('[formcontrolname="esCorrecta"]') as HTMLInputElement;
+    expect(casilla.checked).toBeTrue();
+    casilla.click();
     escribir(f, fo, 'texto', 'Respuesta');
     escribir(f, fo, 'explicacion', 'Motivo');
-    escribir(f, fo, 'orden', '1');
     enviar(f, fo);
     const ro = http.expectOne(`${B}/v1/casos/${C}/preguntas/${idP}/opciones`);
     expect(ro.request.headers.get('If-Match')).toBe(V2);
@@ -562,5 +601,139 @@ describe('FE-54 PanelContenidoM3 (HTTP simulado)', () => {
     http.expectOne(URL_CONTENIDO).flush(contenido([conOpcion]), { headers: { ETag: V3 } });
     f.detectChanges();
     expect(texto(f)).toContain('Opción guardada en el servidor');
+  });
+
+  it('DC-CIERRE-DOCENTE-03: una pregunta con su correcta no ofrece marcar otra', () => {
+    const f = montar();
+    cargar(f);
+    const pregunta = el(f).querySelector('[data-prueba="pregunta"]') as HTMLElement;
+    expect(pregunta.getAttribute('data-estado')).toBe('lista');
+    (pregunta.querySelector('[data-prueba="abrir-opcion"]') as HTMLButtonElement).click();
+    f.detectChanges();
+    const fo = formulario(f, 'Añadir opción')!;
+    expect(fo.querySelector('[formcontrolname="esCorrecta"]')).toBeNull();
+    expect(fo.querySelector('[data-prueba="ya-tiene-correcta"]')).not.toBeNull();
+    escribir(f, fo, 'texto', 'Distractor');
+    escribir(f, fo, 'explicacion', 'No aplica');
+    enviar(f, fo);
+    const ro = http.expectOne(`${B}/v1/casos/${C}/preguntas/${P}/opciones`);
+    expect(ro.request.body).toEqual(
+      jasmine.objectContaining({ texto: 'Distractor', esCorrecta: false, orden: 2 }),
+    );
+    ro.flush({ code: 'CONTENT_CONFLICT' }, { status: 409, statusText: 'Conflict' });
+    f.detectChanges();
+    expect(texto(f)).toContain('una sola respuesta correcta');
+    expect(texto(f)).not.toContain('verificado por relectura');
+  });
+
+  it('DC-CIERRE-DOCENTE-03: en el constructor no repite el selector de casos', () => {
+    const f = montar();
+    f.componentRef.setInput('enConstructor', true);
+    f.detectChanges();
+    expect(formulario(f, 'Consultar contenido')).toBeUndefined();
+    expect(texto(f)).toContain('Preguntas y respuestas');
+  });
+
+  describe('DC-CIERRE-FUNCIONAL-04: tarjetas editables en borrador', () => {
+    const O2 = '77777777-7777-4777-8777-777777777777';
+    const P2 = '88888888-8888-4888-8888-888888888888';
+    const DOS_OPCIONES = structuredClone(ESCENARIO) as typeof ESCENARIO;
+    (DOS_OPCIONES.preguntas[0].opciones as unknown[]).push({
+      idOpcion: O2,
+      texto: 'Distractor',
+      esCorrecta: false,
+      explicacion: 'No aplica',
+      orden: 2,
+    });
+    const boton = (raiz: ParentNode, prueba: string) =>
+      raiz.querySelector(`[data-prueba="${prueba}"]`) as HTMLButtonElement;
+
+    function releer(f: ComponentFixture<PanelContenidoM3>, cuerpo = contenido([DOS_OPCIONES])): void {
+      http.expectOne(URL_CONTENIDO).flush(cuerpo, { headers: { ETag: V3 } });
+      f.detectChanges();
+    }
+
+    it('edita enunciado y ayuda con If-Match y muestra lo que relee del servidor', () => {
+      const f = montar();
+      cargar(f);
+      boton(el(f), 'editar-pregunta-boton').click();
+      f.detectChanges();
+      const form = el(f).querySelector('[data-prueba="editar-pregunta"]') as HTMLFormElement;
+      escribir(f, form, 'enunciado', 'Enunciado nuevo');
+      escribir(f, form, 'textoAyuda', 'Pista');
+      enviar(f, form);
+      const r = http.expectOne({ method: 'PATCH', url: `${B}/v1/casos/${C}/preguntas/${P}` });
+      expect(r.request.headers.get('If-Match')).toBe(V1);
+      expect(r.request.body).toEqual({ enunciado: 'Enunciado nuevo', textoAyuda: 'Pista' });
+      r.flush({ id: P }, { headers: { ETag: V2 } });
+      const editado = structuredClone(ESCENARIO) as typeof ESCENARIO;
+      editado.preguntas[0].enunciado = 'Enunciado nuevo';
+      releer(f, contenido([editado]));
+      expect(texto(f)).toContain('Pregunta actualizada en el servidor');
+      expect(texto(f)).toContain('Enunciado nuevo');
+      expect(el(f).querySelector('[data-prueba="editar-pregunta"]')).toBeNull();
+    });
+
+    it('traslada la respuesta correcta a otra opción (selección única)', () => {
+      const f = montar();
+      cargar(f, contenido([DOS_OPCIONES]));
+      // Solo la opción incorrecta ofrece «Marcar como correcta».
+      expect(el(f).querySelectorAll('[data-prueba="marcar-correcta"]').length).toBe(1);
+      boton(el(f), 'marcar-correcta').click();
+      const r = http.expectOne({ method: 'PATCH', url: `${B}/v1/casos/${C}/opciones/${O2}` });
+      expect(r.request.body).toEqual({ esCorrecta: true });
+      r.flush({ id: O2 }, { headers: { ETag: V2 } });
+      releer(f);
+      expect(texto(f)).toContain('Respuesta correcta actualizada en el servidor');
+    });
+
+    it('elimina una pregunta solo tras confirmar', () => {
+      const f = montar();
+      cargar(f);
+      const confirmar = spyOn(window, 'confirm').and.returnValue(false);
+      boton(el(f), 'eliminar-pregunta').click();
+      http.expectNone({ method: 'DELETE' });
+      expect(confirmar.calls.mostRecent().args[0]).toContain('y sus 1 opción');
+      confirmar.and.returnValue(true);
+      boton(el(f), 'eliminar-pregunta').click();
+      const r = http.expectOne({ method: 'DELETE', url: `${B}/v1/casos/${C}/preguntas/${P}` });
+      expect(r.request.headers.get('If-Match')).toBe(V1);
+      r.flush({ id: P }, { headers: { ETag: V2 } });
+      const sinPreguntas = structuredClone(ESCENARIO) as { preguntas: unknown[] };
+      sinPreguntas.preguntas = [];
+      releer(f, contenido([sinPreguntas]));
+      expect(el(f).querySelectorAll('[data-prueba="pregunta"]').length).toBe(0);
+      expect(texto(f)).toContain('Pregunta eliminada en el servidor');
+    });
+
+    it('reordena opciones y preguntas enviando el orden completo', () => {
+      const f = montar();
+      const dosPreguntas = structuredClone(DOS_OPCIONES) as typeof ESCENARIO;
+      (dosPreguntas.preguntas as unknown[]).push({ idPregunta: P2, enunciado: 'Segunda', orden: 2, opciones: [] });
+      cargar(f, contenido([dosPreguntas]));
+      const primera = el(f).querySelector('[data-prueba="pregunta"]')!;
+      expect(boton(primera, 'subir-opcion').disabled).toBeTrue();
+      boton(primera, 'bajar-opcion').click();
+      const ro = http.expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/preguntas/${P}/opciones/orden` });
+      expect(ro.request.body).toEqual({ orden: [O2, O] });
+      ro.flush({ id: P }, { headers: { ETag: V2 } });
+      releer(f, contenido([dosPreguntas]));
+      expect(boton(el(f), 'subir-pregunta').disabled).toBeTrue();
+      boton(el(f), 'bajar-pregunta').click();
+      const rp = http.expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/escenarios/${E}/preguntas/orden` });
+      expect(rp.request.body).toEqual({ orden: [P2, P] });
+      expect(rp.request.headers.get('If-Match')).toBe(V3);
+      rp.flush({ code: 'ORDER_SET_MISMATCH' }, { status: 409, statusText: 'Conflict' });
+      f.detectChanges();
+      expect(texto(f)).toContain('cambiaron mientras las reordenabas');
+      expect(el(f).querySelector('.detalle-tecnico')?.textContent).toContain('ORDER_SET_MISMATCH');
+    });
+
+    it('un caso publicado no ofrece editar, mover ni eliminar', () => {
+      const f = montar();
+      cargar(f, contenido([DOS_OPCIONES], 'PUBLICADO'));
+      for (const prueba of ['editar-pregunta-boton', 'eliminar-pregunta', 'marcar-correcta', 'eliminar-opcion', 'bajar-opcion'])
+        expect(el(f).querySelector(`[data-prueba="${prueba}"]`)).withContext(prueba).toBeNull();
+    });
   });
 });

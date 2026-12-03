@@ -1,0 +1,155 @@
+<section class="panel" aria-labelledby="doc-estudiantes-titulo" data-prueba="estudiantes-docente">
+  <h2 id="doc-estudiantes-titulo">
+    {{ seleccionable() ? 'Elige a los estudiantes' : 'Estudiantes' }}
+  </h2>
+  <p class="etiqueta-real">
+    Busca por nombre o correo. Si el estudiante aún no tiene cuenta, regístralo: entrará con su
+    correo y un código de un solo uso, sin contraseña.
+  </p>
+
+  @if (!habilitada) {
+    <p class="mensaje" data-prueba="estudiantes-docente-no-habilitado">
+      La gestión de estudiantes no está habilitada en este entorno.
+    </p>
+  } @else if (!sesionValida()) {
+    <p class="mensaje">Inicia sesión como docente para gestionar estudiantes.</p>
+  } @else {
+    @if (aviso(); as a) {
+      <p
+        class="mensaje"
+        [class.error]="a.tipo === 'error'"
+        [class.exito]="a.tipo === 'exito'"
+        role="status"
+        aria-live="polite"
+      >
+        {{ a.texto }}
+      </p>
+    }
+
+    <form class="fila" [formGroup]="formBusqueda" (ngSubmit)="buscar()" role="search">
+      <div class="campos">
+        <label
+          >Nombre o correo
+          <input
+            formControlName="q"
+            type="search"
+            maxlength="100"
+            autocomplete="off"
+            placeholder="Ej.: Lucía o lucia@universidad.edu"
+            data-prueba="buscar-estudiante"
+          />
+        </label>
+      </div>
+      @if (formBusqueda.touched && formBusqueda.invalid) {
+        <span class="error-campo">Escribe al menos 2 caracteres del nombre o del correo.</span>
+      }
+      <div class="acciones">
+        <button type="submit" [disabled]="ocupado()">Buscar</button>
+        <button type="button" class="secundario" (click)="mostrarAlta.set(!mostrarAlta())">
+          {{ mostrarAlta() ? 'Cancelar registro' : 'Registrar estudiante' }}
+        </button>
+      </div>
+    </form>
+
+    @if (mostrarAlta()) {
+      <form
+        class="fila"
+        [formGroup]="formAlta"
+        (ngSubmit)="registrar()"
+        data-prueba="alta-estudiante-docente"
+      >
+        <h3>Registrar estudiante</h3>
+        <div class="campos">
+          <label
+            >Nombre completo
+            <input formControlName="nombre" maxlength="150" autocomplete="off" />
+          </label>
+          <label
+            >Correo
+            <input formControlName="correo" type="email" maxlength="255" autocomplete="off" />
+          </label>
+        </div>
+        @if (formAlta.touched && formAlta.invalid) {
+          <span class="error-campo">Indica el nombre y un correo válido.</span>
+        }
+        <div class="acciones">
+          <button type="submit" [disabled]="ocupado()">Registrar</button>
+        </div>
+      </form>
+    }
+
+    @if (resultados(); as lista) {
+      @if (lista.length > 0) {
+        <div class="tabla-scroll">
+          <table class="tabla" aria-label="Estudiantes encontrados">
+            <thead>
+              <tr>
+                @if (seleccionable()) {
+                  <th>Elegir</th>
+                }
+                <th>Nombre</th>
+                <th>Correo</th>
+                <th>Acceso</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of lista; track e.idEstudiante) {
+                <tr>
+                  @if (seleccionable()) {
+                    <td>
+                      @if (excluido(e)) {
+                        <span>Ya convocado</span>
+                      } @else {
+                        <input
+                          type="checkbox"
+                          [checked]="elegido(e)"
+                          [disabled]="!accesoHabilitado(e.estado)"
+                          (change)="alternar(e, $any($event.target).checked)"
+                          [attr.aria-label]="'Elegir a ' + e.nombre"
+                        />
+                      }
+                    </td>
+                  }
+                  <td>
+                    <span class="persona"
+                      ><span class="lx-avatar" aria-hidden="true">{{ iniciales(e.nombre) }}</span
+                      >{{ e.nombre }}</span
+                    >
+                  </td>
+                  <td>{{ e.correo }}</td>
+                  <td>
+                    <!-- V6: estado breve en la tabla; la explicación del acceso va una sola vez debajo. -->
+                    <span
+                      [class]="
+                        accesoHabilitado(e.estado)
+                          ? 'lx-insignia lx-insignia--exito'
+                          : 'lx-insignia lx-insignia--advertencia'
+                      "
+                      >{{
+                        accesoHabilitado(e.estado)
+                          ? 'Acceso habilitado'
+                          : 'Acceso no disponible · ' + e.estado
+                      }}</span
+                    >
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="nota">
+          Con acceso habilitado, el estudiante entra en «Ingresar como estudiante» con su correo y
+          recibe un código de un solo uso; no hay contraseña.
+        </p>
+        @if (seleccionable()) {
+          <p class="nota" aria-live="polite">Seleccionados: {{ totalElegidos() }}</p>
+        }
+      }
+    } @else {
+      <p class="nota">
+        Escribe al menos 2 caracteres del nombre o del correo y pulsa «Buscar» (máximo 20
+        resultados).
+      </p>
+    }
+  }
+</section>

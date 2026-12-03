@@ -15,6 +15,8 @@ import type { GuionM3 } from '../simulador/narrativa/adaptador-guion-m3';
  *   `POST .../intentos/{id}/finalizar`
  * - M6/N2 `GET /v1/estudiantes/intentos/{id}/calificacion` (404 mientras no esté publicada)
  * - M1 `POST /v1/acceso-estudiante/cerrar-sesion`
+ * - DC-CIERRE-F1-01 (contratos ratificados): C3 M1 `GET /v1/estudiantes/me`, C2a M5 `GET /v1/estudiantes/intentos`,
+ *   C1 M5 `GET /v1/estudiantes/intentos/{id}/expediente`
  * La identidad y la titularidad las decide siempre el Backend.
  */
 export interface ConvocatoriaEstudiante {
@@ -78,6 +80,40 @@ export interface EntradaCuestionarioM5 {
   readonly idIntento: string;
   readonly fechaInicioCuestionario: string;
   readonly yaIniciado: boolean;
+}
+
+/** C3 · perfil de la cuenta autenticada (nunca el correo tecleado en el acceso). */
+export interface PerfilEstudiante {
+  readonly nombre: string;
+  readonly correo: string;
+}
+
+/**
+ * C2a · intento propio tal como lo persiste M5. Se devuelven **todos** los intentos (1 y 2) de cada convocatoria
+ * autorizada y no retirada; el portal no deduce de aquí cuál es el académicamente válido.
+ */
+export interface IntentoPropio {
+  readonly idConvocatoria: string;
+  readonly idSesion: string;
+  readonly idIntento: string;
+  readonly numeroIntento: number;
+  readonly estado: 'EnCurso' | 'Finalizado';
+  readonly motivoFinalizacion: string | null;
+  readonly fase: 'SIN_FASES' | 'EXPLORACION' | 'CUESTIONARIO' | null;
+  readonly inicio: string;
+  readonly limiteTemporal: string;
+  readonly fin: string | null;
+}
+
+export interface IntentosPropios {
+  readonly ahoraServidor: string;
+  readonly intentos: readonly IntentoPropio[];
+}
+
+/** C1 · expediente inicial: exclusivamente el identificador y el título del caso. */
+export interface ExpedienteInicial {
+  readonly idIntento: string;
+  readonly titulo: string;
 }
 
 /** Fallo clasificado: código tipado del servidor (si lo hay) y estado HTTP. */
@@ -180,6 +216,49 @@ export function leerFaseIntento(v: unknown, idIntento: string): FaseIntentoM5 {
   };
 }
 
+export function leerPerfilEstudiante(v: unknown): PerfilEstudiante {
+  const p = v as Record<string, unknown> | null;
+  const nombre = texto(p?.['nombre']), correo = texto(p?.['correo']);
+  if (!p || nombre === null || correo === null) throw invalida();
+  return { nombre, correo };
+}
+
+function leerIntentoPropio(v: unknown): IntentoPropio {
+  const i = v as Record<string, unknown> | null;
+  const fase = i?.['fase'] ?? null;
+  if (
+    !i || !UUID.test(texto(i['idConvocatoria']) ?? '') || !UUID.test(texto(i['idSesion']) ?? '') ||
+    !UUID.test(texto(i['idIntento']) ?? '') || typeof i['numeroIntento'] !== 'number' ||
+    !ESTADOS.includes(i['estado'] as never) || (fase !== null && !FASES.includes(fase as never)) ||
+    !texto(i['inicio']) || !texto(i['limiteTemporal'])
+  ) throw invalida();
+  return {
+    idConvocatoria: i['idConvocatoria'] as string,
+    idSesion: i['idSesion'] as string,
+    idIntento: i['idIntento'] as string,
+    numeroIntento: i['numeroIntento'],
+    estado: i['estado'] as IntentoPropio['estado'],
+    motivoFinalizacion: texto(i['motivoFinalizacion']),
+    fase: fase as IntentoPropio['fase'],
+    inicio: i['inicio'] as string,
+    limiteTemporal: i['limiteTemporal'] as string,
+    fin: texto(i['fin']),
+  };
+}
+
+export function leerIntentosPropios(v: unknown): IntentosPropios {
+  const r = v as Record<string, unknown> | null;
+  if (!r || !texto(r['ahoraServidor']) || !Array.isArray(r['intentos'])) throw invalida();
+  return { ahoraServidor: r['ahoraServidor'] as string, intentos: (r['intentos'] as unknown[]).map(leerIntentoPropio) };
+}
+
+export function leerExpedienteInicial(v: unknown, idIntento: string): ExpedienteInicial {
+  const e = v as Record<string, unknown> | null;
+  const titulo = texto(e?.['titulo'])?.trim() ?? '';
+  if (!e || e['idIntento'] !== idIntento || !titulo) throw invalida();
+  return { idIntento, titulo };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PortalEstudianteApi {
   private readonly http = inject(HttpClient);
@@ -187,6 +266,33 @@ export class PortalEstudianteApi {
 
   private url(ruta: string): string {
     return construirUrlApi(this.config, ruta);
+  }
+
+  /** C3: nombre y correo de la cuenta de la sesión. */
+  perfil(): Observable<PerfilEstudiante> {
+    return this.http.get<unknown>(this.url('v1/estudiantes/me'), { withCredentials: true }).pipe(
+      map(leerPerfilEstudiante),
+      catchError((e: unknown) => throwError(() => (e instanceof FalloPortal ? e : aFallo(e)))),
+    );
+  }
+
+  /** C2a: todos los intentos propios, con el reloj del servidor. Sustituye al registro local del navegador. */
+  intentosPropios(): Observable<IntentosPropios> {
+    return this.http.get<unknown>(this.url('v1/estudiantes/intentos'), { withCredentials: true }).pipe(
+      map(leerIntentosPropios),
+      catchError((e: unknown) => throwError(() => (e instanceof FalloPortal ? e : aFallo(e)))),
+    );
+  }
+
+  /** C1: título real del caso del intento (disponible en todas las fases y tras finalizar). */
+  expediente(idIntento: string): Observable<ExpedienteInicial> {
+    if (!UUID.test(idIntento)) return throwError(() => new FalloPortal(0, 'IDENTIFICADOR_INVALIDO'));
+    return this.http
+      .get<unknown>(this.url(`v1/estudiantes/intentos/${idIntento}/expediente`), { withCredentials: true })
+      .pipe(
+        map((cuerpo) => leerExpedienteInicial(cuerpo, idIntento)),
+        catchError((e: unknown) => throwError(() => (e instanceof FalloPortal ? e : aFallo(e)))),
+      );
   }
 
   convocatorias(): Observable<readonly ConvocatoriaEstudiante[]> {
@@ -325,7 +431,8 @@ export class PortalEstudianteApi {
       .post<unknown>(this.url('v1/acceso-estudiante/cerrar-sesion'), null, { withCredentials: true })
       .pipe(
         map(() => undefined),
-        catchError(() => of(undefined)),
+        // DC-SIM-UX-03-R1 (OBS-02.2): un fallo del servidor ya no se presenta como cierre correcto.
+        catchError((e: unknown) => throwError(() => aFallo(e))),
       );
   }
 }

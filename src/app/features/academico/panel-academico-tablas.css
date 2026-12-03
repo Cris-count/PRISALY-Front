@@ -1,0 +1,105 @@
+/*
+ * DC-UX-LIVING-MASTER-02 (V9) · Tablas, persona y referencia técnica.
+ * Separado de panel-academico.css e incluido solo en los paneles que lo usan (antes se repetía en los 11 paneles).
+ */
+/* ── Tablas ───────────────────────────────────────────────────────────── */
+.tabla-scroll {
+  overflow-x: auto;
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+}
+table:not([class*='lx-']) {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+  font-size: var(--lx-texto-sm);
+  text-align: left;
+}
+.tabla {
+  display: block;
+  overflow-x: auto;
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+}
+/*
+ * V6: con espacio suficiente la tabla vuelve a ser tabla y ocupa todo el ancho (como bloque, el cuerpo no se
+ * estiraba). En pantallas estrechas sigue siendo un bloque con desplazamiento horizontal propio.
+ */
+@media (min-width: 64rem) {
+  .tabla {
+    display: table;
+  }
+}
+.tabla-scroll > .tabla {
+  display: table;
+  border: 0;
+}
+table:not([class*='lx-']) th {
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  background: var(--lx-color-superficie-clara);
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #d6e0ec;
+  word-break: normal;
+}
+/* V6: los encabezados de columna no se parten letra a letra; la tabla se desplaza si no cabe. */
+table:not([class*='lx-']) thead th {
+  white-space: nowrap;
+}
+table:not([class*='lx-']) td {
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  border-bottom: 1px solid #e6ecf4;
+  vertical-align: middle;
+  /* V6: «overflow-wrap» no reduce el ancho mínimo de la columna (no parte palabras como «Gestionar»). */
+  overflow-wrap: break-word;
+}
+table:not([class*='lx-']) td :is(button, .boton) {
+  white-space: nowrap;
+}
+table:not([class*='lx-']) tbody tr:hover {
+  background: #f6f9fd;
+}
+table:not([class*='lx-']) tbody tr:last-child td {
+  border-bottom: 0;
+}
+.mono {
+  font-family: ui-monospace, monospace;
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+
+/* DC-118: gestión de participaciones (RF-21, RF-24, RF-25, RF-26). */
+.gestion td {
+  background: var(--lx-color-superficie-clara);
+}
+.gestion textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin: var(--lx-espacio-2) 0 var(--lx-espacio-3);
+}
+
+/* V6: persona en tablas (avatar con iniciales + nombre). */
+.persona {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+}
+
+/* V6: referencia técnica plegada (identificadores del servidor fuera de la lectura principal). */
+.referencia {
+  margin-block-start: var(--lx-espacio-1);
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.referencia > summary {
+  width: max-content;
+  cursor: pointer;
+}
+.referencia .mono {
+  display: block;
+  word-break: break-all;
+}

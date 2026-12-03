@@ -85,8 +85,19 @@ function preparar(entorno: Entorno, sesion: Sesion = 'ninguna'): void {
   http = TestBed.inject(HttpTestingController);
 }
 
-/** Sin peticiones HTTP ni operaciones de participación (se registra dentro de cada `describe`). */
+/**
+ * Sin peticiones HTTP ni operaciones de participación (se registra dentro de cada `describe`).
+ * DC-UX-LIVING-MASTER-01 (V4): el aviso deja al administrador en el Inicio, que lee el resumen del directorio
+ * (`GET /v1/admin/usuarios`, solo lectura). Esa lectura del Inicio se admite; cualquier otra petición sigue prohibida.
+ */
 function verificarSinEfectos(): void {
+  http
+    ?.match(
+      (r) =>
+        r.method === 'GET' &&
+        /\/v1\/admin\/usuarios\?q=&rol=(DOCENTE|ESTUDIANTE)&/.test(r.urlWithParams),
+    )
+    .forEach((r) => r.flush({ items: [], hayMas: false }));
   http?.expectNone(() => true);
   http?.verify();
   if (gateway)
@@ -95,7 +106,12 @@ function verificarSinEfectos(): void {
 
 const VISOR = 'app-simulador-unreal-page';
 /** Selectores del simulador 2D/2.5D retirado: no deben montarse nunca. */
-const RETIRADOS = ['app-simulador-temporal', 'app-simulador-integrado-page', 'app-visor-ciudad-2d5', 'canvas'];
+const RETIRADOS = [
+  'app-simulador-temporal',
+  'app-simulador-integrado-page',
+  'app-visor-ciudad-2d5',
+  'canvas',
+];
 const montado = (raiz: HTMLElement | null, selector: string) =>
   !!raiz && (!!raiz.querySelector(selector) || !!raiz.matches?.(selector));
 const simuladorMontado = (raiz: HTMLElement | null) => montado(raiz, VISOR);
@@ -151,7 +167,9 @@ describe('FE-58 H-58-01 simulador protegido por entorno (Router)', () => {
       await harness.navigateByUrl(ruta);
       expect(TestBed.inject(Router).url).withContext(ruta).toBe('/simulador-unreal');
       expect(simuladorMontado(harness.routeNativeElement)).withContext(ruta).toBeTrue();
-      expect(retiradoMontado(harness.fixture.nativeElement as HTMLElement)).withContext(ruta).toBeFalse();
+      expect(retiradoMontado(harness.fixture.nativeElement as HTMLElement))
+        .withContext(ruta)
+        .toBeFalse();
     }
   });
 

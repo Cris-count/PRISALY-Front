@@ -1,13 +1,7 @@
-import { DEMOSTRACIONES_HABILITADAS } from './entorno-demostracion';
-import {
-  afterNextRender,
-  ChangeDetectionStrategy,
-  Component,
-  DestroyRef,
-  ElementRef,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { environment } from '../../../environments/environment';
+import { AccesoMarco } from './acceso-marco';
+import { AccesoRapidoQa } from './acceso-rapido-qa';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,87 +12,31 @@ import { VigilanciaAccesoPersonal } from './vigilancia-acceso-personal';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AccesoMarco, AccesoRapidoQa],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login-page.html',
-  styleUrls: ['./login-page.css', './login-presentacion.css'],
+  // La escena y el formulario usan `styles/living/estructura.css` y la biblioteca `lx-`.
 })
 export class LoginPage {
   protected readonly qaPersonal = inject(M1_PERSONAL_LOCAL);
-  /** DC-FULLSTACK-DEMO-ESTUDIANTE-04: enlace a la entrada estudiantil solo en el entorno demo. */
-  protected readonly demostraciones = inject(DEMOSTRACIONES_HABILITADAS) === true;
   private readonly sesion = this.qaPersonal ? inject(SesionPersonalM1) : null;
   private readonly router = inject(Router);
   protected readonly enviando = computed(() => {
     const tipo = this.sesion?.estado().tipo;
     return tipo === 'autenticando' || tipo === 'identidad-pendiente';
   });
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly destroyRef = inject(DestroyRef);
-  private temporizador?: ReturnType<typeof setTimeout>;
-  protected readonly introduccionTerminada = signal(false);
   protected readonly segundosRestantes = signal(0);
   private finEspera = 0;
   private cuentaRegresiva?: ReturnType<typeof setInterval>;
+  /** Acceso rápido QA: solo builds locales que lo declaren (el Backend también lo tiene apagado). */
+  protected readonly accesoRapidoQa =
+    (environment as { accesoRapidoQa?: boolean }).accesoRapidoQa === true;
 
   constructor() {
-    this.destroyRef.onDestroy(() => {
-      clearTimeout(this.temporizador);
-      clearInterval(this.cuentaRegresiva);
-    });
-    afterNextRender(() => {
-      void this.prepararPresentacion();
-    });
-  }
-
-  private async prepararPresentacion(): Promise<void> {
-    const preferencia = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const reducirMovimiento = () => {
-      if (preferencia.matches) this.finalizarPresentacion();
-    };
-    preferencia.addEventListener('change', reducirMovimiento);
-    this.destroyRef.onDestroy(() => preferencia.removeEventListener('change', reducirMovimiento));
-    // DC-115: al llegar desde /acceso (perfil elegido) el formulario aparece de inmediato, sin presentación.
-    // I-08: con el aviso de sesión vencida, también (el mensaje debe verse sin esperar la animación).
-    if (preferencia.matches || new URLSearchParams(window.location.search).has('perfil') || this.sesionVencida) {
-      this.finalizarPresentacion();
-      return;
-    }
-    // La decodificación nunca retiene indefinidamente el formulario.
-    await new Promise<void>((resolve) => {
-      const limiteCarga = setTimeout(resolve, 1200);
-      const completar = () => {
-        clearTimeout(limiteCarga);
-        resolve();
-      };
-      this.host.querySelector<HTMLImageElement>('.logo')!.decode().then(completar, completar);
-      this.destroyRef.onDestroy(completar);
-    });
-    if (this.destroyRef.destroyed || this.introduccionTerminada()) return;
-    const caja = this.host.querySelector<HTMLElement>('.presentacion')!.getBoundingClientRect();
-    const ancho = window.innerWidth;
-    const alto = window.innerHeight;
-    const anchoInicial = Math.min(
-      ancho * (ancho <= 600 ? 0.8 : 0.5),
-      (alto * 0.8 * caja.width) / caja.height,
-    );
-    this.host.style.setProperty('--logo-x', `${ancho / 2 - caja.left - caja.width / 2}px`);
-    this.host.style.setProperty('--logo-y', `${alto / 2 - caja.top - caja.height / 2}px`);
-    this.host.style.setProperty('--logo-escala', `${anchoInicial / caja.width}`);
-    this.host.classList.add('intro-lista');
-    this.temporizador = setTimeout(() => this.finalizarPresentacion(), 7300);
-  }
-
-  protected alTerminarEscenario(evento: AnimationEvent): void {
-    if (evento.target === evento.currentTarget) this.finalizarPresentacion();
-  }
-
-  protected finalizarPresentacion(enfocar = false): void {
-    clearTimeout(this.temporizador);
-    this.host.classList.add('intro-finalizada');
-    this.introduccionTerminada.set(true);
-    if (enfocar)
-      this.host.querySelector<HTMLInputElement>('#correo')?.focus({ preventScroll: true });
+    // DC-UX-LIVING-02 (V3): sin presentación bloqueante del logotipo; el formulario está disponible
+    // de inmediato y la escena solo usa una entrada breve que respeta el movimiento reducido.
+    this.destroyRef.onDestroy(() => clearInterval(this.cuentaRegresiva));
   }
 
   protected readonly mostrarClave = signal(false);

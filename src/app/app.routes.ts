@@ -11,12 +11,10 @@ import { requiereEntornoDemostracion } from './features/autenticacion/entorno-de
  * historial de Git (etiqueta `historico/simulador-2d5-20261126`).
  */
 export const routes: Routes = [
-  {
-    path: 'acceso',
-    title: 'Acceso por roles · PRISALY',
-    loadComponent: () => import('./features/autenticacion/acceso-roles').then((m) => m.AccesoRoles),
-  },
-  { path: '', pathMatch: 'full', redirectTo: 'acceso' },
+  // DC-UX-LIVING-02 (V3): la selección de rol se retiró; `/acceso` (enlaces y marcadores antiguos)
+  // y la raíz llevan a la escena unificada de acceso, que conserva los parámetros de consulta.
+  { path: 'acceso', pathMatch: 'full', redirectTo: 'login' },
+  { path: '', pathMatch: 'full', redirectTo: 'login' },
   {
     path: 'login',
     title: 'Iniciar sesión · PRISALY',

@@ -242,7 +242,8 @@ function leerContenido(v: unknown): CasoContenido {
   };
 }
 
-function leerRubrica(v: unknown): Rubrica {
+/** Exportada para pruebas (DC-CIERRE-EVALUACION-FINAL-02). */
+export function leerRubrica(v: unknown): Rubrica {
   const r = v as Record<string, unknown> | null;
   if (
     !r ||
@@ -284,13 +285,14 @@ function leerRubrica(v: unknown): Rubrica {
         !p ||
         !texto(p['idPregunta']) ||
         typeof p['valorPregunta'] !== 'number' ||
-        !texto(p['criterio'])
+        // DC-CIERRE-EVALUACION-FINAL-02: un valor completado por la recuperación auditada no tiene criterio.
+        (p['criterio'] != null && typeof p['criterio'] !== 'string')
       )
         throw respuestaInvalida();
       return {
         idPregunta: p['idPregunta'] as string,
         valorPregunta: p['valorPregunta'] as number,
-        criterio: p['criterio'] as string,
+        criterio: typeof p['criterio'] === 'string' ? p['criterio'] : '',
       };
     }),
   };
@@ -527,6 +529,91 @@ export class CasosM3Api {
     );
   }
 
+  /** DC-CIERRE-FUNCIONAL-04: enunciado y/o texto de ayuda (`null` lo borra) de una pregunta en borrador. */
+  editarPregunta(
+    idCaso: string,
+    idPregunta: string,
+    cambios: { readonly enunciado?: string; readonly textoAyuda?: string | null },
+    ifMatch: string,
+  ): Observable<Versionado<ElementoCreado>> {
+    return this.modificarContenido('PATCH', idCaso, `preguntas/${idPregunta}`, idPregunta, ifMatch, cambios);
+  }
+
+  /** Elimina la pregunta con sus opciones y su asociación a la rúbrica (solo en borrador). */
+  eliminarPregunta(idCaso: string, idPregunta: string, ifMatch: string): Observable<Versionado<ElementoCreado>> {
+    return this.modificarContenido('DELETE', idCaso, `preguntas/${idPregunta}`, idPregunta, ifMatch);
+  }
+
+  /**
+   * Texto/explicación de una opción, o `esCorrecta: true` para que pase a ser la única correcta de su pregunta
+   * (selección única: M3 desmarca la anterior en la misma transacción).
+   */
+  editarOpcion(
+    idCaso: string,
+    idOpcion: string,
+    cambios: { readonly texto?: string; readonly explicacion?: string; readonly esCorrecta?: true },
+    ifMatch: string,
+  ): Observable<Versionado<ElementoCreado>> {
+    return this.modificarContenido('PATCH', idCaso, `opciones/${idOpcion}`, idOpcion, ifMatch, cambios);
+  }
+
+  eliminarOpcion(idCaso: string, idOpcion: string, ifMatch: string): Observable<Versionado<ElementoCreado>> {
+    return this.modificarContenido('DELETE', idCaso, `opciones/${idOpcion}`, idOpcion, ifMatch);
+  }
+
+  /** Orden completo de las preguntas de un escenario (M3 rechaza listas incompletas: ORDER_SET_MISMATCH). */
+  ordenarPreguntas(
+    idCaso: string,
+    idEscenario: string,
+    orden: readonly string[],
+    ifMatch: string,
+  ): Observable<Versionado<ElementoCreado>> {
+    if (!orden.every(esUuid)) return throwError(() => respuestaInvalida());
+    return this.modificarContenido('PUT', idCaso, `escenarios/${idEscenario}/preguntas/orden`, idEscenario, ifMatch, {
+      orden,
+    });
+  }
+
+  ordenarOpciones(
+    idCaso: string,
+    idPregunta: string,
+    orden: readonly string[],
+    ifMatch: string,
+  ): Observable<Versionado<ElementoCreado>> {
+    if (!orden.every(esUuid)) return throwError(() => respuestaInvalida());
+    return this.modificarContenido('PUT', idCaso, `preguntas/${idPregunta}/opciones/orden`, idPregunta, ifMatch, {
+      orden,
+    });
+  }
+
+  /** 200 con el ETag nuevo y el identificador del elemento modificado. */
+  private modificarContenido(
+    metodo: 'PATCH' | 'PUT' | 'DELETE',
+    idCaso: string,
+    ruta: string,
+    idEsperado: string,
+    ifMatch: string,
+    cuerpo?: object,
+  ): Observable<Versionado<ElementoCreado>> {
+    if (!esUuid(idCaso) || !esUuid(idEsperado) || !ifMatch) return throwError(() => respuestaInvalida());
+    return this.http
+      .request<unknown>(metodo, this.url(`v1/casos/${idCaso}/${ruta}`), {
+        body: cuerpo,
+        context: contextoAcademico(),
+        headers: new HttpHeaders({ 'If-Match': ifMatch }),
+        observe: 'response',
+      })
+      .pipe(
+        map((r) => {
+          const b = r.body as Record<string, unknown> | null;
+          if (r.status !== 200 || !b || typeof b['id'] !== 'string' || b['id'].toLowerCase() !== idEsperado.toLowerCase())
+            throw respuestaInvalida();
+          return { datos: { id: b['id'] }, etag: etag(r) };
+        }),
+        catchError((e: unknown) => throwError(() => aFalloAcademico(e))),
+      );
+  }
+
   private postContenido(
     idCaso: string,
     ruta: string,
@@ -580,6 +667,22 @@ export class CasosM3Api {
     return this.http.put<unknown>(this.url(`v1/casos/${idCaso}/narrativa`), documento, { context: contextoAcademico() }).pipe(
       map((v) => leerGuion(v) ?? (() => { throw respuestaInvalida(); })()),
       catchError((e: unknown) => throwError(() => (erroresGuion(e).length ? e : aFalloAcademico(e)))),
+    );
+  }
+
+  /**
+   * Publica el borrador vigente (`POST …/narrativa/publicar`, sin cuerpo). Lo publicado es lo que M5 fija en los intentos
+   * que se inicien después. 409 `CASO_NO_PUBLICABLE` (caso sin publicar), `SIN_BORRADOR` o `CONTENIDO_BLOQUEADO`.
+   */
+  publicarNarrativa(idCaso: string): Observable<GuionGuardado> {
+    if (!esUuid(idCaso)) return throwError(() => respuestaInvalida());
+    return this.http.post<unknown>(this.url(`v1/casos/${idCaso}/narrativa/publicar`), null, { context: contextoAcademico() }).pipe(
+      map((v) => {
+        const g = leerGuion(v);
+        if (!g || g.estado !== 'Publicado') throw respuestaInvalida();
+        return g;
+      }),
+      catchError((e: unknown) => throwError(() => aFalloAcademico(e))),
     );
   }
 

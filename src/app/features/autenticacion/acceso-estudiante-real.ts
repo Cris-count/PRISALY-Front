@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AccesoMarco } from './acceso-marco';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, Observable, of } from 'rxjs';
 import { API_CONFIG, construirUrlApi } from '../../core/config/api.config';
@@ -95,7 +96,7 @@ export class AccesoEstudianteApi {
 
 const MENSAJES: Readonly<Record<string, string>> = {
   'pendiente-dd02':
-    'El acceso estudiantil todavía no está habilitado en el servidor (DD-02 pendiente de autorización). No se creó ninguna sesión.',
+    'El acceso estudiantil todavía no está habilitado. No se creó ninguna sesión. Referencia: DD-02.',
   'datos-invalidos': 'Revisa los datos: el correo debe ser válido y el código tiene 8 dígitos.',
   denegado:
     'No fue posible validar el código. Puede ser incorrecto, haber caducado o haberse usado ya. Solicita uno nuevo.',
@@ -107,11 +108,11 @@ const MENSAJES: Readonly<Record<string, string>> = {
 /** Pantalla real de acceso estudiantil por código (DD-02 B). Solo en builds QA de integración. */
 @Component({
   selector: 'app-acceso-estudiante-real',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AccesoMarco],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="acceso">
-      <section class="tarjeta" aria-labelledby="titulo-acceso-real">
+    <app-acceso-marco modo="estudiante" etiqueta="titulo-acceso-real">
+      <div class="acceso tarjeta-acceso">
         <h1 id="titulo-acceso-real">Acceso estudiantil</h1>
         <p class="descripcion">
           Recibirás un código temporal de 8 dígitos en tu correo institucional. El código caduca y
@@ -123,107 +124,69 @@ const MENSAJES: Readonly<Record<string, string>> = {
               Para abrir tu portal necesitas una sesión activa. Solicita un código con tu correo institucional.
             </p>
           }
-          <form [formGroup]="formCorreo" (ngSubmit)="solicitar()" novalidate>
-            <label for="correo-acceso">Correo electrónico</label>
-            <input id="correo-acceso" type="email" formControlName="correo" autocomplete="email" />
-            <button type="submit" [disabled]="enviando()">
+          <form class="lx-formulario" [formGroup]="formCorreo" (ngSubmit)="solicitar()" novalidate>
+            <label class="lx-etiqueta" for="correo-acceso">Correo electrónico</label>
+            <input class="lx-control" id="correo-acceso" type="email" formControlName="correo" autocomplete="email" />
+            <button class="lx-boton lx-boton--bloque" type="submit" [disabled]="enviando()">
               {{ enviando() ? 'Enviando…' : 'Enviar código' }}
             </button>
           </form>
         } @else if (paso() === 'codigo') {
           <p role="status" class="ok">{{ mensajeServidor() }}</p>
-          <form [formGroup]="formCodigo" (ngSubmit)="validar()" novalidate>
-            <label for="codigo-acceso">Código de verificación</label>
+          <form class="lx-formulario" [formGroup]="formCodigo" (ngSubmit)="validar()" novalidate>
+            <label class="lx-etiqueta" for="codigo-acceso">Código de verificación</label>
             <input
+              class="lx-control"
               id="codigo-acceso"
               inputmode="numeric"
               maxlength="8"
               formControlName="codigo"
               autocomplete="one-time-code"
             />
-            <button type="submit" [disabled]="enviando()">
+            <button class="lx-boton lx-boton--bloque" type="submit" [disabled]="enviando()">
               {{ enviando() ? 'Validando…' : 'Validar código' }}
             </button>
           </form>
-          <button type="button" class="secundario" (click)="reenviar()" [disabled]="enviando()">
+          <button type="button" class="secundario lx-boton lx-boton--secundario lx-boton--bloque" (click)="reenviar()" [disabled]="enviando()">
             Reenviar código
           </button>
         } @else {
           <p role="status" class="ok" data-prueba="cuenta-activada">
             Código validado por el servidor. Tu sesión estudiantil está abierta.
           </p>
-          <a routerLink="/estudiante/portal" class="ir-portal" data-prueba="ir-portal">Ir a mis convocatorias</a>
+          <a routerLink="/estudiante/portal" class="ir-portal lx-boton lx-boton--bloque" data-prueba="ir-portal">Ir a mis convocatorias</a>
         }
         @if (error()) {
           <p role="alert" class="error" data-prueba="error-acceso">{{ error() }}</p>
         }
         <a routerLink="/login" class="volver">← Volver al inicio de sesión</a>
-      </section>
-    </main>
+      </div>
+    </app-acceso-marco>
   `,
   styles: `
-    .acceso {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 1rem;
-      background: linear-gradient(135deg, #0b2a6b, #1557d6 60%, #ffb347);
-    }
-    .tarjeta {
-      width: min(100%, 27rem);
-      padding: 2rem;
-      border-radius: 1.25rem;
-      background: #fff;
-      color: #13213d;
-      box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
-    }
-    h1 {
-      margin: 0 0 0.5rem;
+    /* DC-UX-LIVING-02 (V3): escena de app-acceso-marco y controles de la biblioteca lx-. */
+    .tarjeta-acceso h1 {
+      margin: 0 0 var(--lx-espacio-2);
     }
     .descripcion {
-      margin: 0 0 1rem;
-      font-size: 0.9rem;
-      color: #44516b;
+      margin: 0 0 var(--lx-espacio-4);
+      color: var(--lx-texto-sobre-claro-suave);
     }
-    form {
-      display: grid;
-      gap: 0.5rem;
-    }
-    label {
-      font-weight: 600;
-    }
-    input {
-      padding: 0.7rem 0.9rem;
-      border: 1px solid #b9c5da;
-      border-radius: 0.7rem;
-      font: inherit;
-    }
-    button {
-      margin-top: 0.5rem;
-      padding: 0.8rem;
-      border: 0;
-      border-radius: 0.8rem;
-      background: #1557d6;
-      color: #fff;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .secundario {
-      width: 100%;
-      background: #fff;
-      color: #1557d6;
-      border: 1px solid #1557d6;
+    .lx-formulario {
+      margin-bottom: var(--lx-espacio-3);
     }
     .ok {
-      color: #1e6b3a;
+      color: var(--lx-exito-oscuro, #1e6b3a);
     }
     .error {
-      color: #a11a1a;
+      color: var(--lx-error-oscuro, #a11a1a);
+    }
+    .aviso {
+      color: var(--lx-texto-sobre-claro);
     }
     .volver {
       display: inline-block;
-      margin-top: 1rem;
+      margin-top: var(--lx-espacio-3);
     }
   `,
 })

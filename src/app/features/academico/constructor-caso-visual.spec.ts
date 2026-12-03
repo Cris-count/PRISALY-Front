@@ -17,14 +17,20 @@ describe('ConstructorCasoVisual (FE-UX-06)', () => {
   async function crear() {
     respuesta = { idCaso: ID, borrador: null, publicado: null };
     guardados = [];
-    const api: Pick<CasosM3Api, 'narrativa' | 'guardarNarrativa'> = {
+    const api: Pick<CasosM3Api, 'narrativa' | 'guardarNarrativa' | 'publicarNarrativa'> = {
       narrativa: () => (narrativa404 ? throwError(() => new HttpErrorResponse({ status: 404 })) : of(respuesta)),
       guardarNarrativa: (_id: string, doc: object) => {
         guardados.push(doc);
         const g: GuionGuardado = { idGuion: '6a1d2b3c-4e5f-4a7b-8c9d-0e1f2a3b4c5d', version: guardados.length, estado: 'Borrador',
           hashDefinicion: 'b'.repeat(64), fechaActualizacion: '', definicion: doc as Record<string, unknown> };
-        respuesta = { idCaso: ID, borrador: g, publicado: null };
+        respuesta = { idCaso: ID, borrador: g, publicado: respuesta.publicado };
         return of(g);
+      },
+      // Como M3: el borrador pasa a Publicado y la vista docente queda con borrador null.
+      publicarNarrativa: () => {
+        const p: GuionGuardado = { ...respuesta.borrador!, estado: 'Publicado' };
+        respuesta = { idCaso: ID, borrador: null, publicado: p };
+        return of(p);
       },
     };
     TestBed.configureTestingModule({ imports: [ConstructorCasoVisual], providers: [provideRouter([]), { provide: CasosM3Api, useValue: api }] });
@@ -109,8 +115,76 @@ describe('ConstructorCasoVisual (FE-UX-06)', () => {
     t.clic('guardar-narrativa');
     const alerta = t.raiz.querySelector('.mensaje.error') as HTMLElement;
     expect(alerta.getAttribute('role')).toBe('alert');
-    expect(alerta.textContent).toContain('Falta el diálogo del personaje.');
+    expect(alerta.textContent).toContain('Dra. López (');
+    expect(alerta.textContent).toContain('Falta el diálogo');
     expect(alerta.textContent).not.toContain('DIALOGO_REQUERIDO');
+    expect(alerta.textContent).not.toContain('personajes[0]');
+  });
+
+  it('DC-CIERRE-AJUSTE-01: guarda personajes sin diálogo como borrador y exige los diálogos para publicar', async () => {
+    const t = await crear();
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    t.escribir('nombre-hosp-npc-doctor', 'Dra. López');
+    expect(t.$('guardar-narrativa').disabled).toBeFalse(); // el diálogo pendiente no bloquea el borrador
+    const errores = t.$('errores-locales').textContent!;
+    expect(errores).toContain('Dra. López (');
+    expect(errores).toContain('obligatorio antes de publicar');
+    expect(errores).not.toContain('npc:');
+    t.clic('guardar-narrativa');
+    const doc = guardados[0] as { personajes: unknown[]; intervenciones: unknown[] };
+    expect(doc.personajes.length).toBe(1);
+    expect(doc.intervenciones).toEqual([]); // M3 admite 0 intervenciones; nunca se inventa un diálogo
+    expect(t.raiz.textContent).toContain('Completa los diálogos pendientes antes de publicar');
+    expect(t.$('publicar-narrativa').disabled).toBeTrue();
+    expect(t.$('estado-publicacion').textContent).toContain('cada personaje necesita su diálogo');
+    // Al volver a abrir el borrador, el personaje se conserva con el diálogo vacío.
+    expect((t.$('nombre-hosp-npc-doctor') as HTMLInputElement).value).toBe('Dra. López');
+    t.escribir('dialogo-hosp-npc-doctor', 'Buenos días.');
+    t.clic('guardar-narrativa');
+    expect(t.$('publicar-narrativa').disabled).toBeFalse();
+  });
+
+  it('DC-CIERRE-AJUSTE-01: el nombre sigue siendo obligatorio para guardar y se describe sin identificadores técnicos', async () => {
+    const t = await crear();
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    expect(t.$('guardar-narrativa').disabled).toBeTrue();
+    const errores = t.$('errores-locales').textContent!;
+    expect(errores).toContain('Personaje sin nombre · Médico');
+    expect(errores).toContain('Falta el nombre del personaje.');
+    expect(errores).not.toContain('npc:');
+  });
+
+  it('DC-DIA-INTEGRACION-03: publica solo lo guardado y, tras publicar, sigue mostrando el guion publicado', async () => {
+    const t = await crear();
+    expect(t.$('publicar-narrativa').disabled).toBeTrue();
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    t.escribir('nombre-hosp-npc-doctor', 'Dra. López');
+    t.escribir('dialogo-hosp-npc-doctor', 'Buenos días.');
+    expect(t.$('publicar-narrativa').disabled).toBeTrue(); // sin guardar no se publica
+    t.clic('guardar-narrativa');
+    expect(t.$('estado-guardado').textContent).toContain('sin publicar');
+    expect(t.$('publicar-narrativa').disabled).toBeFalse();
+    t.clic('publicar-narrativa');
+    expect(respuesta.borrador).toBeNull();
+    expect(t.$('estado-guardado').textContent).toContain('Publicado · versión 1');
+    expect(t.$('estado-publicacion').textContent).toContain('Guion publicado: versión 1');
+    expect((t.$('nombre-hosp-npc-doctor') as HTMLInputElement).value).toBe('Dra. López');
+    expect(t.$('publicar-narrativa').disabled).toBeTrue(); // nada nuevo que publicar
+  });
+
+  it('DC-DIA-INTEGRACION-03: un caso programado explica el bloqueo (409 CONTENIDO_BLOQUEADO)', async () => {
+    const t = await crear();
+    const api = TestBed.inject(CasosM3Api) as unknown as { guardarNarrativa: unknown };
+    api.guardarNarrativa = () => throwError(() => new HttpErrorResponse({ status: 409, error: { code: 'CONTENIDO_BLOQUEADO' } }));
+    t.clic('edificio-hospital_entrada');
+    t.clic('puesto-hosp-npc-doctor');
+    t.escribir('nombre-hosp-npc-doctor', 'Dra. López');
+    t.escribir('dialogo-hosp-npc-doctor', 'Hola.');
+    t.clic('guardar-narrativa');
+    expect((t.raiz.querySelector('.mensaje.error') as HTMLElement).textContent).toContain('sesión programada');
   });
 
   it('contarIntervenciones separa por líneas en blanco e ignora espacios', () => {

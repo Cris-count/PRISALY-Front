@@ -1,14 +1,15 @@
-<section class="panel" aria-labelledby="adm-estudiantes-titulo">
-  <h2 id="adm-estudiantes-titulo">Administración de estudiantes</h2>
-  <p class="etiqueta-real">
-    Alta administrativa y búsqueda por correo exacto . Un estudiante registrado con cuenta activa ya
-    puede ingresar: pide un código de un solo uso con su correo . No se crean contraseñas.
+<section class="registro-estudiante" aria-labelledby="adm-estudiantes-titulo">
+  <h2 id="adm-estudiantes-titulo">
+    {{ soloAlta() ? 'Registrar estudiante' : 'Administración de estudiantes' }}
+  </h2>
+  <p class="lx-ayuda">
+    El estudiante ingresa con un código de un solo uso que recibe en su correo; no se crean
+    contraseñas. Si el correo ya está registrado, la cuenta no se duplica.
   </p>
 
   @if (!habilitada) {
     <p class="mensaje" data-prueba="estudiantes-no-habilitado">
-      Funcionalidad no habilitada en este entorno. Requiere la autorización de Dirección Central y
-      el interruptor PRISALY_M1_ALTA_ESTUDIANTES_ENABLED en el servidor. No se realizan consultas.
+      El registro de estudiantes no está habilitado en este entorno.
     </p>
   } @else if (!sesionValida()) {
     <p class="mensaje">Inicia sesión de personal para administrar estudiantes.</p>
@@ -25,35 +26,53 @@
       </p>
     }
 
-    <form class="fila" [formGroup]="formAlta" (ngSubmit)="crearEstudiante()">
-      <h3>Alta de estudiante</h3>
-      <div class="campos">
-        <label
-          >Nombre
-          <input formControlName="nombre" maxlength="150" autocomplete="off" />
-        </label>
-        <label
-          >Correo
-          <input formControlName="correo" type="email" maxlength="255" autocomplete="off" />
-        </label>
+    <form class="lx-formulario" [formGroup]="formAlta" (ngSubmit)="crearEstudiante()">
+      <div class="lx-campo">
+        <label class="lx-etiqueta" for="estudiante-nombre">Nombre completo</label>
+        <input
+          id="estudiante-nombre"
+          class="lx-control"
+          formControlName="nombre"
+          maxlength="150"
+          autocomplete="off"
+        />
+      </div>
+      <div class="lx-campo">
+        <label class="lx-etiqueta" for="estudiante-correo">Correo institucional</label>
+        <input
+          id="estudiante-correo"
+          class="lx-control"
+          formControlName="correo"
+          type="email"
+          maxlength="255"
+          autocomplete="off"
+        />
       </div>
       @if (formAlta.touched && formAlta.invalid) {
-        <span class="error-campo">Nombre y correo válido son obligatorios.</span>
+        <span class="lx-error-campo" role="alert">Nombre y correo válido son obligatorios.</span>
       }
-      <div class="acciones">
-        <button type="submit" [disabled]="ocupado()">Registrar estudiante</button>
+      <div class="lx-grupo-acciones">
+        <ng-content select="[accionSecundaria]" />
+        <button
+          type="submit"
+          class="lx-boton"
+          [disabled]="ocupado()"
+          [attr.aria-busy]="ocupado() ? 'true' : null"
+        >
+          Registrar estudiante
+        </button>
       </div>
       @if (estudianteCreado(); as e) {
-        <p data-prueba="estudiante-creado">
-          Último estudiante registrado: {{ e.nombre }} · {{ e.correo }} · estudiante
-          <span class="mono">{{ e.idEstudiante }}</span> · Cuenta: {{ e.estado }} ·
+        <p class="nota" data-prueba="estudiante-creado">
+          Último registro: {{ e.nombre }} · {{ e.correo }} · Cuenta {{ e.estado }} ·
           <strong>{{ habilitado(e.estado) ? 'Acceso habilitado' : 'Acceso no disponible' }}</strong>
+          <span class="mono detalle-tecnico">Referencia de estudiante: {{ e.idEstudiante }}</span>
         </p>
       }
     </form>
 
     <form [hidden]="soloAlta()" class="fila" [formGroup]="formBusqueda" (ngSubmit)="buscar()">
-      <h3>Buscar estudiante por correo exacto</h3>
+      <h3>Buscar estudiante por correo</h3>
       <label
         >Correo
         <input formControlName="correo" type="email" maxlength="255" autocomplete="off" />
@@ -78,7 +97,7 @@
                 <th>Correo</th>
                 <th>Cuenta</th>
                 <th>Acceso</th>
-                <th>Identificador de estudiante</th>
+                <th>Referencia de estudiante</th>
               </tr>
             </thead>
             <tbody>
@@ -95,9 +114,6 @@
               }
             </tbody>
           </table>
-          <p class="etiqueta-real">
-            El identificador de estudiante es el que se usa para convocar en una sesión (M4).
-          </p>
         }
       </div>
     }

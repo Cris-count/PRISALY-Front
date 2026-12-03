@@ -1,0 +1,210 @@
+/*
+ * DC-CIERRE-DOCENTE-03 · Constructor por etapas.
+ * DC-UX-LIVING-MASTER-01 (V5): «estudio de creación» con tokens Living (--lx-*). Mismas etapas, estados y lógica.
+ */
+:host {
+  display: grid;
+  gap: var(--lx-espacio-4);
+  margin-block: 0;
+}
+
+.etapas-constructor {
+  position: relative;
+  display: grid;
+  gap: var(--lx-espacio-4);
+  padding: var(--lx-espacio-5);
+  border: 1px solid var(--lx-borde-cristal-claro);
+  border-radius: var(--lx-radio-panel);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(83 199 255 / 0.12), transparent 55%),
+    radial-gradient(90% 120% at 100% 100%, rgb(255 161 38 / 0.1), transparent 60%),
+    var(--lx-color-blanco);
+  box-shadow: var(--lx-sombra-2);
+  overflow: hidden;
+}
+
+.progreso {
+  display: grid;
+  gap: var(--lx-espacio-2);
+}
+
+.progreso-texto {
+  margin: 0;
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-sm);
+}
+.progreso-texto strong {
+  color: var(--lx-texto-sobre-claro);
+}
+
+.barra {
+  height: 0.5rem;
+  border-radius: var(--lx-radio-pildora);
+  background: rgb(21 87 165 / 0.1);
+  overflow: hidden;
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    var(--lx-color-digital),
+    var(--lx-color-luz) 60%,
+    var(--lx-color-naranja)
+  );
+  transition: width var(--lx-duracion-lenta) var(--lx-curva-salida);
+}
+
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--lx-espacio-2);
+}
+
+.etapa {
+  width: 100%;
+  min-height: 3.5rem;
+  display: flex;
+  gap: var(--lx-espacio-3);
+  align-items: center;
+  padding: var(--lx-espacio-2) var(--lx-espacio-3);
+  border: 1px solid #c9d5e5;
+  border-radius: var(--lx-radio-tarjeta);
+  background: rgb(255 255 255 / 0.85);
+  color: var(--lx-texto-sobre-claro);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition:
+    border-color var(--lx-duracion-rapida) var(--lx-curva-salida),
+    box-shadow var(--lx-duracion-rapida) var(--lx-curva-salida),
+    transform var(--lx-duracion-rapida) var(--lx-curva-salida);
+}
+
+.etapa:hover:not(:disabled) {
+  border-color: var(--lx-color-digital);
+  transform: translateY(var(--lx-hover-elevacion));
+  box-shadow: var(--lx-sombra-1);
+}
+
+.etapa:focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: var(--lx-foco-separacion);
+}
+
+.etapa:disabled {
+  cursor: not-allowed;
+  background: var(--lx-deshabilitado-fondo-claro);
+  color: var(--lx-deshabilitado-texto-claro);
+}
+
+.etapa[aria-current='step'] {
+  border-color: var(--lx-color-naranja);
+  background: var(--lx-color-blanco);
+  box-shadow:
+    0 0 0 3px rgb(255 161 38 / 0.25),
+    var(--lx-sombra-2);
+}
+
+.numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--lx-color-institucional);
+  color: var(--lx-color-institucional);
+  font-weight: var(--lx-peso-fuerte);
+  font-size: var(--lx-texto-xs);
+}
+
+.etapa[aria-current='step'] .numero {
+  border-color: transparent;
+  background: var(--lx-color-naranja);
+  color: var(--lx-texto-sobre-naranja);
+}
+
+.etapa[data-estado='completa'] .numero {
+  border-color: transparent;
+  background: var(--lx-exito);
+  color: var(--lx-color-blanco);
+}
+
+.etapa[data-estado='pendiente'] .numero {
+  border-color: var(--lx-aviso);
+  color: var(--lx-aviso);
+}
+
+.texto {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  font-size: var(--lx-texto-sm);
+  line-height: 1.3;
+}
+
+.texto small {
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-xs);
+}
+
+.etapa[data-estado='completa'] small {
+  color: var(--lx-exito);
+}
+
+.etapa[data-estado='pendiente'] small {
+  color: var(--lx-aviso);
+}
+
+.aviso-3d {
+  margin: 0;
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  border: 1px solid var(--lx-aviso);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-aviso-fondo);
+  color: var(--lx-aviso);
+}
+
+.contenido-etapa {
+  display: grid;
+  animation: lx-etapa-entrada var(--lx-duracion-media) var(--lx-curva-salida);
+}
+
+.navegacion-etapas {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--lx-espacio-2);
+  padding-block-start: var(--lx-espacio-3);
+  border-block-start: 1px solid #dfe7f1;
+}
+
+.navegacion-etapas .principal {
+  margin-inline-start: auto;
+}
+
+@keyframes lx-etapa-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lx-desplazamiento-entrada));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .etapa,
+  .barra span {
+    transition: none;
+  }
+  .etapa:hover:not(:disabled) {
+    transform: none;
+  }
+  .contenido-etapa {
+    animation: none;
+  }
+}

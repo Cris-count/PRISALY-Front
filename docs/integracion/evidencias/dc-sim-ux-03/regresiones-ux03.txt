@@ -1,0 +1,27 @@
+2026-12-02T11:20:46Z imagen 0e5383d
+login: "/estudiante/portal"
+ruta: "/simulador-unreal"
+reloj al conectar: "TIEMPO RESTANTE 2:45:36"
+R1 antes (conversación abierta): [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ubicación confirmada: Interior: Hospital Central.", "overlay", ""]
+advertencia: "¿Volver al portal académico? | Salir del simulador no finaliza tu intento: podrás retomarlo desde el portal. | El tiempo del intento sigue corriendo según su límite. | El progreso de esta visita (conversaciones, libreta y notas de esta página) no se guarda en el servidor y se perderá; al volver, la ciudad empieza de nuevo. | Seguir en el simulador | Volver al portal"
+tras salir: "/estudiante/portal"
+R1 después (reentrada): [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "EPulsa E para:Entrar a Hospital Central", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+reloj tras reentrar: "TIEMPO RESTANTE 2:44:39"
+== cancelar advertencia
+tras cancelar: "/simulador-unreal" [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "EPulsa E para:Entrar a Hospital Central", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+== R2 salir desde el interior sin conversación
+antes: [ "Ciudad conectada", "Interior: Hospital Central", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+después: [ "Ciudad conectada", "En recorrido", "0 de 2 terminadas", "-", "En recorrido por la ciudad.", "sin-overlay", ""]
+== R3 reingresar desde la ciudad
+después: [ "Ciudad conectada", "Plaza Central", "0 de 2 terminadas", "-", "Ubicación confirmada: Plaza Central.", "sin-overlay", ""]
+== R4 reconectar dentro de la misma página
+desconectado: [ "Sin conexión", "Sin ubicación confirmada", "0 de 2 terminadas", "-", "Desconectado del simulador 3D.", "sin-overlay", ""]
+reconectado: [ "Ciudad conectada", "Plaza Central recuperada", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", "visor"]
+fotogramas distintos tras W: True
+reloj: "TIEMPO RESTANTE 2:42:46"
+== R6 vista previa docente
+conectado: [ "Ciudad conectada", "Sin ubicación confirmada", "0 de 2 terminadas", "-", "Ciudad 3D conectada. Sesión visual confirmada.", "sin-overlay", ""]
+lugares: ["HospitalCentral","ComisaríaSectorial"]
+sin temporizador ni R2 en vista previa: [true,true]
+expediente: "CASO | Caso guardado en el constructor de casos | Modalidad: Vista previa docente | La vista previa muestra el guion guardado; la historia y las preguntas se revisan en el constructor de casos. | ESCENARIOS DEL CASO | Hospital Central | Área de urgencias donde"
+volver sin advertencia: "/dashboard"

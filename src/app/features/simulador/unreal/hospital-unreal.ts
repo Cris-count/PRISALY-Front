@@ -20,6 +20,13 @@ export interface VistaHospital {
   readonly dialogo: MotorNarrativo['dialogoActual'];
   readonly decisiones: MotorNarrativo['decisionesDisponibles'];
   readonly terminado: boolean;
+  /** DC-SIM-UX-01: diálogos de la escena actual (para «Conversación · n de N»). */
+  readonly totalDialogos: number;
+  /**
+   * DC-FE-SIM-UX-02: el diálogo visible es la última intervención (avanzar terminaría la conversación: no quedan
+   * diálogos, decisiones ni transición). Solo lo lee la vista; el motor narrativo no cambia.
+   */
+  readonly ultimaIntervencion: boolean;
 }
 
 export interface ProgresoInteriorUnreal {
@@ -68,6 +75,8 @@ export class HospitalUnreal {
   readonly puedeAbrirLibreta = computed(() => this.contextoDisponible() && !this.recuperando() && this.espacio() !== 'entrando' && ['cerrada', 'abierta'].includes(this.conversacion()));
   /** CB-05A: en la vista previa, nombre de cada NPC del caso por id espacial; null fuera de ella. */
   private readonly nombresCaso = signal<ReadonlyMap<string, string> | null>(null);
+  /** Hay guiones de un caso aplicado (estudiante o vista previa); false en la demostración. */
+  readonly casoAplicado = computed(() => this.nombresCaso() !== null);
   /** Recorrido que se muestra: en la vista previa, solo los edificios y personajes del caso, con sus nombres. */
   readonly recorridoVisible = computed(() => {
     const nombres = this.nombresCaso();
@@ -324,7 +333,12 @@ export class HospitalUnreal {
     const interior = this.edificioActivo();
     const motor = interior && this.narrativaActual.obtenerMotor(interior.edificioId);
     if (motor) {
-      this.vista.set({ estado: motor.estado, dialogo: motor.dialogoActual, decisiones: motor.decisionesDisponibles, terminado: motor.terminado });
+      this.vista.set({
+        estado: motor.estado, dialogo: motor.dialogoActual, decisiones: motor.decisionesDisponibles, terminado: motor.terminado,
+        totalDialogos: motor.dialogos.length,
+        ultimaIntervencion: !!motor.dialogoActual && !motor.estado.transicion &&
+          motor.estado.dialogo === motor.dialogos.length - 1 && motor.escena.decisiones.length === 0,
+      });
       const npcId = this.npcActivo().espacialId;
       const estado: ProgresoInteriorUnreal['npcs'][number]['estado'] = motor.terminado ? 'completado' : 'en_curso';
       this.recorrido.update(actual => actual.map(e => e.edificioId === interior!.edificioId ? {

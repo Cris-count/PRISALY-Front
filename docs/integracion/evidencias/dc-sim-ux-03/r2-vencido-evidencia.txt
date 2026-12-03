@@ -1,0 +1,3 @@
+GET fase 200 {'idIntento': 'bc726cea-fd8c-41b0-9232-6fd746b2c25f', 'estadoIntento': 'EnCurso', 'fase': 'EXPLORACION', 'fechaInicioExploracion': '2026-12-01T23:35:25.558624Z', 'fechaInicioCuestionario': None, 'limiteTemporal': '2026-12-01T23:37:25.539958Z', 'ahoraServidor': '2026-12-01T23:41:07.523011Z'}
+POST cuestionario 409 {'code': 'LIMITE_TEMPORAL_VENCIDO', 'message': 'El límite temporal del intento venció: ya no se puede entrar al cuestionario'}
+GET fase 200 {'idIntento': 'bc726cea-fd8c-41b0-9232-6fd746b2c25f', 'estadoIntento': 'EnCurso', 'fase': 'EXPLORACION', 'fechaInicioExploracion': '2026-12-01T23:35:25.558624Z', 'fechaInicioCuestionario': None, 'limiteTemporal': '2026-12-01T23:37:25.539958Z', 'ahoraServidor': '2026-12-01T23:41:11.643294Z'}

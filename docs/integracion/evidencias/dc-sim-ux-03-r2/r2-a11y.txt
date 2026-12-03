@@ -1,0 +1,29 @@
+== simulador académico (conectado, panel Recorrido)
+{
+ "revisados": 29,
+ "contrasteBajo": [],
+ "totalContrasteBajo": 0,
+ "sinNombre": [],
+ "imgsSinAlt": 0
+}
+== simulador Ayuda
+{
+ "revisados": 30,
+ "contrasteBajo": [],
+ "totalContrasteBajo": 0,
+ "sinNombre": [],
+ "imgsSinAlt": 0
+}
+== portal panel
+{
+ "revisados": 29,
+ "contrasteBajo": [],
+ "totalContrasteBajo": 0,
+ "sinNombre": [],
+ "imgsSinAlt": 0
+}
+"foco portal-salir: none 0px rgb(255, 255, 255)"
+"Actualizar | outline solid 3px rgb(180, 83, 9)"
+"Todas (1) | outline solid 3px rgb(180, 83, 9)"
+"Abiertas (1) | outline solid 3px rgb(180, 83, 9)"
+"Próximas (0) | outline solid 3px rgb(180, 83, 9)"

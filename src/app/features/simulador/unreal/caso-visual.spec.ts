@@ -80,6 +80,18 @@ describe('Caso visual (CB-05A): catálogo, constructor y caso.configurar', () =>
     expect(seleccionDesdeGuion(guion)).toEqual(seleccion);
   });
 
+  it('DC-CIERRE-AJUSTE-01: un personaje sin diálogo se guarda sin intervención y se reabre con el diálogo vacío', () => {
+    const seleccion = {
+      edificios: ['edificio:hospital'],
+      personajes: [{ puesto: 'npc:hosp-npc-doctor', nombre: 'Dra. Salcedo', rol: '', dialogo: '  ' }],
+    };
+    const guion = construirGuion(cargado.catalogo, seleccion);
+    expect(guion.personajes!.length).toBe(1);
+    expect(guion.intervenciones).toEqual([]);
+    expect(seleccionDesdeGuion(guion).personajes[0]).toEqual({ ...seleccion.personajes[0], dialogo: '' });
+    expect(validarSeleccion(cargado.catalogo, seleccion).map((e) => e.codigo)).toEqual(['DIALOGO_REQUERIDO']);
+  });
+
   it('valida la capacidad, el puesto repetido y el edificio no seleccionado antes de guardar', () => {
     const c = cargado.catalogo;
     const p = (puesto: string) => ({ puesto, nombre: 'N', rol: '', dialogo: 'Hola' });

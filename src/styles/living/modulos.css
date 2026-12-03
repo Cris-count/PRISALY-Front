@@ -1,0 +1,185 @@
+/*
+ * PRISALY Living Experience — páginas de módulo (DC-UX-LIVING-MASTER-01, V4–V7).
+ *
+ * Patrón común a administración, espacio docente y portal estudiantil: una cabecera institucional
+ * oscura con luz ambiental estática (como la bienvenida del boceto aprobado) sobre el lienzo claro
+ * de V3, seguida de superficies de lectura blancas. Sin animación continua: la luz no se mueve.
+ */
+.lx-modulo {
+  display: grid;
+  gap: var(--lx-espacio-5);
+  width: 100%;
+  max-width: 84rem;
+  margin-inline: auto;
+}
+
+.lx-modulo-cabecera {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--lx-espacio-4);
+  padding: var(--lx-espacio-5) clamp(var(--lx-espacio-5), 3vw, var(--lx-espacio-7));
+}
+.lx-modulo-cabecera::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(42rem 16rem at 100% 0%, rgb(83 199 255 / 0.22), transparent 70%),
+    radial-gradient(30rem 14rem at 0% 120%, rgb(255 161 38 / 0.2), transparent 70%);
+  pointer-events: none;
+}
+/* Trazo luminoso inferior, inspirado en las curvas del logotipo. */
+.lx-modulo-cabecera::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(83 199 255 / 0.7) 30%,
+    rgb(255 161 38 / 0.85) 70%,
+    transparent
+  );
+  pointer-events: none;
+}
+.lx-modulo-cabecera > div:first-child {
+  flex: 1 1 28rem;
+  min-width: 0;
+}
+.lx-modulo-cabecera .regreso {
+  display: inline-flex;
+  align-items: center;
+  /* WCAG 2.5.8: objetivo de al menos 24 px aunque el texto sea pequeño. */
+  min-height: 1.5rem;
+  margin-bottom: var(--lx-espacio-3);
+  color: var(--lx-color-luz);
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
+  text-decoration: none;
+}
+.lx-modulo-cabecera .regreso:hover {
+  text-decoration: underline;
+}
+.lx-modulo-cabecera .regreso:focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-oscuro);
+  outline-offset: 3px;
+}
+.lx-modulo-ceja {
+  margin: 0 0 var(--lx-espacio-2);
+  color: var(--lx-color-naranja);
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-ceja);
+  text-transform: uppercase;
+}
+.lx-modulo-cabecera h1 {
+  margin: 0;
+  color: var(--lx-texto-sobre-oscuro);
+  font-family: var(--lx-fuente-titulos);
+  font-size: clamp(1.75rem, 1.2rem + 1vw, 2rem);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-titulo);
+  line-height: var(--lx-interlinea-titulo);
+}
+.lx-modulo-cabecera p {
+  max-width: 62ch;
+  margin: var(--lx-espacio-2) 0 0;
+  color: var(--lx-texto-sobre-oscuro-suave);
+  font-size: var(--lx-texto-md);
+  line-height: var(--lx-interlinea);
+}
+.lx-modulo-cabecera .lx-grupo-acciones {
+  position: relative;
+}
+/* Icono del módulo: placa de cristal con el trazo de la sección (sin imágenes decorativas pesadas). */
+.lx-modulo-cabecera .icono-modulo {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 4.5rem;
+  border: 1px solid var(--lx-borde-cristal);
+  border-radius: var(--lx-radio-panel);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.04));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 10px 30px rgb(6 22 43 / 0.35);
+  color: var(--lx-color-luz);
+}
+.lx-modulo-cabecera .icono-modulo svg {
+  width: 2.25rem;
+  height: 2.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (max-width: 40rem) {
+  .lx-modulo-cabecera .icono-modulo {
+    display: none;
+  }
+}
+
+/* Contenido del módulo: superficie de lectura blanca y opaca. */
+.lx-modulo-contenido {
+  display: grid;
+  gap: var(--lx-espacio-5);
+  min-width: 0;
+  padding: clamp(var(--lx-espacio-4), 2.5vw, var(--lx-espacio-6));
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-panel);
+  background: var(--lx-color-blanco);
+  color: var(--lx-texto-sobre-claro);
+  box-shadow: var(--lx-sombra-2);
+}
+
+/* Resumen con cifras reales: cada indicador nombra su fuente. */
+.lx-indicadores {
+  display: grid;
+  gap: var(--lx-espacio-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  margin: 0;
+}
+.lx-indicador {
+  display: flex;
+  align-items: center;
+  gap: var(--lx-espacio-4);
+  padding: var(--lx-espacio-4) var(--lx-espacio-5);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+  box-shadow: var(--lx-sombra-1);
+}
+.lx-indicador dt {
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-sm);
+}
+.lx-indicador dd {
+  margin: 0;
+  color: var(--lx-texto-sobre-claro);
+  font-size: var(--lx-texto-xl);
+  font-weight: var(--lx-peso-fuerte);
+  line-height: 1.1;
+  order: -1;
+}
+.lx-indicador > div {
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  .lx-modulo-cabecera {
+    padding: var(--lx-espacio-5);
+  }
+}
+
+.lx-ahorro .lx-modulo-cabecera::before {
+  background: none;
+}

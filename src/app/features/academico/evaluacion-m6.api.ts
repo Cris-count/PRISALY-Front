@@ -55,7 +55,9 @@ export function mensajeEvaluacion(e: unknown): string {
       return 'El estudiante aún no ha finalizado el intento.';
     case 'EVALUACION_RECHAZADA':
       return f.motivo === 'PESOS_INCOMPLETOS'
-        ? 'La rúbrica no asigna un valor a todas las preguntas. Complétala antes de evaluar.'
+        ? // DC-CIERRE-EVALUACION-FINAL-01/02: el caso se publicó antes de que M3 exigiera el valor de cada pregunta y su
+          // contenido evaluable quedó bloqueado (F303). El docente propietario puede completarlos una vez (V027).
+          'No se puede calificar: la rúbrica de este caso no asigna un valor a todas sus preguntas. El intento del estudiante y sus respuestas se conservan sin cambios. Si eres el docente propietario, usa «Completar valores de evaluación» en esta misma sección y vuelve a evaluar.'
         : `La evaluación fue rechazada (${f.motivo ?? 'motivo no informado'}).`;
     case 'ACCESO_DENEGADO':
       return 'Solo el docente propietario del caso puede evaluar este intento.';

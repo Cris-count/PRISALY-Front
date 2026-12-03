@@ -1,184 +1,178 @@
-import {
-  ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, output, signal,
-  untracked, viewChild,
-} from '@angular/core';
-import { LibretaPanel } from '../investigacion/libreta-panel';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { LibretaStore } from '../investigacion/libreta.store';
-import { HospitalUnreal } from './hospital-unreal';
+import { HospitalUnreal, ProgresoInteriorUnreal } from './hospital-unreal';
+import { PLAZA_UNREAL } from './correspondencia-mundo';
 
-/** Panel de los tres interiores: conserva el selector de la integración inicial. */
+/** Estado de un lugar, derivado solo del progreso que ya lleva `HospitalUnreal`. */
+export type EstadoLugar = 'pendiente' | 'en_curso' | 'terminada';
+
+export function estadoLugar(lugar: ProgresoInteriorUnreal): EstadoLugar {
+  if (lugar.npcs.length > 0 && lugar.npcs.every((n) => n.estado === 'completado')) return 'terminada';
+  return lugar.visitado || lugar.npcs.some((n) => n.estado !== 'pendiente') ? 'en_curso' : 'pendiente';
+}
+
+const ETIQUETA_LUGAR: Record<EstadoLugar, string> = {
+  pendiente: 'Pendiente',
+  en_curso: 'En curso',
+  terminada: 'Terminada',
+};
+
+export interface DestinoUnreal {
+  readonly zonaId: string;
+  readonly nombre: string;
+}
+
+/**
+ * Panel de investigación del simulador (zona E de DC-FE-SIM-UX-02).
+ * Los lugares son los del recorrido visible: con un caso aplicado, solo sus edificios y personajes (M3/M5); en la
+ * demostración, los interiores de MUNDO-24. «Caminar a…» envía la misma orden `avatar.irA` que antes (la página).
+ * DC-SIM-UX-01: la conversación se muestra sobre el vídeo (`ConversacionOverlayUnreal`); aquí no se duplica. La libreta
+ * completa (diálogo) la abre la página desde la navegación; aquí queda su resumen.
+ */
 @Component({
   selector: 'app-hospital-narrativo-unreal',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [LibretaPanel],
   template: `
-    <section aria-labelledby="recorrido-titulo">
-      <h2 id="recorrido-titulo">Tu investigación</h2>
-      <button type="button" [disabled]="!hospital.puedeAbrirLibreta()" (click)="hospital.abrirLibreta()">Libreta ({{ libreta.estado().pistas.length }})</button>
-      <p>Conversaciones terminadas: {{ hospital.conversacionesTerminadas() }} de {{ hospital.totalConversaciones() }}</p>
-      @for (edificio of hospital.recorridoVisible(); track edificio.edificioId) {
-        <article><h3>{{ edificio.nombre }}</h3><p>{{ edificio.visitado ? 'Interior visitado' : 'Interior por visitar' }}</p>
-          @for (npc of edificio.npcs; track npc.espacialId) {
-            <p>{{ npc.nombre }}: {{ npc.estado === 'completado' ? 'Conversación terminada' : npc.estado === 'en_curso' ? 'Conversación en curso' : 'Por conversar' }}</p>
-          }
-        </article>
-      }
-    </section>
-    @if (hospital.error()) { <p role="alert">{{ hospital.error() }}</p> }
     @if (hospital.enInterior()) {
       <section class="interior" aria-labelledby="hospital-titulo">
+        <p class="sobretitulo">Estás dentro de</p>
         <h2 id="hospital-titulo">{{ hospital.edificioActivo()?.nombre }}</h2>
-        @if (!hospital.modal()) { <p class="indicacion">{{ hospital.edificioActivo()?.indicaciones }}</p> }
-        @if (hospital.modal()) {
-          <section class="conversacion" [class.completada]="hospital.vista()?.terminado" aria-labelledby="conversacion-titulo"
-            data-prueba="panel-conversacion" (keydown.escape)="cerrarConTeclado($event)">
-            <header class="conversacion-cabecera">
-              <div>
-                <p class="lugar">Conversación en {{ hospital.edificioActivo()?.nombre }}</p>
-                <h3 id="conversacion-titulo" tabindex="-1" #tituloConversacion>{{ hospital.npcActivo().nombre }}</h3>
-              </div>
-              <p class="estado-conversacion" data-prueba="estado-conversacion">{{ estadoConversacion() }}</p>
-            </header>
-            @if (hospital.conversacion() === 'abriendo') {
-              <p class="espera" role="status">Preparando la conversación con {{ hospital.npcActivo().nombre }}…</p>
-            }
-            @if (hospital.conversacion() === 'error') {
-              <p class="recuperacion">Cierra la conversación y vuelve a pulsar <kbd>E</kbd> junto al personaje. Tu progreso se conserva.</p>
-            }
-            @if (hospital.vista(); as vista) {
-              <div class="dialogo" aria-live="polite" data-prueba="dialogo">
-                @if (vista.dialogo; as dialogo) {
-                  <p class="hablante">{{ nombre(dialogo.personajeId) }}</p>
-                  <p class="texto">{{ dialogo.texto }}</p>
-                }
-                @if (vista.estado.transicion; as transicion) { <p class="texto">{{ transicion.texto }}</p> }
-                @if (vista.terminado) { <p class="cierre">Conversación completada. Puedes consultar tus pistas o continuar explorando.</p> }
-              </div>
-              @if (pistasDeEstaConversacion().length) {
-                <p class="pista-nueva" role="status" data-prueba="pista-nueva">
-                  Guardado en tu libreta: {{ titulosPistasNuevas() }}
-                </p>
-              }
-              @if (vista.dialogo || vista.decisiones.length || vista.estado.transicion) {
-                <fieldset class="opciones" [disabled]="!hospital.puedeDialogar()">
-                  <legend>{{ vista.decisiones.length ? '¿Qué quieres hacer?' : 'Continúa la conversación' }}</legend>
-                  @if (vista.dialogo) { <button type="button" class="principal" (click)="hospital.avanzarDialogo()">Siguiente diálogo</button> }
-                  @for (decision of vista.decisiones; track decision.id) {
-                    <button type="button" class="decision" (click)="hospital.elegir(decision.id)">{{ decision.texto }}</button>
-                  }
-                  @if (vista.estado.transicion) { <button type="button" class="principal" (click)="hospital.completarTransicion()">Continuar conversación</button> }
-                </fieldset>
-              }
-            }
-            <footer class="conversacion-pie">
-              <button type="button" class="cerrar" [disabled]="hospital.conversacion() === 'abriendo' || hospital.conversacion() === 'cerrando'"
-                (click)="hospital.cerrarConversacion()">Cerrar conversación</button>
-              <p class="atajos" id="atajos-conversacion"><kbd>Tab</kbd> recorre las opciones · <kbd>Esc</kbd> cierra la conversación</p>
-            </footer>
-          </section>
+        @if (!hospital.modal()) { <p class="indicacion" data-prueba="indicacion-interior">{{ indicacion() }}</p> }
+      </section>
+    }
+    @if (hospital.error()) { <p class="alerta" role="alert">{{ hospital.error() }}</p> }
+
+    <section aria-labelledby="recorrido-titulo" data-prueba="panel-recorrido">
+      <div class="titulo-seccion">
+        <h2 id="recorrido-titulo">Lugares de la investigación</h2>
+      </div>
+      @if (!recorridoListo()) {
+        <p class="vacio" data-prueba="lugares-pendientes">Los lugares de tu caso aparecen cuando la ciudad 3D confirma el caso.</p>
+      } @else {
+        @if (plaza(); as p) {
+          <button type="button" class="caminar plaza" [disabled]="!puedeCaminar()" (click)="caminar.emit(p.zonaId)">{{ p.nombre }}</button>
         }
-      </section>
-    }
-    @if (hospital.vista() || libreta.estado().pistas.length || libreta.estado().notas.length) {
-      <section aria-labelledby="pistas-hospital">
+        <ul class="lugares">
+          @for (lugar of lugares(); track lugar.edificioId) {
+            <li class="lugar" [class.terminada]="lugar.estado === 'terminada'" [class.en-curso]="lugar.estado === 'en_curso'">
+              <div class="lugar-cabecera">
+                <h3>{{ lugar.nombre }}</h3>
+                <span class="insignia" data-prueba="estado-lugar">{{ etiqueta[lugar.estado] }}</span>
+              </div>
+              <p class="visita">{{ lugar.visitado ? 'Interior visitado' : 'Interior por visitar' }}</p>
+              <ul class="personas" [attr.aria-label]="'Personas en ' + lugar.nombre">
+                @for (npc of lugar.npcs; track npc.espacialId) {
+                  <li>
+                    <span class="punto" [class.completado]="npc.estado === 'completado'" [class.en-curso]="npc.estado === 'en_curso'" aria-hidden="true"></span>
+                    {{ npc.nombre }}: {{ npc.estado === 'completado' ? 'Conversación terminada' : npc.estado === 'en_curso' ? 'Conversación en curso' : 'Por conversar' }}
+                  </li>
+                }
+              </ul>
+              @if (lugar.destino; as d) {
+                <button type="button" class="caminar" [disabled]="!puedeCaminar()" (click)="caminar.emit(d.zonaId)">{{ d.nombre }}</button>
+              }
+            </li>
+          } @empty {
+            <li class="vacio">No hay lugares habilitados para este caso.</li>
+          }
+        </ul>
+      }
+    </section>
+
+    <section aria-labelledby="pistas-hospital" data-prueba="panel-libreta">
+      <div class="titulo-seccion">
         <h2 id="pistas-hospital">Pistas de tu libreta ({{ libreta.estado().pistas.length }})</h2>
-        @for (pista of libreta.estado().pistas; track pista.id) {
-          <article><h3>{{ pista.titulo }}</h3><p>{{ pista.descripcion }}</p><p>Origen: {{ pista.origen.lugar }}</p></article>
-        } @empty { <p>Todavía no has obtenido pistas.</p> }
-        <p>El progreso se conserva al salir y reingresar mientras sigas en esta página. Se pierde al recargar la página.</p>
-      </section>
-    }
-    @if (hospital.libretaAbierta()) { <app-libreta-panel (cerrar)="hospital.cerrarLibreta()" /> }
+      </div>
+      @for (pista of libreta.estado().pistas; track pista.id) {
+        <article class="pista"><h3>{{ pista.titulo }}</h3><p>{{ pista.descripcion }}</p><p class="origen">Origen: {{ pista.origen.lugar }}</p></article>
+      } @empty {
+        <p class="vacio">{{ hospital.casoAplicado()
+          ? 'Las conversaciones de este caso no generan pistas automáticas. Registra lo que descubras en «Mis notas» de la libreta.'
+          : 'Todavía no has obtenido pistas. En la demostración aparecen cuando un personaje te entrega información.' }}</p>
+      }
+      @if (libreta.estado().notas.length) { <p class="nota-conteo">Notas personales: {{ libreta.estado().notas.length }}</p> }
+      <p class="aviso-progreso" data-prueba="aviso-progreso">Las conversaciones y la libreta se conservan mientras sigas en esta página: al entrar y salir de edificios, al desconectar y reconectar o al cambiar a pantalla completa. Se pierden al volver al portal, recargar o cerrar sesión: no se guardan en el servidor.</p>
+    </section>
   `,
   styles: `
-    :host { display:block; color:#172b4d; }
-    section { margin-block:1rem; padding:1rem; border:1px solid #c7d5e8; border-radius:.75rem; background:#fff; }
-    button { margin:.3rem; padding:.65rem; cursor:pointer; }
-    fieldset { border:0; padding:0; } article { border:1px solid #dbe2ec; border-radius:.5rem; padding:.75rem 1rem; margin-block:.5rem; }
-    :focus-visible { outline:3px solid #b45309; outline-offset:3px; }
-    kbd { display:inline-grid; place-items:center; min-width:1.5rem; padding:0 .375rem; border:1px solid #c7d5e8;
-      border-bottom-width:2px; border-radius:.375rem; background:#fff; font:inherit; font-size:.8125rem; font-weight:700; }
-    .interior { padding:0; border:0; background:transparent; }
-    .interior > h2 { margin:0; font-size:1.375rem; }
-    .indicacion { margin:.25rem 0 0; color:#344968; max-width:65ch; }
-
-    /* FE-UX-09 · conversación: personaje identificado, diálogo legible, estado en texto (no solo color). */
-    .conversacion { margin-block:.75rem 0; padding:0; overflow:hidden; border-color:#c7d5e8; }
-    .conversacion.completada { border-color:#1d6b45; }
-    .conversacion-cabecera { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:.5rem 1rem;
-      padding:.875rem 1rem; background:#edf4ff; border-bottom:1px solid #c7d5e8; }
-    .conversacion.completada .conversacion-cabecera { background:#e6f4ec; border-bottom-color:#b9dcc8; }
-    .lugar { margin:0; font-size:.875rem; color:#344968; }
-    .conversacion-cabecera h3 { margin:.125rem 0 0; font-size:1.25rem; line-height:1.25; overflow-wrap:break-word; }
-    .conversacion-cabecera h3:focus { outline:none; }
-    .conversacion-cabecera h3:focus-visible { outline:3px solid #b45309; outline-offset:2px; }
-    .estado-conversacion { margin:0; padding:.25rem .625rem; border:1px solid #c7d5e8; border-radius:999px; background:#fff;
-      font-size:.875rem; font-weight:700; white-space:nowrap; }
-    .conversacion.completada .estado-conversacion { border-color:#1d6b45; color:#1d6b45; }
-    .espera, .recuperacion, .dialogo, .pista-nueva, .opciones { margin:0; padding:.875rem 1rem 0; }
-    .recuperacion { color:#4a2c05; }
-    .dialogo { max-width:68ch; }
-    .hablante { margin:0 0 .25rem; font-size:.875rem; font-weight:700; color:#0755b8; }
-    .texto { margin:0 0 .5rem; font-size:1.0625rem; line-height:1.6; overflow-wrap:break-word; }
-    .cierre { margin:.5rem 0 0; color:#1d6b45; font-weight:600; }
-    .pista-nueva { margin:.75rem 1rem 0; padding:.5rem .75rem; border:1px solid #c7d5e8; border-radius:.5rem; background:#fff4d6; color:#4a2c05; }
-    .opciones { display:flex; flex-wrap:wrap; gap:.5rem; }
-    .opciones legend { float:left; width:100%; margin-bottom:.25rem; padding:0; font-size:.875rem; font-weight:700; color:#344968; }
-    .opciones button { margin:0; min-height:2.65rem; border:1px solid #92adbf; border-radius:.5rem; background:#fff; color:#172b4d; text-align:left; }
-    .opciones button.principal { background:#ff861b; border-color:#ff861b; color:#201000; font-weight:700; }
-    .opciones button:hover:not(:disabled) { border-color:#0755b8; }
-    .opciones button.principal:hover:not(:disabled) { background:#ff9b36; }
-    .opciones:disabled button { opacity:.55; cursor:default; }
-    .conversacion-pie { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem;
-      margin-top:.875rem; padding:.75rem 1rem; border-top:1px solid #dbe2ec; }
-    .conversacion-pie .cerrar { margin:0; border:1px solid #92adbf; border-radius:.5rem; background:#fff; color:#172b4d; }
-    .atajos { margin:0; font-size:.875rem; color:#52606d; }
-    @media (max-width: 640px) {
-      .opciones button { flex:1 1 100%; }
-      .atajos { display:none; }
-    }
+    :host { display:grid; gap:var(--sim-espacio-4, 16px); color:var(--sim-texto, #172b4d); min-width:0; }
+    section { min-width:0; }
+    h2, h3 { white-space:normal; overflow-wrap:break-word; }
+    h2 { margin:0; font-size:1rem; line-height:1.3; }
+    h3 { margin:0; font-size:.9375rem; line-height:1.3; }
+    p { margin:0; }
+    .titulo-seccion { display:grid; gap:2px; margin-bottom:var(--sim-espacio-3, 12px); }
+    .interior { padding:var(--sim-espacio-3, 12px) var(--sim-espacio-4, 16px); border:1px solid var(--sim-borde, #dbe2ec);
+      border-radius:var(--sim-radio-l, 12px); background:var(--sim-superficie-suave, #edf4ff); }
+    .sobretitulo { font-size:.75rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--sim-texto-2, #344968); }
+    .interior > h2 { font-size:1.125rem; }
+    .indicacion { margin-top:var(--sim-espacio-1, 4px); color:var(--sim-texto-2, #344968); font-size:.875rem; }
+    .alerta { padding:var(--sim-espacio-2, 8px) var(--sim-espacio-3, 12px); border:1px solid #f1b0a8; border-radius:var(--sim-radio, 8px);
+      background:#fdecea; color:#8a1c12; font-size:.875rem; }
+    .lugares, .personas { margin:0; padding:0; list-style:none; }
+    .lugares { display:grid; gap:var(--sim-espacio-2, 8px); }
+    .lugar { display:grid; gap:var(--sim-espacio-1, 4px); padding:var(--sim-espacio-3, 12px); border:1px solid var(--sim-borde, #dbe2ec);
+      border-radius:var(--sim-radio-l, 12px); background:var(--sim-superficie, #fff); box-shadow:var(--sim-sombra, 0 2px 8px #17314f0d); }
+    .lugar.en-curso { border-color:#9cc0ec; }
+    .lugar.terminada { border-color:#9fd2b5; }
+    .lugar-cabecera { display:flex; align-items:center; justify-content:space-between; gap:var(--sim-espacio-2, 8px); }
+    .insignia { flex:none; padding:2px 8px; border:1px solid var(--sim-borde, #dbe2ec); border-radius:999px; font-size:.75rem; font-weight:700;
+      color:var(--sim-texto-2, #344968); background:var(--sim-fondo, #f4f6fa); }
+    .en-curso .insignia { border-color:#9cc0ec; background:#edf4ff; color:#0b315e; }
+    .terminada .insignia { border-color:#9fd2b5; background:#e6f4ec; color:#1d6b45; }
+    .visita { font-size:.8125rem; color:var(--sim-texto-2, #344968); }
+    .personas li { display:flex; align-items:baseline; gap:6px; font-size:.875rem; }
+    .punto { flex:none; width:8px; height:8px; border-radius:50%; border:1.5px solid #8796ab; transform:translateY(-1px); }
+    .punto.en-curso { border-color:#1557a5; background:#1557a5; opacity:.55; }
+    .punto.completado { border-color:#1d6b45; background:#1d6b45; }
+    .caminar { justify-self:start; margin-top:var(--sim-espacio-1, 4px); min-height:2.25rem; padding:6px 12px; border:1px solid #9cb3cf;
+      border-radius:var(--sim-radio, 8px); background:var(--sim-superficie, #fff); color:#0b315e; font:inherit; font-size:.875rem;
+      font-weight:600; cursor:pointer; transition:background-color .2s ease, border-color .2s ease; }
+    .caminar.plaza { margin:0 0 var(--sim-espacio-2, 8px); }
+    .caminar:hover:not(:disabled) { border-color:#1557a5; background:#edf4ff; }
+    .caminar:disabled { opacity:.55; cursor:default; }
+    .pista { padding:var(--sim-espacio-2, 8px) var(--sim-espacio-3, 12px); border:1px solid var(--sim-borde, #dbe2ec);
+      border-radius:var(--sim-radio, 8px); margin-bottom:var(--sim-espacio-2, 8px); background:var(--sim-superficie, #fff); }
+    .pista p { font-size:.875rem; }
+    .origen, .nota-conteo, .aviso-progreso { font-size:.8125rem; color:var(--sim-texto-2, #344968); }
+    .aviso-progreso { margin-top:var(--sim-espacio-2, 8px); }
+    .vacio { font-size:.875rem; color:var(--sim-texto-2, #344968); }
+    :focus-visible { outline:3px solid #b45309; outline-offset:2px; }
+    @media (prefers-reduced-motion: reduce) { .caminar { transition:none; } }
   `,
 })
 export class HospitalNarrativoUnreal {
   readonly hospital = inject(HospitalUnreal);
   readonly libreta = inject(LibretaStore);
-  /** Al cerrar una conversación el foco vuelve al visor para seguir caminando (lo resuelve la página). */
-  readonly conversacionCerrada = output<void>();
-  private readonly tituloConversacion = viewChild<ElementRef<HTMLElement>>('tituloConversacion');
-  private readonly injector = inject(Injector);
-  /** Pistas que había en la libreta al abrir la conversación actual. */
-  private readonly pistasAlAbrir = signal(0);
-  readonly pistasDeEstaConversacion = computed(() => this.libreta.estado().pistas.slice(this.pistasAlAbrir()));
-  readonly titulosPistasNuevas = computed(() => this.pistasDeEstaConversacion().map((p) => p.titulo).join(' · '));
-  readonly estadoConversacion = computed(() => {
-    switch (this.hospital.conversacion()) {
-      case 'abriendo': return 'Preparando…';
-      case 'cerrando': return 'Cerrando…';
-      case 'error': return 'Sin confirmar';
-      default: return this.hospital.vista()?.terminado ? 'Completada' : 'En curso';
-    }
+  /** Destinos que la página ofrece (los mismos de «Caminar a…»). */
+  readonly destinos = input<readonly DestinoUnreal[]>([]);
+  /** Conectado, sin conversación ni libreta abiertas y en el exterior. */
+  readonly puedeCaminar = input(false);
+  /** Con un caso por aplicar (estudiante o vista previa), false hasta que la ciudad confirma `caso.configurar`. */
+  readonly recorridoListo = input(true);
+  readonly caminar = output<string>();
+  readonly etiqueta = ETIQUETA_LUGAR;
+
+  readonly lugares = computed(() =>
+    this.hospital.recorridoVisible().map((lugar) => ({
+      ...lugar,
+      estado: estadoLugar(lugar),
+      destino: this.destinos().find((d) => d.zonaId === lugar.zonaId) ?? null,
+    })),
+  );
+  readonly plaza = computed(() => this.destinos().find((d) => d.zonaId === PLAZA_UNREAL.zonaId) ?? null);
+  /**
+   * DC-SIM-UX-03-R1: con un caso aplicado, la indicación nombra solo a las personas del caso en este interior (antes
+   * citaba al paciente de la demostración aunque no estuviera habilitado). La forma de salir es la de la ficha.
+   */
+  readonly indicacion = computed(() => {
+    const interior = this.hospital.edificioActivo();
+    if (!interior) return '';
+    if (!this.hospital.casoAplicado()) return interior.indicaciones;
+    const nombres = this.hospital.recorridoVisible().find((l) => l.edificioId === interior.edificioId)?.npcs.map((n) => n.nombre) ?? [];
+    const salida = interior.indicaciones.split('conversar. ')[1] ?? '';
+    if (!nombres.length) return `En este caso no hay personas con quien conversar aquí. ${salida}`.trim();
+    const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} o ${nombres.at(-1)}` : nombres[0];
+    return `Acércate a ${lista} y pulsa E para conversar. ${salida}`.trim();
   });
-  private anterior = this.hospital.conversacion();
-
-  constructor() {
-    effect(() => {
-      const actual = this.hospital.conversacion();
-      const previo = this.anterior;
-      this.anterior = actual;
-      // Los efectos se agrupan: pueden saltarse estados intermedios (p. ej. 'abriendo'), así que se reacciona al destino.
-      if (previo === 'cerrada' && actual !== 'cerrada') this.pistasAlAbrir.set(untracked(() => this.libreta.estado().pistas.length));
-      // Foco al personaje cuando la conversación queda lista: las teclas del juego ya están bloqueadas.
-      if (actual === 'abierta' && previo !== 'abierta')
-        afterNextRender(() => this.tituloConversacion()?.nativeElement.focus(), { injector: this.injector });
-      if (actual === 'cerrada' && previo !== 'cerrada') untracked(() => this.conversacionCerrada.emit());
-    });
-  }
-
-  cerrarConTeclado(evento: Event): void {
-    if (this.hospital.libretaAbierta()) return; // la libreta gestiona su propio Esc
-    evento.preventDefault();
-    void this.hospital.cerrarConversacion();
-  }
-
-  nombre(id: string): string { return this.hospital.vista()?.estado.personajes.find(p => p.id === id)?.nombre ?? id; }
 }

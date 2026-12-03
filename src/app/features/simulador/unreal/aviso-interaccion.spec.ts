@@ -41,8 +41,9 @@ describe('G4-V11 / FE-UX-09 · avisos de interacción de MUNDO-24', () => {
   it('durante la entrada y la conversación orienta sin tecla; con la libreta, la recuperación o sin conexión se oculta', () => {
     expect(avisoInteraccion({ ...base, espacio: 'entrando', interior: 'Hospital Central' }))
       .toEqual({ tipo: 'informacion', texto: 'Entrando a Hospital Central…' });
+    // DC-SIM-UX-04: el diálogo está sobre el vídeo; ningún aviso se superpone al panel de conversación.
     expect(avisoInteraccion({ ...base, espacio: 'interior', conversacion: 'abierta', disponible: { id: 'fis-npc-fiscal', categoria: 'npc' } }))
-      .toEqual({ tipo: 'informacion', texto: 'Continúa el diálogo en el panel de conversación' });
+      .toBeNull();
     const cerca = { ...base, disponible: { id: 'hosp-puerta', categoria: 'puerta' as const } };
     expect(avisoInteraccion({ ...cerca, libretaAbierta: true })).toBeNull();
     expect(avisoInteraccion({ ...cerca, recuperando: true })).toBeNull();

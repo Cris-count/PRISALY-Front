@@ -1,0 +1,6 @@
+1920x1080 {"video":[1394,784],"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1366x768 {"video":[839,472],"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1280x720 {"video":[754,424],"desbordeHorizontal":false,"videoTapadoPorPie":false}
+1024x768 {"video":[839,472],"desbordeHorizontal":false,"videoTapadoPorPie":false}
+768x1024 {"video":[705,397],"desbordeHorizontal":false,"videoTapadoPorPie":false}
+375x812 {"video":[336,189],"desbordeHorizontal":false,"videoTapadoPorPie":false}

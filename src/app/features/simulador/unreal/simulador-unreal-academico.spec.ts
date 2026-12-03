@@ -1,3 +1,4 @@
+import { API_F1_POR_DEFECTO } from '../../estudiante/portal-api-f1.testing';
 import { provideRouter, Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
@@ -40,7 +41,19 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
   let esquemas: Esquemas;
   beforeAll(async () => { esquemas = await cargarEsquemasBrowser(); });
 
-  function preparar(portal: Pick<PortalEstudianteApi, 'narrativa'>, retardos?: readonly number[]) {
+  /** P2 del intento en exploración y dentro de su límite (el reloj y R2 desde el simulador la necesitan). */
+  const FASE = () => ({
+    idIntento: CONTEXTO.idIntento, estadoIntento: 'EnCurso' as const, fase: 'EXPLORACION' as const,
+    fechaInicioExploracion: new Date(Date.now() - 60_000).toISOString(), fechaInicioCuestionario: null,
+    limiteTemporal: new Date(Date.now() + 3_600_000).toISOString(), ahoraServidor: new Date().toISOString(),
+  });
+
+  function preparar(portalParcial: Partial<PortalEstudianteApi> & Pick<PortalEstudianteApi, 'narrativa'>, retardos?: readonly number[]) {
+    const portal = {
+      fase: jasmine.createSpy('fase').and.callFake(() => of(FASE())),
+      iniciarCuestionario: jasmine.createSpy('iniciarCuestionario'),
+      ...portalParcial,
+    } as unknown as PortalEstudianteApi;
     let responder!: (texto: string) => void;
     let numero = 1;
     const canal: jasmine.SpyObj<CanalPixelStreaming> = jasmine.createSpyObj('PixelStreaming',
@@ -72,7 +85,7 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
         { provide: SESION_VISUAL_UNREAL, useValue: asignacion },
         { provide: CARGAR_ESQUEMAS_UNREAL, useValue: async () => esquemas },
         { provide: FABRICA_REPRODUCTOR_UNREAL, useValue: fabrica },
-        { provide: PortalEstudianteApi, useValue: portal },
+        { provide: PortalEstudianteApi, useValue: { ...API_F1_POR_DEFECTO, ...portal } },
         { provide: CasosM3Api, useValue: m3 },
         ...(retardos ? [{ provide: RETARDOS_RECONEXION_UNREAL, useValue: retardos }] : []),
       ],
@@ -81,10 +94,10 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     const fixture = TestBed.createComponent(SimuladorUnrealPage);
     fixture.detectChanges();
     const pagina = fixture.componentInstance;
-    const mundoListo = async () => {
+    const mundoListo = async (pg: SimuladorUnrealPage = pagina) => {
       responder(JSON.stringify({ v: 1, tipo: 'mundo.listo', id: `u-${String(++numero).padStart(6, '0')}`, correlacion: null,
         sesion: asignacion.sesion, ts: 1, origen: 'unreal', ...sobreUnreal(), datos: { versionContenido: 'prototipo-0.1.2' } }));
-      for (let i = 0; i < 40 && !pagina.sesionIniciada() && !pagina.error(); i++) await new Promise((r) => setTimeout(r, 25));
+      for (let i = 0; i < 40 && !pg.sesionIniciada() && !pg.error(); i++) await new Promise((r) => setTimeout(r, 25));
     };
     const enviados = () => canal.emitUIInteraction.calls.allArgs().map(([m]) => m as Mensaje);
     const guiones = () => (pagina.hospital as unknown as { guionesCaso: ReadonlyMap<string, GuionNarrativo> | null }).guionesCaso;
@@ -127,6 +140,24 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     p.pagina.desconectar();
   });
 
+  it('DC-FE-SIM-UX-02: lugares y contador del caso solo tras confirmarlo; nunca los interiores de la demostración', async () => {
+    const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
+    const p = preparar(portal);
+    const raiz = p.fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('[data-prueba="lugares-pendientes"]')).toBeTruthy();
+    expect(raiz.querySelector('[data-prueba="contador-conversaciones"]')!.textContent!.trim()).toBe('Al confirmar el caso');
+    expect(raiz.querySelector('[data-prueba="modo"]')!.textContent!.trim()).toBe('Recorrido de tu caso');
+    await p.pagina.conectar();
+    await p.mundoListo();
+    p.fixture.detectChanges();
+    const lugares = Array.from(raiz.querySelectorAll('.lugar h3')).map((h) => h.textContent!.trim());
+    expect(lugares).toEqual(['Hospital Central', 'Comisaría Sectorial']);
+    expect(raiz.textContent).toContain('Dr. Martínez');
+    expect(raiz.textContent).not.toContain('Paciente (demostración)');
+    expect(raiz.querySelector('[data-prueba="contador-conversaciones"]')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('0 de 2 terminadas');
+    p.pagina.desconectar();
+  });
+
   it('al reconectar vuelve a pedir la narrativa del intento y reutiliza el contexto visual', async () => {
     const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
     const p = preparar(portal);
@@ -141,6 +172,26 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     expect(configuraciones[1].contexto).toBe(primero.contexto);
     expect(TestBed.inject(ContextoAcademicoUnreal).aplicado?.idIntento).toBe(CONTEXTO.idIntento);
     p.pagina.desconectar();
+  });
+
+  it('RV-11.3: al volver a entrar desde el portal (página nueva) abre un contexto visual nuevo y no queda bloqueado', async () => {
+    const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
+    const p = preparar(portal);
+    await p.pagina.conectar();
+    await p.mundoListo();
+    const primero = p.enviados().find((m) => m.tipo === 'caso.configurar')!;
+    p.fixture.destroy(); // salir del visor (p. ej., «Volver al portal académico») con el recorrido a medias
+    TestBed.inject(ContextoAcademicoUnreal).actual.set(CONTEXTO); // el portal vuelve a abrir el mismo intento
+    const otra = TestBed.createComponent(SimuladorUnrealPage);
+    otra.detectChanges();
+    await otra.componentInstance.conectar();
+    await p.mundoListo(otra.componentInstance);
+    const configuraciones = p.enviados().filter((m) => m.tipo === 'caso.configurar');
+    expect(configuraciones.length).toBe(2);
+    expect(configuraciones[1].contexto).not.toBe(primero.contexto); // MUNDO-24 reinicia la escena (como con F5)
+    expect(TestBed.inject(ContextoAcademicoUnreal).aplicado?.contexto).toBe(configuraciones[1].contexto as string);
+    expect(otra.componentInstance.sesionIniciada()).toBeTrue();
+    otra.componentInstance.desconectar();
   });
 
   it('con la exploración cerrada (409) no configura el mundo ni usa diálogos de demostración', async () => {
@@ -253,5 +304,177 @@ describe('SimuladorUnrealPage — modo académico del estudiante (CB-07)', () =>
     await new Promise((r) => setTimeout(r, 80));
     expect(p.fabrica).toHaveBeenCalledTimes(1);
     expect(portal.narrativa).toHaveBeenCalledTimes(1);
+  });
+
+  describe('DC-SIM-UX-03-R1 · expediente, R2, salida y modo inmersivo', () => {
+    const raizDe = (p: ReturnType<typeof preparar>) => p.fixture.nativeElement as HTMLElement;
+    const pasar = async (p: ReturnType<typeof preparar>) => {
+      await p.fixture.whenStable();
+      p.fixture.detectChanges();
+    };
+
+    it('OBS-04.7: «Finalizar investigación» confirma y usa P3; después reanuda el mismo intento en el portal', async () => {
+      const iniciar = jasmine.createSpy('iniciarCuestionario').and.returnValue(
+        of({ idIntento: CONTEXTO.idIntento, fechaInicioCuestionario: new Date().toISOString(), yaIniciado: false }));
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())), iniciarCuestionario: iniciar });
+      const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      await pasar(p);
+      expect(p.pagina.puedeFinalizar()).toBeTrue();
+      (raizDe(p).querySelector('[data-prueba="finalizar-investigacion"]') as HTMLButtonElement).click();
+      await pasar(p);
+      const dialogo = raizDe(p).querySelector('[data-prueba="confirmacion-finalizar"]') as HTMLElement;
+      expect(dialogo.textContent).toContain('No podrás volver a la fase de investigación de este intento');
+      expect(iniciar).not.toHaveBeenCalled();
+      (dialogo.querySelector('button.principal') as HTMLButtonElement).click();
+      await pasar(p);
+      expect(iniciar).toHaveBeenCalledOnceWith(CONTEXTO.idIntento);
+      expect(navegar).toHaveBeenCalledWith(['/estudiante/portal'], { state: { reanudarSesion: CONTEXTO.idSesion } });
+    });
+
+    it('OBS-01.3: si M5 rechaza R2 por límite vencido se informa el motivo real y no se navega', async () => {
+      const iniciar = jasmine.createSpy('iniciarCuestionario').and.returnValue(
+        throwError(() => new FalloPortal(409, 'LIMITE_TEMPORAL_VENCIDO')));
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())), iniciarCuestionario: iniciar });
+      const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      await pasar(p);
+      p.pagina.pedirFinalizar();
+      p.pagina.finalizarInvestigacion();
+      await pasar(p);
+      expect(p.pagina.errorFinalizar()).toBe('El tiempo máximo del intento terminó.');
+      expect(raizDe(p).querySelector('[data-prueba="confirmacion-finalizar"] [role="alert"]')).toBeTruthy();
+      expect(navegar).not.toHaveBeenCalled();
+    });
+
+    it('OBS-04.8: volver al portal advierte antes de salir y solo sale al confirmar', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      const navegar = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      await pasar(p);
+      (raizDe(p).querySelector('[data-prueba="volver-portal"]') as HTMLButtonElement).click();
+      await pasar(p);
+      const aviso = raizDe(p).querySelector('[data-prueba="confirmacion-salir"]') as HTMLElement;
+      expect(aviso.textContent).toContain('no finaliza tu intento');
+      expect(aviso.textContent).toContain('no se guarda en el servidor');
+      expect(navegar).not.toHaveBeenCalled();
+      (aviso.querySelector('button.principal') as HTMLButtonElement).click();
+      expect(navegar).toHaveBeenCalledWith(['/estudiante/portal']);
+    });
+
+    it('OBS-05: el expediente muestra escenarios y personajes del guion fijado, sin diálogos', async () => {
+      const portal = { narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) };
+      const p = preparar(portal);
+      await pasar(p);
+      p.pagina.mostrar('caso');
+      await pasar(p);
+      expect(portal.narrativa).toHaveBeenCalledOnceWith(CONTEXTO.idIntento);
+      const exp = raizDe(p).querySelector('app-expediente-caso-unreal') as HTMLElement;
+      expect(exp.querySelector('[data-prueba="expediente-titulo"]')!.textContent).toContain(CONTEXTO.tituloCaso);
+      expect(exp.querySelector('[data-prueba="expediente-escenarios"]')!.textContent).toContain('Comisaría');
+      expect(exp.querySelector('[data-prueba="expediente-personajes"]')!.textContent).toContain('Dr. Martínez');
+      expect(exp.textContent).not.toContain('Texto publicado del médico.');
+      expect(exp.querySelector('[data-prueba="expediente-intento"]')).toBeTruthy();
+    });
+
+    it('OBS-04.1/04.3: pantalla completa sobre el mismo contenedor; salir vuelve al modo académico sin desconectar', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const raiz = raizDe(p).querySelector('.sim') as HTMLElement;
+      const pedir = spyOn(raiz, 'requestFullscreen').and.resolveTo();
+      let activo: Element | null = null;
+      spyOnProperty(document, 'fullscreenElement').and.callFake(() => activo);
+      const salir = spyOn(document, 'exitFullscreen').and.callFake(async () => {
+        activo = null;
+        document.dispatchEvent(new Event('fullscreenchange'));
+      });
+      (raizDe(p).querySelector('[data-prueba="pantalla-completa"]') as HTMLButtonElement).click();
+      expect(pedir).toHaveBeenCalledTimes(1);
+      activo = raiz;
+      document.dispatchEvent(new Event('fullscreenchange'));
+      await pasar(p);
+      expect(raiz.classList).toContain('inmersivo');
+      expect(p.pagina.panelAbierto()).toBeFalse();
+      expect(p.fabrica).not.toHaveBeenCalled(); // no se crea otro reproductor
+      (raizDe(p).querySelector('[data-prueba="salir-pantalla-completa"]') as HTMLButtonElement).click();
+      await pasar(p);
+      expect(salir).toHaveBeenCalledTimes(1);
+      expect(raiz.classList).not.toContain('inmersivo');
+      expect(p.pagina.panelAbierto()).toBeTrue();
+    });
+
+    it('si el navegador rechaza la pantalla completa se queda en el modo académico', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const raiz = raizDe(p).querySelector('.sim') as HTMLElement;
+      spyOn(raiz, 'requestFullscreen').and.rejectWith(new TypeError('denegado'));
+      p.pagina.alternarPantallaCompleta();
+      await pasar(p);
+      expect(p.pagina.pantallaCompleta()).toBeFalse();
+      expect(p.pagina.avisoPantalla()).toContain('sigues en el modo académico');
+      expect(raizDe(p).querySelector('[data-prueba="aviso-pantalla-completa"]')).toBeTruthy();
+    });
+
+    it('intento vencido: el simulador no ofrece R2', async () => {
+      const vencido = new Date(Date.now() - 1000).toISOString();
+      const p = preparar({
+        narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())),
+        fase: jasmine.createSpy('fase').and.returnValue(of({ idIntento: CONTEXTO.idIntento, estadoIntento: 'EnCurso', fase: 'EXPLORACION',
+          limiteTemporal: vencido, ahoraServidor: new Date().toISOString() })),
+      });
+      await pasar(p);
+      expect(p.pagina.puedeFinalizar()).toBeFalse();
+      expect(raizDe(p).querySelector('[data-prueba="finalizar-investigacion"]')).toBeNull();
+    });
+
+
+    it('AJ-02: «Conectar ciudad 3D» pide pantalla completa en el mismo clic y conecta aunque el navegador la rechace', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const raiz = raizDe(p).querySelector('.sim') as HTMLElement;
+      const pedir = spyOn(raiz, 'requestFullscreen').and.rejectWith(new TypeError('denegado'));
+      const boton = raizDe(p).querySelector('[data-prueba="conectar-inmersivo"]') as HTMLButtonElement;
+      expect(boton.textContent!.trim()).toBe('Conectar ciudad 3D');
+      boton.click();
+      expect(pedir).toHaveBeenCalledTimes(1); // síncrono: antes de cualquier espera
+      expect(p.fabrica).toHaveBeenCalledTimes(0); // la conexión arranca después (carga de esquemas)
+      for (let i = 0; i < 40 && p.fabrica.calls.count() === 0; i++) await new Promise((r) => setTimeout(r, 25));
+      await p.mundoListo();
+      await pasar(p);
+      expect(p.fabrica).toHaveBeenCalledTimes(1);
+      expect(p.pagina.pantallaCompleta()).toBeFalse();
+      expect(p.pagina.avisoPantalla()).toContain('Puedes activarla con «Pantalla completa»');
+      expect(p.pagina.estado()).not.toContain('pantalla completa'); // no pisa el estado de la conexión
+      p.pagina.desconectar();
+    });
+
+    it('AJ-02: «Conectar sin pantalla completa» conecta en el modo académico sin pedirla', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      const pedir = spyOn(raizDe(p).querySelector('.sim') as HTMLElement, 'requestFullscreen').and.resolveTo();
+      (raizDe(p).querySelector('[data-prueba="conectar-academico"]') as HTMLButtonElement).click();
+      expect(pedir).not.toHaveBeenCalled();
+      p.pagina.desconectar();
+    });
+
+    it('AJ-03: libreta y confirmaciones están dentro del elemento de pantalla completa', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await pasar(p);
+      p.pagina.pedirFinalizar();
+      await pasar(p);
+      const sim = raizDe(p).querySelector('.sim') as HTMLElement;
+      expect(sim.querySelector('[data-prueba="confirmacion-finalizar"]')).toBeTruthy();
+      p.pagina.cancelarConfirmacion();
+      p.pagina.pedirVolver();
+      await pasar(p);
+      expect(sim.querySelector('[data-prueba="confirmacion-salir"]')).toBeTruthy();
+    });
+
+    it('Libreta en un caso académico: no promete pistas automáticas', async () => {
+      const p = preparar({ narrativa: jasmine.createSpy('narrativa').and.returnValue(of(narrativa())) });
+      await p.pagina.conectar();
+      await p.mundoListo();
+      await pasar(p);
+      expect(raizDe(p).querySelector('[data-prueba="panel-libreta"]')!.textContent).toContain('no generan pistas automáticas');
+      expect(raizDe(p).querySelector('[data-prueba="aviso-progreso"]')!.textContent).toContain('no se guardan en el servidor');
+      p.pagina.desconectar();
+    });
   });
 });

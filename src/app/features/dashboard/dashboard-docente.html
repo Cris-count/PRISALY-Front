@@ -2,6 +2,28 @@
   <app-dashboard-sesiones />
 } @else if (seccion().ruta === 'convocatorias') {
   <app-dashboard-convocatorias />
+} @else if (operativo()) {
+  <!-- DC-UX-LIVING-MASTER-01 (V5): con sesión docente verificada, cabecera Living y solo paneles reales. -->
+  <main class="lx-modulo espacio-docente" [attr.data-modulo]="seccion().ruta">
+    <app-cabecera-modulo
+      [ceja]="seccion().ruta === 'casos-academicos' ? 'Estudio de creación' : 'Espacio docente'"
+      [titulo]="seccion().titulo"
+      [descripcion]="
+        seccion().ruta === 'casos-academicos'
+          ? 'Diseña el caso paso a paso: información, ciudad 3D, preguntas, rúbrica y publicación.'
+          : seccion().descripcion
+      "
+      [icono]="seccion().icono"
+    />
+    @if (seccion().ruta === 'casos-academicos') {
+      <app-recorrido-docente etapa="casos" />
+      <!-- DC-CIERRE-DOCENTE-03: los paneles existentes organizados por etapas. -->
+      <app-constructor-caso-etapas />
+    } @else if (seccion().ruta === 'rubricas') {
+      <app-recorrido-docente etapa="rubrica" />
+      <app-panel-rubrica-m3 />
+    }
+  </main>
 } @else if (seccion().ruta === 'rubricas') {
   <div class="rubricas" data-modulo="rubricas">
     <a class="regreso" routerLink="/dashboard">← Volver al dashboard</a>
@@ -226,8 +248,8 @@
     </header>
     @if (seccion().ruta === 'casos-academicos') {
       <app-recorrido-docente etapa="casos" />
-      <app-panel-casos-m3 />
-      <app-panel-contenido-m3 />
+      <!-- DC-CIERRE-DOCENTE-03: los paneles existentes organizados por etapas. -->
+      <app-constructor-caso-etapas />
     }
     @if (!operativo()) {
       <app-estado-panel

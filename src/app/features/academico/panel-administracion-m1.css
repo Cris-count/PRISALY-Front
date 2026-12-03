@@ -1,0 +1,180 @@
+/* DC-UX-LIVING-MASTER-01 (V4): directorio administrativo — listado, filtros y panel de detalle. */
+:host {
+  margin-block: 0;
+}
+
+.directorio {
+  display: grid;
+  gap: var(--lx-espacio-4);
+}
+
+.directorio-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--lx-espacio-4);
+}
+.directorio-cabecera h2 {
+  margin: 0;
+  font-size: var(--lx-texto-xl);
+  letter-spacing: var(--lx-tracking-titulo);
+}
+.directorio-cabecera p {
+  margin: var(--lx-espacio-1) 0 0;
+  max-width: 60ch;
+  color: var(--lx-texto-sobre-claro-suave);
+}
+
+.directorio-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lx-espacio-3);
+}
+.directorio-herramientas .lx-busqueda {
+  flex: 1 1 20rem;
+  max-width: 34rem;
+}
+
+.directorio-filtros {
+  justify-self: start;
+  grid-auto-columns: auto;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.contador {
+  margin-left: var(--lx-espacio-1);
+  padding: 0 0.45em;
+  border-radius: var(--lx-radio-pildora);
+  background: rgb(11 49 94 / 0.08);
+  font-size: var(--lx-texto-xs);
+}
+
+.directorio-cuerpo {
+  display: grid;
+  gap: var(--lx-espacio-4);
+  align-items: start;
+}
+/* Maestro-detalle: con una cuenta abierta, el listado se compacta (el detalle muestra el resto). */
+@media (min-width: 1100px) {
+  .directorio-cuerpo.con-detalle {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 1.15fr);
+  }
+  .con-detalle .col-secundaria {
+    display: none;
+  }
+}
+.directorio-listado {
+  display: grid;
+  gap: var(--lx-espacio-3);
+  min-width: 0;
+}
+
+.persona {
+  display: flex;
+  align-items: center;
+  gap: var(--lx-espacio-3);
+}
+.persona .lx-avatar {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: var(--lx-texto-xs);
+}
+.persona-texto {
+  display: grid;
+  min-width: 0;
+}
+.persona-texto strong {
+  font-weight: var(--lx-peso-semi);
+}
+.persona-texto small,
+.acceso-detalle {
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-xs);
+  overflow-wrap: anywhere;
+}
+.acceso-detalle {
+  display: block;
+  margin-top: var(--lx-espacio-1);
+}
+.acceso-texto {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.celda-accion {
+  text-align: right;
+  white-space: nowrap;
+}
+.fila-activa {
+  background: var(--lx-seleccion-fondo);
+  box-shadow: inset 3px 0 0 var(--lx-color-naranja);
+}
+
+.detalle {
+  display: grid;
+  gap: var(--lx-espacio-4);
+  animation: lx-entrada var(--lx-duracion-media) var(--lx-curva-salida) both;
+}
+@media (min-width: 1100px) {
+  .detalle {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+.detalle-cabecera {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--lx-espacio-4);
+  align-items: start;
+}
+.detalle-cabecera h3 {
+  margin: 0;
+  font-size: var(--lx-texto-lg);
+}
+.detalle-correo {
+  margin: var(--lx-espacio-1) 0 var(--lx-espacio-2);
+  color: var(--lx-texto-sobre-claro-suave);
+  overflow-wrap: anywhere;
+}
+.detalle-insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+}
+.detalle-bloque {
+  display: grid;
+  gap: var(--lx-espacio-3);
+  padding-top: var(--lx-espacio-4);
+  border-top: 1px solid #e6ecf4;
+}
+.detalle-bloque h4 {
+  margin: 0;
+  font-size: var(--lx-texto-md);
+}
+.detalle-bloque p {
+  margin: 0;
+}
+.detalle-bloque-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lx-espacio-2);
+}
+.permisos {
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+  overflow: hidden;
+}
+.confirmacion {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--lx-espacio-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detalle {
+    animation: none;
+  }
+}

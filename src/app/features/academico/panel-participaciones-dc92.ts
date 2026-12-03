@@ -66,7 +66,7 @@ type Aviso = { tipo: 'exito' | 'error'; texto: string } | null;
   selector: 'app-panel-participaciones-dc92',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-participaciones-dc92.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-academico-tablas.css'],
 })
 export class PanelParticipacionesDc92 {
   /** Identificador de la sesión del detalle (respuesta de M4). */

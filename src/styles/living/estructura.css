@@ -1,0 +1,639 @@
+/*
+ * PRISALY Living Experience — estructura global (DC-UX-LIVING-02, V3).
+ * Layout compartido del Dashboard: escena ambiental oscura, menú lateral y encabezado de cristal y
+ * un lienzo de lectura claro y opaco para el contenido de los módulos (no se rediseña su interior).
+ * Vive en la hoja global para no multiplicar presupuestos de estilos por componente; todos los
+ * valores salen de `tokens.css`. Sin animación ambiental aquí: solo transiciones breves de estado.
+ */
+
+app-dashboard-layout .dashboard {
+  --lx-marco-separacion: var(--lx-espacio-2);
+  display: grid;
+  grid-template-columns: var(--ancho-menu, 17rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'nav top' 'nav main';
+  gap: var(--lx-marco-separacion);
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: var(--lx-marco-separacion);
+  /* La luz vive en una capa fija: el fondo no se repinta al desplazar. */
+  background-image: none;
+}
+
+/* Capa ambiental fija: luces azul y naranja + trazos inspirados en el logotipo. Estática. */
+app-dashboard-layout .fondo-dashboard {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lx-capa-fondo);
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--lx-color-profundidad);
+  background-image:
+    var(--lx-luz-azul), var(--lx-luz-naranja), var(--lx-luz-digital), var(--lx-fondo-profundo);
+}
+app-dashboard-layout .trazos-fondo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* Menú lateral: panel de cristal flotante. */
+app-dashboard-layout .lateral {
+  grid-area: nav;
+  position: sticky;
+  top: var(--lx-marco-separacion);
+  z-index: var(--lx-capa-navegacion);
+  box-sizing: border-box;
+  /* Estirado por la rejilla y limitado al viewport: un alto fijo alimentaría la fila flexible del
+   * contenido y la agrandaría (bucle de tamaño intrínseco). */
+  max-height: calc(100dvh - 2 * var(--lx-marco-separacion));
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  padding: var(--lx-espacio-5) var(--lx-espacio-3) var(--lx-espacio-4);
+  border-radius: var(--lx-radio-banner);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+app-dashboard-layout .marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+  padding: var(--lx-espacio-1) 0 var(--lx-espacio-2);
+  border-radius: var(--lx-radio-tarjeta);
+  color: var(--lx-texto-sobre-oscuro-suave);
+  text-decoration: none;
+}
+app-dashboard-layout .marca img {
+  width: 128px;
+  height: auto;
+  max-height: 96px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.35));
+}
+app-dashboard-layout .marca span,
+app-dashboard-layout .lateral .grupo {
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  letter-spacing: var(--lx-tracking-ceja);
+  text-transform: uppercase;
+}
+app-dashboard-layout .lateral .grupo {
+  margin: var(--lx-espacio-5) var(--lx-espacio-3) var(--lx-espacio-2);
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+app-dashboard-layout .lateral nav {
+  display: grid;
+  gap: var(--lx-espacio-1);
+}
+app-dashboard-layout .lateral nav a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--lx-espacio-3);
+  min-height: 2.85rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: var(--lx-radio-control);
+  color: var(--lx-texto-sobre-oscuro-suave);
+  font-size: var(--t-base, var(--lx-texto-base));
+  font-weight: var(--lx-peso-semi);
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    background-color var(--lx-duracion-rapida) var(--lx-curva-estandar),
+    color var(--lx-duracion-rapida) var(--lx-curva-estandar);
+}
+app-dashboard-layout .lateral nav a:hover {
+  color: var(--lx-texto-sobre-oscuro);
+  background-color: var(--lx-hover-velo-oscuro);
+}
+/* Selección: velo cálido, indicador luminoso a la izquierda y peso; no depende solo del color. */
+app-dashboard-layout .lateral nav a.activo {
+  color: var(--lx-texto-sobre-oscuro);
+  background-color: var(--lx-seleccion-fondo);
+  box-shadow: inset 0 0 0 1px rgb(255 161 38 / 0.28);
+}
+app-dashboard-layout .lateral nav a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 3px;
+  border-radius: var(--lx-radio-pildora);
+  background: var(--lx-color-naranja);
+  box-shadow: 0 0 12px rgb(255 161 38 / 0.7);
+  transform: scaleY(0);
+  transition: transform var(--lx-duracion-media) var(--lx-curva-salida);
+}
+app-dashboard-layout .lateral nav a.activo::before {
+  transform: scaleY(1);
+}
+app-dashboard-layout .lateral nav svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+app-dashboard-layout .lateral nav a.activo svg {
+  color: var(--lx-color-naranja);
+}
+app-dashboard-layout .lateral-pie {
+  display: grid;
+  gap: var(--lx-espacio-2);
+  margin-top: auto;
+  padding-top: var(--lx-espacio-4);
+}
+app-dashboard-layout .lateral-pie::before {
+  content: '';
+  height: 1px;
+  margin-bottom: var(--lx-espacio-2);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.16), transparent);
+}
+app-dashboard-layout .lateral-pie .lx-boton svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+app-dashboard-layout .cierre-estado {
+  margin: 0;
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+
+/* Encabezado: barra de cristal con ubicación y tarjeta de usuario. */
+app-dashboard-layout .superior {
+  grid-area: top;
+  position: sticky;
+  top: var(--lx-marco-separacion);
+  z-index: var(--lx-capa-encabezado);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lx-espacio-3);
+  padding: var(--lx-espacio-2) var(--lx-espacio-3) var(--lx-espacio-2) var(--lx-espacio-4);
+  border-radius: var(--lx-radio-banner);
+}
+app-dashboard-layout .ubicacion {
+  display: flex;
+  align-items: center;
+  gap: var(--lx-espacio-3);
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+app-dashboard-layout .ubicacion > div {
+  min-width: 0;
+}
+app-dashboard-layout .contexto {
+  margin: 0 0 0.15rem;
+  font-size: var(--lx-texto-xs);
+  letter-spacing: 0.04em;
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+app-dashboard-layout .contexto span {
+  margin: 0 0.4rem;
+}
+app-dashboard-layout .titulo-pantalla {
+  margin: 0;
+  font-family: var(--lx-fuente-titulos);
+  font-size: var(--t-card, var(--lx-texto-md));
+  font-weight: var(--lx-peso-semi);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  color: var(--lx-texto-sobre-oscuro);
+}
+app-dashboard-layout .contraer-menu svg,
+app-dashboard-layout .abrir-menu svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+app-dashboard-layout .abrir-menu,
+app-dashboard-layout .cerrar-menu {
+  display: none;
+}
+
+/* Tarjeta de usuario: avatar, nombre real y rol; enlaza a «Mi perfil». */
+app-dashboard-layout .perfil {
+  display: flex;
+  align-items: center;
+  gap: var(--lx-espacio-3);
+  max-width: 100%;
+  min-height: var(--lx-control-md);
+  padding: var(--lx-espacio-1) var(--lx-espacio-3) var(--lx-espacio-1) var(--lx-espacio-1);
+  border-radius: var(--lx-radio-pildora);
+  border: var(--lx-borde-cristal);
+  background-color: rgb(255 255 255 / 0.05);
+  color: var(--lx-texto-sobre-oscuro);
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
+  line-height: 1.3;
+  text-decoration: none;
+  transition:
+    background-color var(--lx-duracion-rapida) var(--lx-curva-estandar),
+    border-color var(--lx-duracion-rapida) var(--lx-curva-estandar);
+}
+app-dashboard-layout a.perfil:hover {
+  background-color: var(--lx-hover-velo-oscuro);
+  border-color: rgb(255 255 255 / 0.28);
+}
+app-dashboard-layout a.perfil.activo {
+  border-color: rgb(255 161 38 / 0.55);
+}
+app-dashboard-layout .perfil > div {
+  min-width: 0;
+}
+app-dashboard-layout .perfil small {
+  display: block;
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-normal);
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+app-dashboard-layout .perfil .chevron {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+/* Lienzo de lectura: opaco y claro; el contenido de los módulos conserva su legibilidad. */
+app-dashboard-layout .area {
+  grid-area: main;
+  min-width: 0;
+  padding: var(--lx-espacio-5) 1.75rem;
+  border-radius: var(--lx-radio-banner);
+  background: var(--lx-color-superficie-clara);
+  color: var(--p-texto, var(--lx-texto-sobre-claro));
+  color-scheme: light;
+  box-shadow: var(--lx-sombra-4);
+  /* Contexto claro completo: controles, bordes y enlaces de los módulos (V4). */
+  --lx-ctx-texto: var(--lx-texto-sobre-claro);
+  --lx-ctx-texto-suave: var(--lx-texto-sobre-claro-suave);
+  --lx-ctx-borde: #c9d5e5;
+  --lx-ctx-borde-fuerte: #8ea2bd;
+  --lx-ctx-control: var(--lx-color-blanco);
+  --lx-ctx-hover: var(--lx-hover-velo-claro);
+  --lx-ctx-foco: var(--lx-foco-claro);
+  --lx-ctx-enlace: var(--lx-color-digital);
+  --lx-ctx-error: var(--lx-error);
+  --lx-ctx-deshabilitado-fondo: var(--lx-deshabilitado-fondo-claro);
+  --lx-ctx-deshabilitado-texto: var(--lx-deshabilitado-texto-claro);
+}
+app-dashboard-layout .area :focus-visible {
+  outline-color: var(--lx-foco-claro);
+}
+app-dashboard-layout .dashboard:has(nav .activo[href='/dashboard']) .area {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--lx-espacio-6);
+}
+
+/* Menú contraído (escritorio). */
+@media (min-width: 801px) {
+  app-dashboard-layout .dashboard--compacto {
+    --ancho-menu: 5.5rem;
+  }
+  app-dashboard-layout .dashboard--compacto .lateral {
+    padding-inline: var(--lx-espacio-2);
+  }
+  app-dashboard-layout .dashboard--compacto .marca img {
+    width: 3.25rem;
+  }
+  app-dashboard-layout .dashboard--compacto .marca span,
+  app-dashboard-layout .dashboard--compacto .grupo,
+  app-dashboard-layout .dashboard--compacto .cierre-estado {
+    display: none;
+  }
+  /* El nombre permanece disponible para lectores; title ayuda con el puntero. */
+  app-dashboard-layout .dashboard--compacto .nav-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  app-dashboard-layout .dashboard--compacto .lateral nav {
+    margin-top: var(--lx-espacio-5);
+  }
+  app-dashboard-layout .dashboard--compacto .lateral nav a,
+  app-dashboard-layout .dashboard--compacto .lateral-pie .lx-boton {
+    justify-content: center;
+    gap: 0;
+    padding: 0.75rem;
+  }
+}
+
+/* Tableta y móvil: el menú pasa a un panel deslizante sobre un velo. */
+@media (max-width: 1100px) {
+  app-dashboard-layout .area {
+    padding-inline: var(--lx-espacio-5);
+  }
+}
+@media (max-width: 800px) {
+  app-dashboard-layout .dashboard {
+    --lx-marco-separacion: var(--lx-espacio-2);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas: 'top' 'main';
+  }
+  app-dashboard-layout .lateral {
+    display: none;
+    position: fixed;
+    inset: var(--lx-marco-separacion) auto var(--lx-marco-separacion) var(--lx-marco-separacion);
+    width: min(20rem, calc(100vw - 2 * var(--lx-marco-separacion)));
+    max-height: none;
+    z-index: var(--lx-capa-dialogo);
+    box-shadow:
+      var(--lx-sombra-4),
+      0 0 0 100vmax rgb(4 15 30 / 0.6);
+  }
+  app-dashboard-layout .lateral--abierta {
+    display: flex;
+    animation: lx-entrada var(--lx-duracion-media) var(--lx-curva-salida);
+  }
+  app-dashboard-layout .marca img {
+    width: 104px;
+  }
+  app-dashboard-layout .abrir-menu,
+  app-dashboard-layout .cerrar-menu {
+    display: inline-flex;
+  }
+  app-dashboard-layout .contraer-menu {
+    display: none;
+  }
+  app-dashboard-layout .superior {
+    padding: var(--lx-espacio-2);
+  }
+  app-dashboard-layout .ubicacion {
+    flex-basis: 12rem;
+  }
+  app-dashboard-layout .area {
+    padding: var(--lx-espacio-5) var(--lx-espacio-4);
+  }
+}
+@media (max-width: 480px) {
+  /* En pantallas estrechas la tarjeta conserva avatar y nombre; el rol se lee en «Mi perfil». */
+  app-dashboard-layout .perfil small,
+  app-dashboard-layout .perfil .chevron {
+    display: none;
+  }
+  app-dashboard-layout .perfil > div {
+    max-width: 9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Ahorro gráfico (simulador / Pixel Streaming): sin desenfoque ni sombras amplias. */
+.lx-ahorro app-dashboard-layout .area,
+.lx-ahorro app-dashboard-layout .lateral {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  app-dashboard-layout .lateral nav a,
+  app-dashboard-layout .lateral nav a::before,
+  app-dashboard-layout .perfil {
+    transition: none;
+  }
+  app-dashboard-layout .lateral--abierta {
+    animation: none;
+  }
+}
+
+/* ───────────────────────── Escena de acceso unificada (`app-acceso-marco`) ───────────────────────── */
+app-acceso-marco {
+  display: block;
+}
+.acceso-escena {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: var(--lx-espacio-5);
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: clamp(1.25rem, 4vw, 3rem) clamp(1rem, 4vw, 3rem) var(--lx-espacio-4);
+  overflow: hidden;
+}
+.acceso-ambiente {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lx-capa-fondo);
+  overflow: hidden;
+  pointer-events: none;
+}
+/* Luces amplias que derivan muy despacio: único movimiento ambiental de la plataforma. */
+.acceso-orbe {
+  position: absolute;
+  width: 46rem;
+  height: 46rem;
+  border-radius: 50%;
+  animation: acceso-deriva 26s var(--lx-curva-estandar) infinite alternate;
+  will-change: transform;
+}
+.acceso-orbe--azul {
+  top: -18rem;
+  left: -14rem;
+  background: radial-gradient(circle, rgb(30 123 255 / 0.42), rgb(30 123 255 / 0) 68%);
+}
+.acceso-orbe--naranja {
+  right: -16rem;
+  bottom: -20rem;
+  background: radial-gradient(circle, rgb(255 161 38 / 0.3), rgb(255 161 38 / 0) 66%);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+@keyframes acceso-deriva {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(6rem, 3rem, 0) scale(1.08);
+  }
+}
+.acceso-trazos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.escena-acceso-contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 28rem);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  width: 100%;
+  max-width: 72rem;
+  margin: auto;
+}
+.acceso-marca .logo {
+  display: block;
+  width: clamp(12rem, 24vw, 20rem);
+  height: auto;
+  filter: drop-shadow(0 12px 32px rgb(0 0 0 / 0.4));
+}
+.acceso-lema {
+  margin: var(--lx-espacio-5) 0 var(--lx-espacio-2);
+  color: #ffc35a;
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-ceja);
+  text-transform: uppercase;
+}
+.acceso-descripcion {
+  max-width: 26rem;
+  margin: 0;
+  font-family: var(--lx-fuente-titulos);
+  font-size: var(--lx-texto-lg);
+  line-height: var(--lx-interlinea-titulo);
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+.acceso-panel {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--lx-radio-banner);
+  box-shadow: var(--lx-sombra-4);
+  animation: lx-entrada var(--lx-duracion-lenta) var(--lx-curva-salida) both;
+}
+.acceso-panel .acceso-selector {
+  margin-bottom: var(--lx-espacio-5);
+  background: rgb(6 22 43 / 0.06);
+}
+.acceso-panel h1 {
+  margin: 0 0 var(--lx-espacio-2);
+  font-family: var(--lx-fuente-titulos);
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+  font-weight: var(--lx-peso-fuerte);
+  line-height: var(--lx-interlinea-titulo);
+  letter-spacing: var(--lx-tracking-titulo);
+  color: var(--lx-texto-sobre-claro);
+}
+.acceso-panel .subtitulo,
+.acceso-panel .descripcion {
+  margin: 0 0 var(--lx-espacio-5);
+  font-size: 1rem;
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.acceso-panel .nota {
+  margin: 0;
+  text-align: center;
+}
+.acceso-panel .aviso {
+  margin: 0;
+  font-size: var(--lx-texto-sm);
+  color: var(--lx-texto-sobre-claro);
+}
+.acceso-panel .aviso:empty {
+  display: none;
+}
+.acceso-panel a:not(.lx-boton) {
+  color: var(--lx-color-institucional);
+  font-weight: var(--lx-peso-semi);
+  text-underline-offset: 3px;
+}
+.acceso-panel .explorar-demo,
+.acceso-panel .volver {
+  display: inline-flex;
+  margin-top: var(--lx-espacio-4);
+}
+.acceso-pie {
+  display: grid;
+  justify-items: center;
+  gap: var(--lx-espacio-3);
+  text-align: center;
+}
+.acceso-pie .pie {
+  margin: 0;
+  font-size: var(--lx-texto-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+.acceso-rapido-qa {
+  display: grid;
+  justify-items: center;
+  gap: var(--lx-espacio-2);
+}
+.acceso-rapido-qa h2 {
+  margin: 0;
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+@media (max-width: 900px) {
+  .escena-acceso-contenido {
+    grid-template-columns: minmax(0, 30rem);
+    justify-content: center;
+    gap: var(--lx-espacio-5);
+  }
+  .acceso-marca {
+    text-align: center;
+  }
+  .acceso-marca .logo {
+    width: clamp(8rem, 30vw, 11rem);
+    margin: 0 auto;
+  }
+  .acceso-lema {
+    margin-top: var(--lx-espacio-3);
+  }
+  .acceso-descripcion {
+    margin: 0 auto;
+    font-size: var(--lx-texto-base);
+  }
+}
+/* Pausa con la pestaña oculta, ahorro gráfico y movimiento reducido: escena estática. */
+.lx-pausa .acceso-orbe,
+.lx-pausa .acceso-panel {
+  animation-play-state: paused;
+}
+.lx-ahorro .acceso-orbe {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .acceso-orbe,
+  .acceso-panel {
+    animation: none;
+  }
+}
+
+/* Legibilidad del cristal (LX-04): el encabezado fijo pasa sobre el lienzo claro al desplazar y el
+ * panel de acceso contiene formularios; ambos elevan su opacidad sobre el valor genérico del cristal. */
+app-dashboard-layout .superior.lx-cristal {
+  background: rgb(9 31 60 / 0.9);
+}
+.acceso-panel.lx-cristal-claro {
+  background: rgb(246 249 253 / 0.92);
+}
+.acceso-selector > a {
+  white-space: nowrap;
+  padding-inline: var(--lx-espacio-2);
+}
+@media (max-width: 800px) {
+  /* Panel deslizante sobre contenido claro: superficie opaca, sin desenfoque. */
+  app-dashboard-layout .lateral.lx-cristal {
+    background: var(--lx-cristal-fondo-opaco);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
