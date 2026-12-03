@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PRISALY Living Experience — muestra del sistema visual (V1)</title>
+    <!-- Muestra local y aislada (DC-UX-LIVING-01): fuera de src/, sin ruta ni datos de la plataforma. -->
+    <link rel="stylesheet" href="../../src/styles/living/tokens.css" />
+    <link rel="stylesheet" href="../../src/styles/living/superficies.css" />
+    <link rel="stylesheet" href="muestra.css" />
+  </head>
+  <body>
+    <div class="lx-escena muestra" id="muestra">
+      <div class="contenedor">
+        <header class="cabecera lx-cristal lx-entrada">
+          <img src="../../public/images/prisaly-logo.png" alt="PRISALY" />
+          <div>
+            <div class="lx-ceja">Living Experience · V1</div>
+            <strong>Muestra del sistema visual</strong>
+            <div class="lx-texto-suave nota">
+              Referencia local; no forma parte de la plataforma académica.
+            </div>
+          </div>
+          <div class="controles">
+            <button type="button" class="boton-lx boton-lx--cristal" id="reproducir">
+              Reproducir entrada
+            </button>
+            <button
+              type="button"
+              class="boton-lx boton-lx--cristal"
+              id="ahorro"
+              aria-pressed="false"
+            >
+              Modo ahorro gráfico
+            </button>
+          </div>
+        </header>
+
+        <section
+          class="bienvenida lx-cristal lx-acento-inferior lx-entrada"
+          aria-label="Composición de bienvenida"
+        >
+          <div>
+            <div class="lx-ceja">Espacio académico</div>
+            <h1 class="lx-titulo">Superficie de bienvenida</h1>
+            <p class="lx-texto-suave">
+              Cristal oscuro sobre la escena ambiental, con reflejo superior y franja naranja de
+              identidad. El texto conserva contraste AA sobre la alternativa opaca.
+            </p>
+            <div class="fila-acciones">
+              <button type="button" class="boton-lx boton-lx--naranja">Acción principal</button>
+              <button type="button" class="boton-lx boton-lx--cristal">Acción secundaria</button>
+            </div>
+          </div>
+          <div
+            class="escena-imagen"
+            role="img"
+            aria-label="Recurso gráfico existente: campus"
+          ></div>
+        </section>
+
+        <h2>Paleta</h2>
+        <p class="lx-texto-suave">
+          Valores aprobados por Dirección Central; contraste medido en la prueba automatizada.
+        </p>
+        <div class="rejilla" id="paleta"></div>
+
+        <h2>Tipografía</h2>
+        <p class="lx-texto-suave">
+          Pila del sistema (San Francisco / Segoe UI Variable), sin fuentes externas.
+        </p>
+        <div class="escala lx-cristal">
+          <div>
+            <code>--lx-texto-titulo · 700</code
+            ><span class="lx-titulo">Experiencias que transforman</span>
+          </div>
+          <div>
+            <code>--lx-texto-xl · 700</code
+            ><span style="font-size: var(--lx-texto-xl); font-weight: 700">Título de sección</span>
+          </div>
+          <div>
+            <code>--lx-texto-lg · 600</code
+            ><span style="font-size: var(--lx-texto-lg); font-weight: 600">Título de tarjeta</span>
+          </div>
+          <div>
+            <code>--lx-texto-base · 400</code
+            ><span>Texto de lectura para descripciones e instrucciones.</span>
+          </div>
+          <div>
+            <code>--lx-texto-sm · 400</code
+            ><span style="font-size: var(--lx-texto-sm)" class="lx-texto-suave"
+              >Texto secundario y metadatos.</span
+            >
+          </div>
+          <div>
+            <code>--lx-texto-xs · ceja</code
+            ><span class="lx-ceja" style="color: var(--lx-color-naranja)">Psicología social</span>
+          </div>
+        </div>
+
+        <h2>Botones y estados de interacción</h2>
+        <p class="lx-texto-suave">
+          Estados forzados para revisión. Pase el puntero o use Tab para verlos en vivo.
+        </p>
+        <div class="desplazable" tabindex="0" aria-label="Tabla de estados de botón (desplazable)">
+          <div class="estados-boton lx-cristal">
+            <span></span>
+            <span class="encabezado">Normal</span><span class="encabezado">Hover</span
+            ><span class="encabezado">Foco</span> <span class="encabezado">Presionado</span
+            ><span class="encabezado">Deshabilitado</span>
+            <span class="encabezado">Naranja</span>
+            <button type="button" class="boton-lx boton-lx--naranja">Ingresar</button>
+            <button type="button" class="boton-lx boton-lx--naranja es-hover">Ingresar</button>
+            <button type="button" class="boton-lx boton-lx--naranja es-foco">Ingresar</button>
+            <button type="button" class="boton-lx boton-lx--naranja es-presionado">Ingresar</button>
+            <button type="button" class="boton-lx boton-lx--naranja" disabled>Ingresar</button>
+            <span class="encabezado">Azul digital</span>
+            <button type="button" class="boton-lx boton-lx--digital">Guardar</button>
+            <button type="button" class="boton-lx boton-lx--digital es-hover">Guardar</button>
+            <button type="button" class="boton-lx boton-lx--digital es-foco">Guardar</button>
+            <button type="button" class="boton-lx boton-lx--digital es-presionado">Guardar</button>
+            <button type="button" class="boton-lx boton-lx--digital" disabled>Guardar</button>
+            <span class="encabezado">Cristal</span>
+            <button type="button" class="boton-lx boton-lx--cristal">Cancelar</button>
+            <button type="button" class="boton-lx boton-lx--cristal es-hover">Cancelar</button>
+            <button type="button" class="boton-lx boton-lx--cristal es-foco">Cancelar</button>
+            <button type="button" class="boton-lx boton-lx--cristal es-presionado">Cancelar</button>
+            <button type="button" class="boton-lx boton-lx--cristal" disabled>Cancelar</button>
+          </div>
+        </div>
+
+        <h2>Superficies y cristal</h2>
+        <p class="lx-texto-suave">
+          Translucidez solo con <code>backdrop-filter</code>; sin soporte, en modo ahorro o con «más
+          contraste» la superficie es opaca.
+        </p>
+        <div class="fondo-imagen">
+          <div class="rejilla">
+            <div class="lx-cristal superficie-ejemplo">
+              <h3>Cristal oscuro</h3>
+              <p class="lx-texto-suave">Navegación, paneles inmersivos y encabezados.</p>
+              <code>.lx-cristal</code>
+            </div>
+            <div class="lx-cristal-claro superficie-ejemplo">
+              <h3>Cristal claro</h3>
+              <p class="lx-texto-suave">Paneles de apoyo sobre escenas.</p>
+              <code>.lx-cristal-claro</code>
+            </div>
+            <div class="lx-superficie superficie-ejemplo">
+              <h3>Superficie clara</h3>
+              <p class="lx-texto-suave">Formularios y lectura prolongada; siempre opaca.</p>
+              <code>.lx-superficie</code>
+            </div>
+            <div class="lx-ahorro">
+              <div class="lx-cristal superficie-ejemplo">
+                <h3>Alternativa opaca</h3>
+                <p class="lx-texto-suave">Misma jerarquía sin desenfoque (ahorro gráfico).</p>
+                <code>.lx-ahorro .lx-cristal</code>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h2>Sombras e iluminación</h2>
+        <div class="zona-clara">
+          <div class="rejilla">
+            <div class="elevacion lx-elevacion-1">
+              <strong>Elevación 1</strong><br /><code>--lx-sombra-1</code>
+            </div>
+            <div class="elevacion lx-elevacion-2">
+              <strong>Elevación 2</strong><br /><code>--lx-sombra-2</code>
+            </div>
+            <div class="elevacion lx-elevacion-3">
+              <strong>Elevación 3</strong><br /><code>--lx-sombra-3</code>
+            </div>
+            <div class="elevacion lx-elevacion-4">
+              <strong>Elevación 4</strong><br /><code>--lx-sombra-4</code>
+            </div>
+          </div>
+        </div>
+        <div class="rejilla" style="margin-top: var(--lx-espacio-4)">
+          <div class="luz luz--azul">
+            <h3>Luz ambiental azul</h3>
+            <code>--lx-luz-azul</code>
+          </div>
+          <div class="luz luz--digital">
+            <h3>Luz digital</h3>
+            <code>--lx-luz-digital</code>
+          </div>
+          <div class="luz luz--naranja">
+            <h3>Luz naranja</h3>
+            <code>--lx-luz-naranja</code>
+          </div>
+          <div class="luz lx-seleccionado">
+            <h3>Seleccionado</h3>
+            <code>--lx-halo-naranja</code>
+          </div>
+        </div>
+
+        <h2>Tarjetas y movimiento</h2>
+        <p class="lx-texto-suave">
+          Elevación de 2 px al pasar el puntero (220 ms) y compresión al pulsar; solo
+          <code>transform</code> y <code>opacity</code>. <span id="estado-movimiento"></span>
+        </p>
+        <div class="rejilla">
+          <div class="tarjeta-acceso lx-cristal lx-interactivo lx-entrada" tabindex="0">
+            <span class="icono" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="9" cy="8" r="3.5" />
+                <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5" />
+                <path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.6.8 2.6 2.5 3 5.2" />
+              </svg>
+            </span>
+            <h3>Tarjeta de acceso</h3>
+            <p class="lx-texto-suave nota">Icono, título y descripción breve.</p>
+            <span class="ir">Consultar →</span>
+          </div>
+          <div class="tarjeta-acceso lx-cristal lx-interactivo lx-entrada" tabindex="0">
+            <span class="icono icono--naranja" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M12 3 4 6v6c0 4.4 3.4 7.8 8 9 4.6-1.2 8-4.6 8-9V6l-8-3Z" />
+              </svg>
+            </span>
+            <h3>Acceso con acento</h3>
+            <p class="lx-texto-suave nota">Variante de icono en naranja de identidad.</p>
+            <span class="ir">Consultar →</span>
+          </div>
+          <div
+            class="tarjeta-acceso lx-cristal lx-interactivo lx-seleccionado lx-entrada"
+            tabindex="0"
+          >
+            <span class="icono" aria-hidden="true">
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M3 9 12 4l9 5-9 5-9-5Z" />
+                <path d="M7 11.5V16c1.4 1.3 3 2 5 2s3.6-.7 5-2v-4.5" />
+              </svg>
+            </span>
+            <h3>Tarjeta activa</h3>
+            <p class="lx-texto-suave nota">
+              Selección marcada con halo naranja, no solo con color.
+            </p>
+            <span class="ir">Seleccionada ✓</span>
+          </div>
+          <article class="tarjeta-experiencia lx-cristal lx-interactivo lx-entrada">
+            <div class="portada" role="img" aria-label="Recurso gráfico existente: campus"></div>
+            <div class="cuerpo">
+              <div class="lx-ceja">Experiencia académica</div>
+              <h3>Tarjeta de experiencia</h3>
+              <p class="lx-texto-suave nota">
+                Composición para el portal; los datos reales llegarán desde el servidor.
+              </p>
+              <button type="button" class="boton-lx boton-lx--digital">Acción de la tarjeta</button>
+            </div>
+          </article>
+        </div>
+
+        <h2>Estados visuales</h2>
+        <div class="rejilla rejilla--2">
+          <div class="lx-cristal superficie-ejemplo">
+            <h3>Estados del portal (con texto, no solo color)</h3>
+            <div class="insignias">
+              <span class="insignia insignia--programada">Programada</span>
+              <span class="insignia insignia--disponible">Disponible</span>
+              <span class="insignia insignia--curso">En curso</span>
+              <span class="insignia insignia--agotado">Tiempo agotado</span>
+              <span class="insignia insignia--finalizada">Finalizada</span>
+              <span class="insignia insignia--cerrada">Cerrada</span>
+            </div>
+          </div>
+          <div
+            class="lx-superficie superficie-ejemplo"
+            style="display: grid; gap: var(--lx-espacio-2)"
+          >
+            <div class="aviso-lx aviso-lx--exito">
+              <strong>Éxito.</strong>Operación confirmada por el servidor.
+            </div>
+            <div class="aviso-lx aviso-lx--aviso">
+              <strong>Aviso.</strong>Revise la información antes de continuar.
+            </div>
+            <div class="aviso-lx aviso-lx--error">
+              <strong>Error.</strong>El servidor rechazó la operación.
+            </div>
+            <div class="aviso-lx aviso-lx--info">
+              <strong>Información.</strong>Dato complementario.
+            </div>
+          </div>
+          <div
+            class="lx-superficie superficie-ejemplo"
+            style="display: grid; gap: var(--lx-espacio-3)"
+          >
+            <label class="campo-lx">Campo normal<input type="text" value="Texto" /></label>
+            <label class="campo-lx"
+              >Campo con foco<input type="text" class="es-foco" value="Texto"
+            /></label>
+            <label class="campo-lx"
+              >Campo con error<input type="text" aria-invalid="true" value="" />
+              <small style="color: var(--lx-error)">Este campo es obligatorio.</small></label
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+    <script src="muestra.js"></script>
+  </body>
+</html>

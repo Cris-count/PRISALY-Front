@@ -1,0 +1,193 @@
+/*
+ * PRISALY Living Experience — superficies base (DC-UX-LIVING-01, fase V1).
+ *
+ * Clases opt-in con prefijo `lx-`: ninguna pantalla cambia hasta que las adopte.
+ * El cristal parte de una superficie opaca y solo se vuelve translúcido cuando el
+ * navegador admite backdrop-filter; `.lx-ahorro` lo desactiva (p. ej., junto al simulador).
+ */
+
+/* Escena ambiental: profundidad azul con luz azul y naranja tenue. */
+.lx-escena {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--lx-color-profundidad);
+  background-image:
+    var(--lx-luz-azul), var(--lx-luz-naranja), var(--lx-luz-digital), var(--lx-fondo-profundo);
+  color: var(--lx-texto-sobre-oscuro);
+  font-family: var(--lx-fuente);
+  line-height: var(--lx-interlinea);
+}
+
+.lx-escena :focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-oscuro);
+  outline-offset: var(--lx-foco-separacion);
+}
+
+/* Superficie clara para formularios y lectura prolongada. */
+.lx-superficie {
+  background: var(--lx-color-blanco);
+  color: var(--lx-texto-sobre-claro);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-panel);
+  box-shadow: var(--lx-sombra-2);
+}
+
+.lx-superficie :focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: var(--lx-foco-separacion);
+}
+
+/* Cristal oscuro: panel translúcido con reflejo superior controlado. */
+.lx-cristal,
+.lx-cristal-claro {
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--lx-radio-panel);
+  overflow: hidden;
+}
+
+.lx-cristal {
+  background: var(--lx-cristal-fondo-opaco);
+  color: var(--lx-texto-sobre-oscuro);
+  border: var(--lx-borde-cristal);
+  box-shadow: var(--lx-sombra-3), var(--lx-sombra-interior);
+}
+
+.lx-cristal-claro {
+  background: var(--lx-cristal-claro-fondo-opaco);
+  color: var(--lx-texto-sobre-claro);
+  border: var(--lx-borde-cristal-claro);
+  box-shadow: var(--lx-sombra-2);
+}
+
+.lx-cristal::before,
+.lx-cristal-claro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--lx-capa-fondo);
+  background: var(--lx-cristal-reflejo);
+  pointer-events: none;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lx-cristal {
+    background: var(--lx-cristal-fondo);
+    -webkit-backdrop-filter: blur(var(--lx-cristal-desenfoque))
+      saturate(var(--lx-cristal-saturacion));
+    backdrop-filter: blur(var(--lx-cristal-desenfoque)) saturate(var(--lx-cristal-saturacion));
+  }
+
+  .lx-cristal-claro {
+    background: var(--lx-cristal-claro-fondo);
+    -webkit-backdrop-filter: blur(var(--lx-cristal-desenfoque))
+      saturate(var(--lx-cristal-saturacion));
+    backdrop-filter: blur(var(--lx-cristal-desenfoque)) saturate(var(--lx-cristal-saturacion));
+  }
+}
+
+/* Modo de ahorro gráfico: superficies opacas, sin desenfoque (no compite con Pixel Streaming). */
+.lx-ahorro .lx-cristal,
+.lx-ahorro .lx-cristal-claro {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.lx-ahorro .lx-cristal {
+  background: var(--lx-cristal-fondo-opaco);
+}
+
+.lx-ahorro .lx-cristal-claro {
+  background: var(--lx-cristal-claro-fondo-opaco);
+}
+
+/* Elevación. */
+.lx-elevacion-1 {
+  box-shadow: var(--lx-sombra-1);
+}
+.lx-elevacion-2 {
+  box-shadow: var(--lx-sombra-2);
+}
+.lx-elevacion-3 {
+  box-shadow: var(--lx-sombra-3);
+}
+.lx-elevacion-4 {
+  box-shadow: var(--lx-sombra-4);
+}
+
+/* Acento de identidad: franja naranja inferior (institucional, como el banner vigente). */
+.lx-acento-inferior {
+  box-shadow: inset 0 -3px 0 var(--lx-color-naranja);
+}
+
+/* Microinteracción: elevación al pasar el puntero, leve compresión al pulsar. */
+.lx-interactivo {
+  transition:
+    transform var(--lx-duracion-media) var(--lx-curva-salida),
+    box-shadow var(--lx-duracion-media) var(--lx-curva-salida),
+    background-color var(--lx-duracion-rapida) var(--lx-curva-estandar),
+    border-color var(--lx-duracion-rapida) var(--lx-curva-estandar);
+}
+
+@media (hover: hover) {
+  .lx-interactivo:hover {
+    transform: var(--lx-hover-elevacion);
+    box-shadow: var(--lx-sombra-4);
+  }
+}
+
+.lx-interactivo:active {
+  transform: var(--lx-presionado-escala);
+}
+
+/* Seleccionado o activo: naranja de identidad. */
+.lx-seleccionado {
+  box-shadow: var(--lx-halo-naranja);
+}
+
+/* Tipografía de apoyo. */
+.lx-ceja {
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  letter-spacing: var(--lx-tracking-ceja);
+  text-transform: uppercase;
+}
+
+.lx-titulo {
+  font-family: var(--lx-fuente-titulos);
+  font-size: var(--lx-texto-titulo);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-titulo);
+  line-height: var(--lx-interlinea-titulo);
+}
+
+.lx-texto-suave {
+  color: var(--lx-texto-sobre-oscuro-suave);
+}
+
+.lx-superficie .lx-texto-suave,
+.lx-cristal-claro .lx-texto-suave {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+
+/* Entrada única (no permanente): aparece y se asienta; se anula con reduced-motion. */
+@keyframes lx-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(var(--lx-desplazamiento-entrada));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.lx-entrada {
+  animation: lx-entrada var(--lx-duracion-lenta) var(--lx-curva-salida) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-entrada {
+    animation: none;
+  }
+}

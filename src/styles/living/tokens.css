@@ -1,0 +1,207 @@
+/*
+ * PRISALY Living Experience — tokens (DC-UX-LIVING-01, fase V1).
+ *
+ * Fuente única de la identidad visual nueva. Prefijo `--lx-` para convivir con los
+ * tokens vigentes (`--color-*` en styles.css y `--p-*` del Dashboard) sin alterar
+ * ninguna pantalla hasta que las fases V2+ los adopten.
+ * Contrastes WCAG medidos sobre los valores declarados (ver living-tokens.spec.ts).
+ */
+:root {
+  /* Color — paleta base aprobada por DC. */
+  --lx-color-profundidad: #06162b;
+  --lx-color-institucional: #0b315e;
+  --lx-color-digital: #1557a5;
+  --lx-color-digital-hover: #1b66bd;
+  --lx-color-luz: #53c7ff;
+  --lx-color-naranja: #ffa126;
+  --lx-color-naranja-hover: #ffb14d;
+  --lx-color-superficie-clara: #f3f6fa;
+  --lx-color-blanco: #ffffff;
+
+  /* Texto. Sobre naranja siempre texto oscuro: el blanco no alcanza contraste (2,02:1). */
+  --lx-texto-sobre-oscuro: #ffffff;
+  --lx-texto-sobre-oscuro-suave: #b9c8dc;
+  --lx-texto-sobre-claro: #06162b;
+  --lx-texto-sobre-claro-suave: #4a5b73;
+  --lx-texto-sobre-naranja: #1b1003;
+  --lx-texto-sobre-digital: #ffffff;
+
+  /* Estados semánticos (fondo claro / fondo oscuro). */
+  --lx-exito: #1d6b45;
+  --lx-exito-fondo: #e6f4ec;
+  --lx-exito-oscuro: #5fd39a;
+  --lx-aviso: #8a5a00;
+  --lx-aviso-fondo: #fff4d6;
+  --lx-aviso-oscuro: #ffc861;
+  --lx-error: #b42318;
+  --lx-error-fondo: #fdecea;
+  --lx-error-oscuro: #ff8a80;
+  --lx-info: var(--lx-color-digital);
+  --lx-info-fondo: #e7f0fb;
+  --lx-info-oscuro: var(--lx-color-luz);
+
+  /* Foco: naranja sobre fondos oscuros, ámbar (heredado de PRISALY) sobre claros. */
+  --lx-foco-oscuro: var(--lx-color-naranja);
+  --lx-foco-claro: #b45309;
+  --lx-foco-ancho: 3px;
+  --lx-foco-separacion: 3px;
+
+  /* Tipografía: pila del sistema (sin fuentes externas; cambio de fuente propia pendiente con Mariana). */
+  --lx-fuente:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --lx-fuente-titulos:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Display', 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --lx-texto-xs: 0.75rem;
+  --lx-texto-sm: 0.875rem;
+  --lx-texto-base: 0.9375rem;
+  --lx-texto-md: 1.0625rem;
+  --lx-texto-lg: 1.25rem;
+  --lx-texto-xl: 1.625rem;
+  --lx-texto-titulo: clamp(1.875rem, 1.4rem + 1.4vw, 2.5rem);
+  --lx-peso-normal: 400;
+  --lx-peso-medio: 500;
+  --lx-peso-semi: 600;
+  --lx-peso-fuerte: 700;
+  --lx-interlinea: 1.55;
+  --lx-interlinea-titulo: 1.2;
+  --lx-tracking-titulo: -0.01em;
+  --lx-tracking-ceja: 0.14em;
+
+  /* Tamaños de control. */
+  --lx-control-sm: 2.25rem;
+  --lx-control-md: 2.75rem;
+  --lx-control-lg: 3.25rem;
+  --lx-icono-sm: 1rem;
+  --lx-icono-md: 1.25rem;
+  --lx-icono-lg: 1.75rem;
+
+  /* Espaciado (escala de 4 px). */
+  --lx-espacio-1: 0.25rem;
+  --lx-espacio-2: 0.5rem;
+  --lx-espacio-3: 0.75rem;
+  --lx-espacio-4: 1rem;
+  --lx-espacio-5: 1.5rem;
+  --lx-espacio-6: 2rem;
+  --lx-espacio-7: 3rem;
+
+  /* Bordes y radios. */
+  --lx-radio-control: 0.625rem;
+  --lx-radio-tarjeta: 1rem;
+  --lx-radio-panel: 1.25rem;
+  --lx-radio-banner: 1.5rem;
+  --lx-radio-pildora: 999px;
+  --lx-borde-claro: 1px solid #d6e0ec;
+  --lx-borde-cristal: 1px solid rgb(255 255 255 / 0.14);
+  --lx-borde-cristal-claro: 1px solid rgb(255 255 255 / 0.55);
+
+  /* Sombras: profundidad suave, nunca neón. */
+  --lx-sombra-1: 0 1px 2px rgb(6 22 43 / 0.08), 0 2px 6px rgb(6 22 43 / 0.06);
+  --lx-sombra-2: 0 4px 12px rgb(6 22 43 / 0.1), 0 1px 3px rgb(6 22 43 / 0.08);
+  --lx-sombra-3: 0 12px 28px rgb(6 22 43 / 0.16), 0 2px 6px rgb(6 22 43 / 0.1);
+  --lx-sombra-4: 0 24px 56px rgb(6 22 43 / 0.28), 0 4px 12px rgb(6 22 43 / 0.14);
+  --lx-sombra-interior: inset 0 1px 0 rgb(255 255 255 / 0.12);
+
+  /* Capas (z-index). */
+  --lx-capa-fondo: -1;
+  --lx-capa-base: 0;
+  --lx-capa-elevada: 10;
+  --lx-capa-navegacion: 100;
+  --lx-capa-encabezado: 200;
+  --lx-capa-desplegable: 300;
+  --lx-capa-dialogo: 400;
+  --lx-capa-aviso: 500;
+
+  /* Opacidad. */
+  --lx-opacidad-deshabilitado: 0.5;
+  --lx-opacidad-secundario: 0.78;
+  --lx-opacidad-velo: 0.6;
+
+  /* Cristal: translucidez sobria; cada superficie tiene alternativa opaca. */
+  --lx-cristal-fondo: rgb(16 48 92 / 0.55);
+  --lx-cristal-fondo-opaco: #10305c;
+  --lx-cristal-claro-fondo: rgb(255 255 255 / 0.72);
+  --lx-cristal-claro-fondo-opaco: #f7f9fc;
+  --lx-cristal-desenfoque: 18px;
+  --lx-cristal-saturacion: 140%;
+  --lx-cristal-reflejo: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0.16) 0%,
+    rgb(255 255 255 / 0.04) 38%,
+    rgb(255 255 255 / 0) 60%
+  );
+
+  /* Iluminación ambiental azul y naranja (resplandores amplios y tenues). */
+  /* Tamaños absolutos: la luz no crece con páginas largas (evita manchas turbias). */
+  --lx-luz-azul: radial-gradient(
+    1100px 680px at 8% 0%,
+    rgb(83 199 255 / 0.2) 0%,
+    rgb(83 199 255 / 0) 70%
+  );
+  --lx-luz-naranja: radial-gradient(
+    820px 520px at 100% 100%,
+    rgb(255 161 38 / 0.14) 0%,
+    rgb(255 161 38 / 0) 70%
+  );
+  --lx-luz-digital: radial-gradient(
+    1200px 760px at 72% 0%,
+    rgb(21 87 165 / 0.42) 0%,
+    rgb(21 87 165 / 0) 72%
+  );
+  --lx-fondo-profundo: linear-gradient(160deg, #0b315e 0%, #06162b 58%, #040f1e 100%);
+  --lx-halo-naranja: 0 0 0 1px rgb(255 161 38 / 0.55), 0 6px 22px rgb(255 161 38 / 0.28);
+  --lx-halo-azul: 0 0 0 1px rgb(83 199 255 / 0.4), 0 6px 22px rgb(83 199 255 / 0.2);
+
+  /* Estados de interacción. */
+  --lx-hover-elevacion: translateY(-2px);
+  --lx-presionado-escala: scale(0.98);
+  --lx-hover-velo-oscuro: rgb(255 255 255 / 0.06);
+  --lx-hover-velo-claro: rgb(11 49 94 / 0.05);
+  --lx-seleccion-fondo: rgb(255 161 38 / 0.16);
+  /* Deshabilitado: superficie neutra en lugar de opacidad sobre color (evita tonos turbios). */
+  --lx-deshabilitado-fondo-oscuro: rgb(255 255 255 / 0.07);
+  --lx-deshabilitado-texto-oscuro: #7f93ad;
+  --lx-deshabilitado-fondo-claro: #e9eef5;
+  --lx-deshabilitado-texto-claro: #6b7a90;
+
+  /* Movimiento: 150–300 ms, curvas naturales; transform y opacity. */
+  --lx-duracion-rapida: 150ms;
+  --lx-duracion-media: 220ms;
+  --lx-duracion-lenta: 300ms;
+  --lx-curva-salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --lx-curva-estandar: cubic-bezier(0.4, 0, 0.2, 1);
+  --lx-desplazamiento-entrada: 8px;
+
+  /*
+   * Breakpoints (referencia; las media queries no admiten var()).
+   * Usar: 390 móvil · 768 tableta · 1024 portátil · 1366 escritorio · 1920 amplio.
+   */
+  --lx-bp-movil: 390px;
+  --lx-bp-tableta: 768px;
+  --lx-bp-portatil: 1024px;
+  --lx-bp-escritorio: 1366px;
+  --lx-bp-amplio: 1920px;
+}
+
+/* Sin animación: las transiciones colapsan y no hay desplazamientos de entrada. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --lx-duracion-rapida: 0ms;
+    --lx-duracion-media: 0ms;
+    --lx-duracion-lenta: 0ms;
+    --lx-desplazamiento-entrada: 0px;
+    --lx-hover-elevacion: none;
+    --lx-presionado-escala: none;
+  }
+}
+
+/* Mayor contraste solicitado por el sistema: cristal opaco y bordes visibles. */
+@media (prefers-contrast: more) {
+  :root {
+    --lx-cristal-fondo: var(--lx-cristal-fondo-opaco);
+    --lx-cristal-claro-fondo: var(--lx-cristal-claro-fondo-opaco);
+    --lx-borde-cristal: 1px solid rgb(255 255 255 / 0.6);
+    --lx-borde-cristal-claro: 1px solid #8ea2bd;
+  }
+}
