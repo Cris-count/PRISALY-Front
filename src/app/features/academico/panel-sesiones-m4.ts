@@ -4,6 +4,7 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   HostListener,
   inject,
   input,
@@ -472,6 +473,17 @@ export class PanelSesionesM4 {
       });
   }
 
+  /**
+   * DC-CIERRE-AJUSTE-03: abre el detalle de la sesión y lleva al docente a «Evaluaciones y resultados» (el mismo
+   * módulo de evaluación del detalle, sin duplicarlo).
+   */
+  protected verEvaluaciones(id: string): void {
+    this.irAEvaluaciones = true;
+    this.consultar(id);
+  }
+  private irAEvaluaciones = false;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   protected consultar(id: string): void {
     if (this.seleccionada()?.id.toLowerCase() !== id.toLowerCase()) this.seleccionada.set(null);
     this.iniciar();
@@ -483,7 +495,10 @@ export class PanelSesionesM4 {
           this.seleccionar(s);
           this.terminar(null);
         },
-        error: (e: unknown) => this.fallar(e),
+        error: (e: unknown) => {
+          this.irAEvaluaciones = false;
+          this.fallar(e);
+        },
       });
   }
 
@@ -602,6 +617,16 @@ export class PanelSesionesM4 {
     if (!s) return;
     this.paramSesion.fijar(s.id);
     this.vista.set('detalle');
+    if (this.irAEvaluaciones) {
+      this.irAEvaluaciones = false;
+      setTimeout(() => {
+        const destino = this.host.nativeElement.querySelector<HTMLElement>(
+          '#evaluaciones-y-resultados',
+        );
+        destino?.scrollIntoView({ block: 'start' });
+        destino?.focus({ preventScroll: true });
+      });
+    }
     // Siempre del servidor: los convocados no dependen de la caché de Angular.
     this.cargarConvocados(s);
     this.formEditar.reset({

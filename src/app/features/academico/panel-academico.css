@@ -301,6 +301,20 @@ a.boton {
   font-weight: var(--lx-peso-medio);
   color: var(--lx-error);
 }
+/* DC-CIERRE-AJUSTE-03: valor de cada pregunta en la rúbrica (necesario para evaluar). */
+.pista-campo {
+  font-size: var(--lx-texto-sm);
+  color: #6b4500;
+}
+.cobertura-valores {
+  margin: 0;
+  padding: var(--lx-espacio-2) var(--lx-espacio-3);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-aviso-fondo);
+}
+.cobertura-valores[data-completa='true'] {
+  background: var(--lx-exito-fondo);
+}
 .detalle-tecnico {
   display: block;
   margin-top: var(--lx-espacio-1);

@@ -23,7 +23,12 @@ import { PanelCasosM3 } from './panel-casos-m3';
 import { PanelContenidoM3 } from './panel-contenido-m3';
 import { PanelPublicacionCaso } from './panel-publicacion-caso';
 import { PanelRubricaM3 } from './panel-rubrica-m3';
-import { EtapaConstructor, estadoPregunta, requisitosPendientes } from './requisitos-publicacion';
+import {
+  coberturaValores,
+  EtapaConstructor,
+  estadoPregunta,
+  requisitosPendientes,
+} from './requisitos-publicacion';
 
 type EstadoEtapa = 'completa' | 'pendiente' | 'opcional' | 'bloqueada';
 
@@ -165,7 +170,10 @@ const VISTAS: Partial<Record<EtapaConstructor, VistaConstructorVisual>> = {
             <app-panel-casos-m3 [enConstructor]="true" />
           }
           @case ('preguntas') {
-            <app-panel-contenido-m3 [enConstructor]="true" />
+            <app-panel-contenido-m3
+              [enConstructor]="true"
+              (contenidoLeido)="actualizarContenido($event)"
+            />
           }
           @case ('rubrica') {
             <app-panel-rubrica-m3 [enConstructor]="true" />
@@ -256,6 +264,7 @@ export class ConstructorCasoEtapas {
     const preguntas = datos?.contenido.escenarios.flatMap((e) => e.preguntas) ?? [];
     const listas = preguntas.filter((p) => estadoPregunta(p) === 'lista').length;
     const criterios = datos?.rubrica?.criterios.length ?? 0;
+    const valores = coberturaValores(datos?.contenido ?? null, datos?.rubrica ?? null);
     const guion = datos?.narrativa ? (datos.narrativa.borrador ?? datos.narrativa.publicado) : null;
     const sel = guion ? seleccionDesdeGuion(guion.definicion as unknown as GuionM3) : null;
     const sin3d = !!datos && datos.narrativa === null;
@@ -299,8 +308,11 @@ export class ConstructorCasoEtapas {
       {
         clave: 'rubrica',
         titulo: TITULOS.rubrica,
-        estado: criterios > 0 ? 'completa' : 'pendiente',
-        detalle: datos ? `${criterios} ${criterios === 1 ? 'criterio' : 'criterios'}` : '',
+        // DC-CIERRE-AJUSTE-03: sin valor en cada pregunta M6 no puede evaluar (PESOS_INCOMPLETOS).
+        estado: criterios > 0 && valores.conValor === valores.total ? 'completa' : 'pendiente',
+        detalle: datos
+          ? `${criterios} ${criterios === 1 ? 'criterio' : 'criterios'} · ${valores.conValor} de ${valores.total} preguntas con valor`
+          : '',
       },
       {
         clave: 'vista-previa',
@@ -356,6 +368,17 @@ export class ConstructorCasoEtapas {
     if (etapa !== 'informacion' && !this.idCaso()) return;
     if (VISTAS[etapa]) this.ultimaVisual.set(etapa);
     this.etapa.set(etapa);
+  }
+
+  /**
+   * DC-CIERRE-AJUSTE-02: el panel de preguntas acaba de leer el contenido del servidor; el progreso superior usa
+   * esa misma lectura (antes solo se actualizaba al cambiar de etapa y podía contradecir a las tarjetas).
+   */
+  protected actualizarContenido(contenido: CasoContenido): void {
+    const r = this.resumen();
+    if (!r || r.idCaso !== this.idCaso() || contenido.idCaso.toLowerCase() !== r.idCaso.toLowerCase())
+      return;
+    this.resumen.set({ ...r, contenido });
   }
 
   private leerResumen(): void {

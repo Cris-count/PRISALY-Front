@@ -55,7 +55,8 @@ export function mensajeEvaluacion(e: unknown): string {
       return 'El estudiante aún no ha finalizado el intento.';
     case 'EVALUACION_RECHAZADA':
       return f.motivo === 'PESOS_INCOMPLETOS'
-        ? 'La rúbrica no asigna un valor a todas las preguntas. Complétala antes de evaluar.'
+        ? // DC-CIERRE-AJUSTE-03: en un caso ya publicado la rúbrica no se puede editar desde aquí; el intento se conserva.
+          'No se puede calificar todavía: la rúbrica del caso no asigna un valor a todas sus preguntas. El intento del estudiante y sus respuestas quedan guardados sin cambios; podrás evaluarlo cuando se complete el valor de las preguntas.'
         : `La evaluación fue rechazada (${f.motivo ?? 'motivo no informado'}).`;
     case 'ACCESO_DENEGADO':
       return 'Solo el docente propietario del caso puede evaluar este intento.';

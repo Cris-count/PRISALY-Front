@@ -309,6 +309,9 @@ describe('FE-53-C PanelRubricaM3', () => {
     cargar(f, 'ninguna');
     expect(texto(f)).toContain('todavía no tiene rúbrica');
     expect(texto(f)).toContain('¿Qué hace?');
+    // DC-CIERRE-AJUSTE-03: cobertura de valores por pregunta, necesaria para evaluar.
+    expect((f.nativeElement as HTMLElement).querySelector('[data-prueba="rubrica-cobertura"]')?.textContent).toContain('0 de 1');
+    expect((f.nativeElement as HTMLElement).querySelector('[data-prueba="falta-valor"]')?.textContent).toContain('necesario para evaluar');
     escribir(f, 'input[formControlName="nombre"]', 'Rúbrica QA');
     boton(f, 'Agregar criterio')!.click();
     f.detectChanges();
@@ -320,6 +323,9 @@ describe('FE-53-C PanelRubricaM3', () => {
     select.value = select.options[1].value;
     select.dispatchEvent(new Event('change'));
     escribir(f, 'input[formControlName="valor"]', '5');
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-prueba="rubrica-cobertura"]')?.textContent).toContain('1 de 1');
+    expect((f.nativeElement as HTMLElement).querySelector('[data-prueba="falta-valor"]')).toBeNull();
     enviar(f, 1);
     const put = http.expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/rubrica` });
     expect(put.request.headers.get('If-Match')).toBe(ETAG);
@@ -361,6 +367,64 @@ describe('FE-53-C PanelRubricaM3', () => {
     expect(texto(f)).toContain('HTTP 412');
     expect(boton(f, 'Guardar rúbrica')!.disabled).toBeTrue();
     expect(boton(f, 'Volver a cargar la rúbrica')).toBeDefined();
+  });
+
+  it('DC-CIERRE-AJUSTE-01: aplica las reglas reales de M3 campo por campo y no envía la rúbrica inválida', () => {
+    const f = montar(PanelRubricaM3);
+    cargar(f, 'ninguna');
+    escribir(f, 'input[formControlName="nombre"]', 'Rúbrica QA');
+    escribir(f, 'input[formControlName="puntajeTotal"]', '0');
+    boton(f, 'Agregar criterio')!.click();
+    boton(f, 'Agregar criterio')!.click();
+    f.detectChanges();
+    const ids = (f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>('input[formControlName="id"]');
+    ids[1].value = 'Criterio 1';
+    ids[1].dispatchEvent(new Event('input'));
+    const campos = (sel: string) =>
+      (f.nativeElement as HTMLElement).querySelectorAll<HTMLInputElement>(`input[formControlName="${sel}"]`);
+    const poner = (sel: string, i: number, v: string) => {
+      const el = campos(sel)[i];
+      el.value = v;
+      el.dispatchEvent(new Event('input'));
+    };
+    poner('descripcion', 0, 'Analiza'); // solo criterios: la descripción de la rúbrica es un textarea
+    poner('descripcion', 1, 'Interpreta');
+    poner('puntaje', 0, '2.5');
+    poner('puntaje', 1, '3');
+    poner('ponderacion', 0, '0.333');
+    poner('ponderacion', 1, '0.5');
+    escribir(f, 'input[formControlName="valor"]', '4'); // valor sin criterio
+    f.detectChanges();
+    enviar(f, 1);
+    http.expectNone({ method: 'PUT', url: `${B}/v1/casos/${C}/rubrica` });
+    const resumen = (f.nativeElement as HTMLElement).querySelector('[data-prueba="rubrica-errores"]')!.textContent!;
+    expect(resumen).toContain('Puntaje total: Debe ser mayor que 0.');
+    expect(resumen).toContain('Criterio 1 («Criterio 1») · puntaje: Debe ser un número entero');
+    expect(resumen).toContain('Criterio 1 («Criterio 1») · ponderación: Admite como máximo 2 decimales');
+    expect(resumen).toContain('Criterio 2 («Criterio 1») · nombre corto: ya lo usa otro criterio.');
+    expect(resumen).toContain('Pregunta «¿Qué hace?»: Elige un criterio o deja vacío el valor.');
+    expect(texto(f)).toContain('Suma de puntajes de los criterios: 5.5');
+    expect(texto(f)).toContain('Suma de ponderaciones: 0.83');
+  });
+
+  it('DC-CIERRE-AJUSTE-01: un 400 INVALID_CASE_REQUEST enumera las reglas en lugar de un mensaje genérico', () => {
+    const f = montar(PanelRubricaM3);
+    cargar(f, {
+      idRubrica: 'r1',
+      nombre: 'R',
+      descripcion: null,
+      puntajeTotal: 5,
+      completa: true,
+      criterios: [{ id: 'c1', descripcion: 'x', puntaje: 5, ponderacion: 0.8 }],
+      preguntas: [],
+    });
+    expect(texto(f)).toContain('Suma de ponderaciones: 0.8');
+    enviar(f, 1);
+    http
+      .expectOne({ method: 'PUT', url: `${B}/v1/casos/${C}/rubrica` })
+      .flush({ code: 'INVALID_CASE_REQUEST' }, { status: 400, statusText: 'Bad Request' });
+    f.detectChanges();
+    expect(texto(f)).toContain('puntaje de cada criterio entero y mayor que 0');
   });
 
   it('un 428 también bloquea el guardado', () => {
@@ -563,7 +627,10 @@ describe('FE-53-D PanelSesionesM4', () => {
     const enCurso = { ...sesion, estado: 'EnCurso' } as typeof sesion;
     listar(f, [enCurso]);
     convocados(f);
-    boton(f, 'Ver detalle')!.click();
+    // DC-CIERRE-AJUSTE-03: acceso directo a «Evaluaciones y resultados» desde la lista (mismo módulo del detalle).
+    const ir = prueba(f, 'ver-evaluaciones') as HTMLButtonElement;
+    expect(ir.textContent).toContain('Evaluaciones y resultados');
+    ir.click();
     http.expectOne(`${B}/m4/sesiones/${S}`).flush(enCurso);
     const ID_CONV = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     http.match(URL_CONV).forEach((r) => r.flush([convocatoria(ID_CONV, 'Ana Pérez', 'ana@example.invalid')]));
@@ -596,7 +663,7 @@ describe('FE-53-D PanelSesionesM4', () => {
     expect(fila.textContent).toContain('Participación iniciada');
     expect(fila.textContent).toContain('Sin evaluar');
     expect(prueba(f, 'resumen-convocados')?.textContent).toContain('Intentos en curso');
-    expect(prueba(f, 'evaluacion-m6')).not.toBeNull();
+    expect(prueba(f, 'evaluacion-m6')?.textContent).toContain('Evaluaciones y resultados');
     const confirmar = spyOn(window, 'confirm').and.returnValue(false);
     boton(f, 'Pasar a «Finalizado»')!.click();
     expect(confirmar.calls.mostRecent().args[0]).toContain('Hay 1 estudiante con un intento en curso');

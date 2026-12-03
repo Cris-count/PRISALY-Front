@@ -11,9 +11,16 @@ import { provideApiConfig } from '../../core/config/api.config';
 import { EstadoSesionPersonal } from '../autenticacion/m1-personal.models';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { provideCapacidadesDc99 } from './capacidades-dc99';
+import { By } from '@angular/platform-browser';
+import type { CasoContenido } from './casos-m3.api';
 import { ConstructorCasoEtapas } from './constructor-caso-etapas';
+import { PanelContenidoM3 } from './panel-contenido-m3';
 import { PanelPublicacionCaso } from './panel-publicacion-caso';
-import { EtapaConstructor, requisitosPendientes } from './requisitos-publicacion';
+import {
+  coberturaValores,
+  EtapaConstructor,
+  requisitosPendientes,
+} from './requisitos-publicacion';
 
 /**
  * DC-CIERRE-DOCENTE-03 · Publicación con requisitos visibles y constructor por etapas.
@@ -95,8 +102,14 @@ const RUBRICA = {
   puntajeTotal: 5,
   completa: true,
   criterios: [{ id: 'Criterio 1', descripcion: 'Razonamiento', puntaje: 5, ponderacion: null }],
-  preguntas: [],
+  // DC-CIERRE-AJUSTE-03: M6 exige valor en cada pregunta para evaluar.
+  preguntas: [
+    { idPregunta: P1, valorPregunta: 2.5, criterio: 'Criterio 1' },
+    { idPregunta: P2, valorPregunta: 2.5, criterio: 'Criterio 1' },
+  ],
 };
+/** Rúbrica con criterios pero sin valor por pregunta (el caso «PRUEBA» que bloqueó la evaluación). */
+const RUBRICA_SIN_VALORES = { ...RUBRICA, preguntas: [] };
 const guion = (estadoGuion: string) => ({
   idGuion: '99999999-9999-4999-8999-999999999999',
   version: 1,
@@ -202,6 +215,33 @@ describe('DC-CIERRE-DOCENTE-03 constructor y publicación', () => {
 
     it('un caso válido no tiene pendientes', () => {
       expect(requisitosPendientes(contenido(VALIDO) as never, RUBRICA as never)).toEqual([]);
+    });
+
+    it('DC-CIERRE-AJUSTE-03: cada pregunta sin valor en la rúbrica bloquea la publicación (M6 PESOS_INCOMPLETOS)', () => {
+      const r = requisitosPendientes(contenido(VALIDO) as never, RUBRICA_SIN_VALORES as never);
+      expect(r.length).toBe(1);
+      expect(r[0].etapa).toBe('rubrica');
+      expect(r[0].idPregunta).toBe(P1);
+      expect(r[0].texto).toContain('Pregunta 1 «Primera pregunta»: falta su valor en la rúbrica');
+      expect(coberturaValores(contenido(VALIDO) as never, RUBRICA_SIN_VALORES as never)).toEqual({
+        conValor: 0,
+        total: 1,
+      });
+      expect(coberturaValores(contenido(VALIDO) as never, RUBRICA as never)).toEqual({
+        conValor: 1,
+        total: 1,
+      });
+    });
+
+    it('DC-CIERRE-AJUSTE-03: el panel de publicación muestra el valor por pregunta y no permite publicar sin él', async () => {
+      const f = await montar(PanelPublicacionCaso);
+      responderLecturas({ contenido: contenido(VALIDO), rubrica: RUBRICA_SIN_VALORES });
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      expect(texto(f)).toContain('0 de 1 preguntas con valor');
+      expect(prueba(f, 'pendientes')?.textContent).toContain('falta su valor en la rúbrica');
+      expect((prueba(f, 'publicar-caso') as HTMLButtonElement).disabled).toBeTrue();
     });
 
     it('un caso sin preguntas lo indica', () => {
@@ -370,6 +410,27 @@ describe('DC-CIERRE-DOCENTE-03 constructor y publicación', () => {
       expect(prueba(f, 'panel-publicacion')).not.toBeNull();
       expect(prueba(f, 'pendientes')!.textContent).toContain('Primera pregunta');
       expect(texto(f)).not.toContain(C);
+    });
+
+    it('DC-CIERRE-AJUSTE-02: el progreso superior sigue a las preguntas guardadas sin cambiar de etapa', async () => {
+      const f = await montar(ConstructorCasoEtapas);
+      responderLecturas({});
+      f.detectChanges();
+      await f.whenStable();
+      responderLecturas({});
+      f.detectChanges();
+      (prueba(f, 'etapa-preguntas') as HTMLButtonElement).click();
+      f.detectChanges();
+      responderLecturas({});
+      f.detectChanges();
+      expect(prueba(f, 'etapa-preguntas')!.textContent).toContain('0 de 2 listas');
+      // El panel relee el contenido tras guardar (aquí, ya con una correcta por pregunta).
+      const panel = f.debugElement.query(By.directive(PanelContenidoM3)).componentInstance as PanelContenidoM3;
+      panel.contenidoLeido.emit(contenido(VALIDO) as unknown as CasoContenido);
+      f.detectChanges();
+      expect(prueba(f, 'etapa-preguntas')!.textContent).toContain('1 de 1 listas');
+      expect(prueba(f, 'etapa-preguntas')!.getAttribute('data-estado')).toBe('completa');
+      expect(http!.match((r) => r.method !== 'GET').length).toBe(0);
     });
   });
 });

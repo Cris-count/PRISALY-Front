@@ -3,9 +3,10 @@
 
   @if (!consultaHabilitada && !reporteHabilitado) {
     <p class="mensaje" data-prueba="participaciones-no-habilitado">
-      Consulta de participaciones (DD-09) y reporte CSV (DD-11) no habilitados en este entorno.
-      Requieren la autorización de Dirección Central, sus interruptores en el servidor y el esquema
-      DC-92. No se realizan consultas.
+      <!-- Trazabilidad: DD-09 (consulta), DD-11 (reporte CSV), esquema DC-92. -->
+      La consulta de participaciones y el reporte CSV no están habilitados en este entorno.
+      Requieren la autorización de Dirección Central y su activación en el servidor. No se realizan
+      consultas.
     </p>
   } @else if (!sesionValida()) {
     <p class="mensaje">Inicia sesión de personal para consultar las participaciones.</p>
@@ -201,8 +202,9 @@
                             (click)="ejecutar('retroalimentacion', f)"
                             [disabled]="ocupadoGestion() || !textoGestion().trim()"
                             data-prueba="guardar-retro"
+                            data-rf="RF-26"
                           >
-                            Guardar retroalimentación (RF-26)
+                            Guardar retroalimentación
                           </button>
                         }
                         @if (f.estadoParticipacion === 'AUSENTE_PENDIENTE_REVISION') {
@@ -211,16 +213,18 @@
                             (click)="ejecutar('justificada', f)"
                             [disabled]="ocupadoGestion()"
                             data-prueba="ausencia-justificada"
+                            data-rf="RF-24"
                           >
-                            Ausencia justificada (RF-24)
+                            Ausencia justificada
                           </button>
                           <button
                             type="button"
                             (click)="ejecutar('no-justificada', f)"
                             [disabled]="ocupadoGestion()"
                             data-prueba="ausencia-no-justificada"
+                            data-rf="RF-24"
                           >
-                            Ausencia no justificada (RF-24)
+                            Ausencia no justificada
                           </button>
                         }
                         @if (
@@ -231,8 +235,9 @@
                             (click)="ejecutar('repeticion', f)"
                             [disabled]="ocupadoGestion() || !textoGestion().trim()"
                             data-prueba="autorizar-repeticion"
+                            data-rf="RF-25"
                           >
-                            Autorizar repetición excepcional (RF-25)
+                            Autorizar repetición excepcional
                           </button>
                         }
                         @if (!f.fechaRetiro && f.estadoParticipacion !== 'RETIRADO') {
@@ -242,8 +247,9 @@
                             (click)="ejecutar('retiro', f)"
                             [disabled]="ocupadoGestion()"
                             data-prueba="retirar-estudiante"
+                            data-rf="RF-21"
                           >
-                            Retirar de la convocatoria (RF-21)
+                            Retirar de la convocatoria
                           </button>
                         }
                       </div>

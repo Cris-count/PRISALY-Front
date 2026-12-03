@@ -22,6 +22,7 @@ import {
 import { CasosSesionStore } from './casos-sesion.store';
 import { PARAM_CASO, ParametroRecorrido } from './contexto-recorrido';
 import {
+  coberturaValores,
   EtapaConstructor,
   MENSAJES_PUBLICACION,
   Requisito,
@@ -109,13 +110,22 @@ function siExiste<T>(origen: Observable<T>): Observable<T | null> {
                 : 'con pendientes'
             }}.
           </li>
-          <li [attr.data-cumple]="!!l.rubrica && l.rubrica.criterios.length > 0">
+          <li
+            [attr.data-cumple]="
+              !!l.rubrica && l.rubrica.criterios.length > 0 && valores().conValor === valores().total
+            "
+          >
             Rúbrica:
             {{
               l.rubrica
                 ? l.rubrica.criterios.length +
                   ' ' +
-                  (l.rubrica.criterios.length === 1 ? 'criterio' : 'criterios')
+                  (l.rubrica.criterios.length === 1 ? 'criterio' : 'criterios') +
+                  ', ' +
+                  valores().conValor +
+                  ' de ' +
+                  valores().total +
+                  ' preguntas con valor (necesario para evaluar)'
                 : 'sin configurar'
             }}.
           </li>
@@ -217,6 +227,11 @@ export class PanelPublicacionCaso {
   protected readonly pendientes = computed<Requisito[]>(() => {
     const l = this.lectura();
     return l ? requisitosPendientes(l.contenido, l.rubrica) : [];
+  });
+  /** DC-CIERRE-AJUSTE-03: preguntas con valor en la rúbrica (M6 no evalúa sin él). */
+  protected readonly valores = computed(() => {
+    const l = this.lectura();
+    return coberturaValores(l?.contenido ?? null, l?.rubrica ?? null);
   });
   protected readonly pendientesPreguntas = computed(() =>
     this.pendientes().filter((r) => r.etapa === 'preguntas'),

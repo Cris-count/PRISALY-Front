@@ -4,13 +4,22 @@ import {
   computed,
   DestroyRef,
   effect,
+  ElementRef,
   inject,
   input,
   signal,
   untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { catchError, map, of, switchMap, throwError } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
 import { aFalloAcademico, detalleTecnico, esUuid, mensajeFallo, UUID_RE } from './academico-http';
@@ -36,7 +45,60 @@ const MENSAJES_RUBRICA: Readonly<Record<string, string>> = {
     'El caso cambió desde la última consulta. Vuelve a cargar la rúbrica antes de guardar.',
   IF_MATCH_REQUIRED: 'Falta la versión del caso. Carga la rúbrica antes de guardar.',
   EVALUABLE_CONTENT_LOCKED: 'El contenido evaluable está bloqueado.',
+  // DC-CIERRE-AJUSTE-01: M3 responde este código sin indicar el campo; se enumeran sus reglas reales.
+  INVALID_CASE_REQUEST:
+    'El servidor rechazó la rúbrica. Comprueba: nombre obligatorio (máx. 150 caracteres); nombres cortos de criterio sin repetir; puntaje de cada criterio entero y mayor que 0; ponderación, puntaje total y valor de cada pregunta mayores que 0 y con 2 decimales como máximo.',
 };
+
+/**
+ * DC-CIERRE-AJUSTE-01: reglas reales de M3 (RubricaStructureValidation.requirePositiveNumeric8_2), sin añadir otras:
+ * mayor que 0, hasta 999 999,99 y 2 decimales como máximo. Vacío lo decide el validador `required` si aplica.
+ */
+const MAXIMO_NUMERIC_8_2 = 999_999.99;
+function decimalPositivo(c: AbstractControl): ValidationErrors | null {
+  const v: unknown = c.value;
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return { numero: true };
+  if (n <= 0) return { positivo: true };
+  if (n > MAXIMO_NUMERIC_8_2) return { maximo: true };
+  if (!/^\d+(\.\d{1,2})?$/.test(String(n))) return { decimales: true };
+  return null;
+}
+/** Puntaje de criterio: M3 lo lee como entero exacto (`intValueExact`) y exige que sea mayor que 0. */
+function enteroPositivo(c: AbstractControl): ValidationErrors | null {
+  const v: unknown = c.value;
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return { numero: true };
+  if (!Number.isInteger(n)) return { entero: true };
+  if (n <= 0) return { positivo: true };
+  if (n > 2_147_483_647) return { maximoEntero: true };
+  return null;
+}
+/** M3 rechaza los textos obligatorios formados solo por espacios (`isBlank`). */
+function textoNoVacio(c: AbstractControl): ValidationErrors | null {
+  return typeof c.value === 'string' && c.value.length > 0 && c.value.trim() === ''
+    ? { required: true }
+    : null;
+}
+/** M3 exige nombres cortos de criterio únicos (se comparan tal como se envían, sin espacios en los extremos). */
+function idsUnicos(a: AbstractControl): ValidationErrors | null {
+  const ids = (a as FormArray<FormGroup<{ id: FormControl<string> }>>).controls
+    .map((c) => c.controls.id.value.trim())
+    .filter(Boolean);
+  return new Set(ids).size === ids.length ? null : { idRepetido: true };
+}
+/** Una pregunta asociada necesita criterio y valor; la frontend nunca descarta en silencio un dato a medias. */
+function asociacionCompleta(g: AbstractControl): ValidationErrors | null {
+  const { criterio, valor } = (g as FormGroup).getRawValue() as {
+    criterio: string;
+    valor: number | null;
+  };
+  if (criterio && (valor === null || (valor as unknown) === '')) return { valorRequerido: true };
+  if (!criterio && valor !== null && (valor as unknown) !== '') return { criterioRequerido: true };
+  return null;
+}
 
 function criterioForm(c?: {
   id: string;
@@ -47,18 +109,24 @@ function criterioForm(c?: {
   return new FormGroup({
     id: new FormControl(c?.id ?? '', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(60)],
+      validators: [Validators.required, Validators.maxLength(60), textoNoVacio],
     }),
     descripcion: new FormControl(c?.descripcion ?? '', {
       nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, textoNoVacio],
     }),
     puntaje: new FormControl<number | null>(c?.puntaje ?? null, {
-      validators: [Validators.required, Validators.min(1)],
+      validators: [Validators.required, enteroPositivo],
     }),
-    ponderacion: new FormControl<number | null>(c?.ponderacion ?? null),
+    ponderacion: new FormControl<number | null>(c?.ponderacion ?? null, {
+      validators: [decimalPositivo],
+    }),
   });
 }
+
+const redondear2 = (n: number) => Math.round(n * 100) / 100;
+const numeroValido = (v: unknown) =>
+  v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : 0;
 
 /**
  * FE-53-C. Rúbrica de un caso. Guarda con `If-Match` y conserva el ETag devuelto; un 412 o 428
@@ -142,8 +210,8 @@ export class PanelRubricaM3 {
       validators: [Validators.required, Validators.maxLength(150)],
     }),
     descripcion: new FormControl('', { nonNullable: true }),
-    puntajeTotal: new FormControl<number | null>(null, { validators: [Validators.min(0)] }),
-    criterios: new FormArray<ReturnType<typeof criterioForm>>([]),
+    puntajeTotal: new FormControl<number | null>(null, { validators: [decimalPositivo] }),
+    criterios: new FormArray<ReturnType<typeof criterioForm>>([], { validators: [idsUnicos] }),
     /** Por pregunta: criterio asociado y valor. Vacío = sin asociar. */
     asociaciones: new FormArray<
       FormGroup<{
@@ -239,6 +307,8 @@ export class PanelRubricaM3 {
     const idCaso = this.idCaso();
     const etag = this.etag();
     this.form.markAllAsTouched();
+    this.intentoGuardar.set(this.form.invalid);
+    if (this.form.invalid) this.enfocarPrimerError();
     if (!idCaso || this.form.invalid || this.ocupado() || this.requiereRecarga()) return;
     if (!etag) {
       this.aviso.set({ tipo: 'error', texto: MENSAJES_RUBRICA['IF_MATCH_REQUIRED'] });
@@ -287,6 +357,102 @@ export class PanelRubricaM3 {
     return this.preguntas().find((p) => p.idPregunta === id)?.enunciado ?? id;
   }
 
+  /** DC-CIERRE-AJUSTE-01: el resumen de errores aparece tras intentar guardar con el formulario inválido. */
+  protected readonly intentoGuardar = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** Mensaje específico del campo, visible en cuanto se edita o se intenta guardar. */
+  protected mensaje(control: AbstractControl | null): string | null {
+    if (!control || !(control.touched || control.dirty) || !control.errors) return null;
+    const e = control.errors;
+    if (e['required']) return 'Este campo es obligatorio.';
+    if (e['maxlength']) return `Admite como máximo ${e['maxlength'].requiredLength} caracteres.`;
+    if (e['numero']) return 'Escribe un número válido.';
+    if (e['entero']) return 'Debe ser un número entero, sin decimales (por ejemplo, 4).';
+    if (e['positivo']) return 'Debe ser mayor que 0.';
+    if (e['decimales']) return 'Admite como máximo 2 decimales (por ejemplo, 0.35).';
+    if (e['maximo']) return 'El valor máximo es 999999.99.';
+    if (e['maximoEntero']) return 'El número es demasiado grande.';
+    return 'Valor no válido.';
+  }
+
+  protected idRepetido(i: number): boolean {
+    const ids = this.form.controls.criterios.controls.map((c) => c.controls.id.value.trim());
+    return !!ids[i] && ids.indexOf(ids[i]) !== i;
+  }
+
+  protected mensajeAsociacion(i: number): string | null {
+    const g = this.form.controls.asociaciones.at(i);
+    if (!(g.touched || g.dirty)) return null;
+    if (g.errors?.['valorRequerido']) return 'Indica el valor de la pregunta para asociarla al criterio.';
+    if (g.errors?.['criterioRequerido']) return 'Elige un criterio o deja vacío el valor.';
+    return this.mensaje(g.controls.valor);
+  }
+
+  /**
+   * DC-CIERRE-AJUSTE-03: M6 (PESOS_INCOMPLETOS) solo evalúa si cada pregunta tiene valor > 0 en la rúbrica. Una fila
+   * cuenta cuando se enviará al guardar (criterio elegido y valor válido).
+   */
+  protected conValor(i: number): boolean {
+    const a = this.form.controls.asociaciones.at(i);
+    return !!a.controls.criterio.value && numeroValido(a.controls.valor.value) > 0 && a.valid;
+  }
+  protected preguntasConValor(): number {
+    return this.form.controls.asociaciones.controls.filter((_, i) => this.conValor(i)).length;
+  }
+
+  /** Sumas informativas: M3 no exige que coincidan con el puntaje total ni con un valor fijo. */
+  protected sumaPuntajes(): number {
+    return redondear2(
+      this.form.controls.criterios.controls.reduce((s, c) => s + numeroValido(c.controls.puntaje.value), 0),
+    );
+  }
+  protected sumaPonderaciones(): number {
+    return redondear2(
+      this.form.controls.criterios.controls.reduce((s, c) => s + numeroValido(c.controls.ponderacion.value), 0),
+    );
+  }
+  protected sumaValores(): number {
+    return redondear2(
+      this.form.controls.asociaciones.controls
+        .filter((a) => a.controls.criterio.value)
+        .reduce((s, a) => s + numeroValido(a.controls.valor.value), 0),
+    );
+  }
+
+  /** Lista de campos por corregir con su ubicación comprensible (rúbrica, criterio n, pregunta). */
+  protected resumenErrores(): string[] {
+    const r: string[] = [];
+    const c = this.form.controls;
+    const agregar = (lugar: string, ctl: AbstractControl) => {
+      const m = ctl.errors ? this.mensaje(ctl) : null;
+      if (m) r.push(`${lugar}: ${m}`);
+    };
+    agregar('Nombre de la rúbrica', c.nombre);
+    agregar('Puntaje total', c.puntajeTotal);
+    c.criterios.controls.forEach((g, i) => {
+      const nombre = `Criterio ${i + 1}${g.controls.id.value.trim() ? ` («${g.controls.id.value.trim()}»)` : ''}`;
+      agregar(`${nombre} · nombre corto`, g.controls.id);
+      if (this.idRepetido(i)) r.push(`${nombre} · nombre corto: ya lo usa otro criterio.`);
+      agregar(`${nombre} · descripción`, g.controls.descripcion);
+      agregar(`${nombre} · puntaje`, g.controls.puntaje);
+      agregar(`${nombre} · ponderación`, g.controls.ponderacion);
+    });
+    c.asociaciones.controls.forEach((g, i) => {
+      const m = this.mensajeAsociacion(i);
+      if (m) r.push(`Pregunta «${this.nombrePregunta(g.controls.idPregunta.value)}»: ${m}`);
+    });
+    return r;
+  }
+
+  private enfocarPrimerError(): void {
+    queueMicrotask(() =>
+      this.host.nativeElement
+        .querySelector<HTMLElement>('form input.ng-invalid, form select.ng-invalid, form .ng-invalid input, form .ng-invalid select')
+        ?.focus(),
+    );
+  }
+
   private aplicar(rubrica: Rubrica | null, etag: string | null): void {
     this.rubrica.set(rubrica);
     this.etag.set(etag);
@@ -297,13 +463,16 @@ export class PanelRubricaM3 {
     for (const p of this.preguntas()) {
       const a = rubrica?.preguntas.find((x) => x.idPregunta === p.idPregunta);
       this.form.controls.asociaciones.push(
-        new FormGroup({
-          idPregunta: new FormControl(p.idPregunta, { nonNullable: true }),
-          criterio: new FormControl(a?.criterio ?? '', { nonNullable: true }),
-          valor: new FormControl<number | null>(a?.valorPregunta ?? null, {
-            validators: [Validators.min(0)],
-          }),
-        }),
+        new FormGroup(
+          {
+            idPregunta: new FormControl(p.idPregunta, { nonNullable: true }),
+            criterio: new FormControl(a?.criterio ?? '', { nonNullable: true }),
+            valor: new FormControl<number | null>(a?.valorPregunta ?? null, {
+              validators: [decimalPositivo],
+            }),
+          },
+          { validators: [asociacionCompleta] },
+        ),
       );
     }
     this.form.patchValue({
@@ -312,6 +481,8 @@ export class PanelRubricaM3 {
       puntajeTotal: rubrica?.puntajeTotal ?? null,
     });
     this.form.markAsUntouched();
+    this.form.markAsPristine();
+    this.intentoGuardar.set(false);
   }
 
   private iniciar(): void {

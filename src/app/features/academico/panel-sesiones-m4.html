@@ -122,6 +122,17 @@
                         <button type="button" (click)="consultar(s.id)" [disabled]="ocupado()">
                           Ver detalle
                         </button>
+                        @if (s.estado !== 'SinIniciar') {
+                          <!-- DC-CIERRE-AJUSTE-03: acceso directo al módulo existente de evaluación. -->
+                          <button
+                            type="button"
+                            (click)="verEvaluaciones(s.id)"
+                            [disabled]="ocupado()"
+                            data-prueba="ver-evaluaciones"
+                          >
+                            Evaluaciones y resultados
+                          </button>
+                        }
                       </td>
                     </tr>
                   } @empty {
@@ -442,7 +453,9 @@
         </div>
 
         <!-- FE-61 Fase 2 · DD-09/DD-11 + M6: evaluación de intentos, publicación y reporte CSV. -->
-        <h3 data-prueba="evaluacion-m6" class="titulo-evaluacion">Evaluación y reporte</h3>
+        <h3 data-prueba="evaluacion-m6" id="evaluaciones-y-resultados" class="titulo-evaluacion" tabindex="-1">
+          Evaluaciones y resultados
+        </h3>
         <app-panel-participaciones-dc92 [idSesion]="s.id" [idCaso]="s.casoId" />
       </div>
     }

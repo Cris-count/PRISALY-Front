@@ -66,7 +66,39 @@ export function requisitosPendientes(
   });
   if (!rubrica || rubrica.criterios.length === 0)
     lista.push({ etapa: 'rubrica', texto: 'Configura la rúbrica con al menos un criterio.' });
+  // DC-CIERRE-AJUSTE-03: M6 (EstrategiaPonderadaS1, PESOS_INCOMPLETOS) no evalúa un intento si alguna pregunta carece
+  // de valor en la rúbrica. M3 aún no lo exige al publicar; se advierte aquí para no publicar un caso no evaluable.
+  if (rubrica && rubrica.criterios.length > 0) {
+    preguntas.forEach((p, i) => {
+      if (tieneValor(rubrica, p.idPregunta)) return;
+      lista.push({
+        etapa: 'rubrica',
+        idPregunta: p.idPregunta,
+        texto: `Pregunta ${i + 1} «${resumir(p.enunciado)}»: falta su valor en la rúbrica (sin él no se podrá evaluar).`,
+      });
+    });
+  }
   return lista;
+}
+
+/** Valor de una pregunta en la rúbrica (> 0), como lo exige M6 para calificar. */
+export function tieneValor(rubrica: Rubrica | null, idPregunta: string): boolean {
+  const id = idPregunta.toLowerCase();
+  return (rubrica?.preguntas ?? []).some(
+    (a) => a.idPregunta.toLowerCase() === id && Number(a.valorPregunta) > 0,
+  );
+}
+
+/** Cobertura de valores: cuántas preguntas del caso tienen valor en la rúbrica. */
+export function coberturaValores(
+  contenido: CasoContenido | null,
+  rubrica: Rubrica | null,
+): { conValor: number; total: number } {
+  const preguntas = contenido?.escenarios.flatMap((e) => e.preguntas) ?? [];
+  return {
+    conValor: preguntas.filter((p) => tieneValor(rubrica, p.idPregunta)).length,
+    total: preguntas.length,
+  };
 }
 
 export function resumir(texto: string, max = 60): string {
