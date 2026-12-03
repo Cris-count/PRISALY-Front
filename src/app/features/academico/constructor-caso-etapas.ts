@@ -185,14 +185,19 @@ const VISTAS: Partial<Record<EtapaConstructor, VistaConstructorVisual>> = {
 
       <div class="navegacion-etapas">
         @if (anterior(); as a) {
-          <button type="button" (click)="ir(a)" data-prueba="etapa-anterior">
+          <button
+            type="button"
+            class="lx-boton lx-boton--secundario"
+            (click)="ir(a)"
+            data-prueba="etapa-anterior"
+          >
             ← {{ titulos[a] }}
           </button>
         }
         @if (siguiente(); as s) {
           <button
             type="button"
-            class="principal"
+            class="lx-boton principal"
             (click)="ir(s)"
             [disabled]="!idCaso()"
             data-prueba="etapa-siguiente"

@@ -191,3 +191,32 @@ a:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/*
+ * DC-UX-LIVING-MASTER-01 (V5): cabecera Living del espacio docente operativo. Las reglas por elemento de este
+ * componente (p, h1, .regreso, .ceja) tienen la misma especificidad que las globales de modulos.css y, al cargarse
+ * después, las anularían; aquí se reafirman los valores del patrón común con un selector más específico.
+ */
+.espacio-docente {
+  padding-block-end: var(--lx-espacio-6);
+}
+.cabecera-espacio-docente .regreso {
+  padding: 0;
+  color: var(--lx-color-luz);
+  font-size: var(--lx-texto-sm);
+}
+.cabecera-espacio-docente .lx-modulo-ceja {
+  color: var(--lx-color-naranja);
+}
+.cabecera-espacio-docente h1 {
+  margin: 0;
+  color: var(--lx-texto-sobre-oscuro);
+  font-size: clamp(1.75rem, 1.2rem + 1vw, 2rem);
+  letter-spacing: var(--lx-tracking-titulo);
+}
+.cabecera-espacio-docente p:not(.lx-modulo-ceja) {
+  max-width: 62ch;
+  margin: var(--lx-espacio-2) 0 0;
+  color: var(--lx-texto-sobre-oscuro-suave);
+  font-size: var(--lx-texto-md);
+}

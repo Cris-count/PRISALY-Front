@@ -1,0 +1,143 @@
+/* DC-UX-LIVING-MASTER-01 (V5) · Listado de casos del docente: tarjetas, filtros y creación plegable. */
+.crear-caso {
+  display: grid;
+  gap: var(--lx-espacio-3);
+  margin-block-end: var(--lx-espacio-4);
+}
+.crear-caso > summary {
+  list-style: none;
+  justify-self: start;
+  cursor: pointer;
+}
+.crear-caso > summary::-webkit-details-marker {
+  display: none;
+}
+.crear-caso[open] > summary {
+  --lx-boton-fondo: var(--lx-ctx-control);
+  --lx-boton-texto: var(--lx-ctx-texto);
+  --lx-boton-borde: var(--lx-ctx-borde-fuerte);
+  --lx-boton-hover: var(--lx-ctx-hover);
+  --lx-boton-halo: none;
+}
+.crear-caso[open] > summary svg {
+  transform: rotate(45deg);
+}
+.crear-caso > form {
+  padding: var(--lx-espacio-4);
+  border: 1px solid var(--lx-ctx-borde);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+}
+
+.filtro-estado {
+  justify-self: start;
+  margin-block: var(--lx-espacio-2);
+}
+
+.lista-casos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: var(--lx-espacio-3);
+}
+.lista-casos > li {
+  min-width: 0;
+}
+.sin-coincidencias {
+  grid-column: 1 / -1;
+  color: var(--lx-ctx-texto-suave);
+}
+
+.lx-caso {
+  position: relative;
+  width: 100%;
+  min-height: 7.5rem;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr auto;
+  column-gap: var(--lx-espacio-3);
+  row-gap: var(--lx-espacio-2);
+  align-items: start;
+  padding: var(--lx-espacio-4);
+  border: 1px solid var(--lx-ctx-borde);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+  color: var(--lx-texto-sobre-claro);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  box-shadow: var(--lx-sombra-1);
+  transition:
+    transform var(--lx-duracion-rapida) var(--lx-curva-salida),
+    box-shadow var(--lx-duracion-rapida) var(--lx-curva-salida),
+    border-color var(--lx-duracion-rapida) var(--lx-curva-salida);
+}
+.lx-caso:hover:not(:disabled) {
+  transform: translateY(var(--lx-hover-elevacion));
+  box-shadow: var(--lx-sombra-2);
+  border-color: var(--lx-color-digital);
+}
+.lx-caso:focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: var(--lx-foco-separacion);
+}
+.lx-caso:disabled {
+  cursor: progress;
+  opacity: var(--lx-opacidad-secundario);
+}
+.lx-caso[aria-pressed='true'] {
+  border-color: var(--lx-color-naranja);
+  background: var(--lx-seleccion-fondo);
+  box-shadow:
+    inset 3px 0 0 var(--lx-color-naranja),
+    var(--lx-sombra-2);
+}
+.lx-caso__icono {
+  grid-row: 1 / span 2;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--lx-radio-control);
+  background: linear-gradient(135deg, var(--lx-color-institucional), var(--lx-color-digital));
+  color: var(--lx-color-blanco);
+}
+.lx-caso__icono svg {
+  width: var(--lx-icono-md);
+  height: var(--lx-icono-md);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lx-caso strong {
+  font-size: var(--lx-texto-md);
+  line-height: var(--lx-interlinea-titulo);
+  overflow-wrap: anywhere;
+}
+.lx-caso .lx-insignia {
+  grid-column: 2;
+  justify-self: start;
+}
+.lx-caso__accion {
+  grid-column: 1 / -1;
+  justify-self: end;
+  color: var(--lx-color-digital);
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
+}
+.lx-caso[aria-pressed='true'] .lx-caso__accion {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lx-caso {
+    transition: none;
+  }
+  .lx-caso:hover:not(:disabled) {
+    transform: none;
+  }
+}

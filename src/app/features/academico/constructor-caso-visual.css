@@ -1,0 +1,258 @@
+/*
+ * DC-UX-LIVING-MASTER-01 (V5) · Diseño del caso en la ciudad 3D (escenarios, personajes, diálogos, vista previa).
+ * Sustituye los estilos en línea anteriores por tokens Living. Sin imágenes: el repositorio no contiene capturas reales
+ * de los escenarios de MUNDO-24, así que cada edificio se presenta con una tarjeta tipográfica, nunca con una imagen
+ * inventada.
+ */
+.constructor {
+  display: grid;
+  gap: var(--lx-espacio-4);
+}
+.constructor-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--lx-espacio-3);
+}
+.constructor-cabecera h3 {
+  margin: 0 0 var(--lx-espacio-1);
+  font-family: var(--lx-fuente-titulos);
+  font-size: var(--lx-texto-lg);
+}
+
+.estado-guardado {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+  padding: var(--lx-espacio-1) var(--lx-espacio-3);
+  border: 1px solid #c9d5e5;
+  border-radius: var(--lx-radio-pildora);
+  background: var(--lx-color-superficie-clara);
+  color: var(--lx-texto-sobre-claro-suave);
+  font-weight: var(--lx-peso-semi);
+  font-size: var(--lx-texto-sm);
+}
+.estado-guardado .punto {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+.estado-guardado[data-estado='guardado'] {
+  color: var(--lx-exito);
+  background: var(--lx-exito-fondo);
+  border-color: currentColor;
+}
+.estado-guardado[data-estado='cambios'] {
+  color: var(--lx-aviso);
+  background: var(--lx-aviso-fondo);
+  border-color: currentColor;
+}
+
+/* Vista «completo»: lista de etapas informativa. */
+.etapas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--lx-espacio-2);
+}
+.etapa {
+  display: flex;
+  gap: var(--lx-espacio-2);
+  align-items: flex-start;
+  padding: var(--lx-espacio-2) var(--lx-espacio-3);
+  border: 1px solid #c9d5e5;
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-blanco);
+}
+.etapa-numero {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-weight: var(--lx-peso-fuerte);
+  font-size: var(--lx-texto-xs);
+}
+.etapa-texto {
+  display: grid;
+  gap: 0.1rem;
+  font-size: var(--lx-texto-sm);
+}
+.etapa-texto small {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.etapa[data-estado='completa'] {
+  border-color: var(--lx-exito);
+}
+.etapa[data-estado='completa'] .etapa-numero {
+  background: var(--lx-exito);
+  color: var(--lx-color-blanco);
+  border-color: transparent;
+}
+.etapa[data-estado='bloqueada'] {
+  background: var(--lx-deshabilitado-fondo-claro);
+}
+
+/* Bloques de trabajo. */
+.etapa-bloque {
+  margin: 0;
+  padding: var(--lx-espacio-4) var(--lx-espacio-5);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+  box-shadow: var(--lx-sombra-1);
+}
+.etapa-bloque legend,
+.etapa-bloque h4 {
+  margin: 0 0 var(--lx-espacio-3);
+  padding: 0 var(--lx-espacio-2);
+  font-family: var(--lx-fuente-titulos);
+  font-weight: var(--lx-peso-fuerte);
+  color: var(--lx-color-institucional);
+}
+
+/* Escenarios: tarjetas de edificio (sin imágenes; ver cabecera). */
+.tarjetas-edificio {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  gap: var(--lx-espacio-3);
+}
+.tarjeta-edificio {
+  position: relative;
+  display: flex;
+  gap: var(--lx-espacio-3);
+  align-items: flex-start;
+  padding: var(--lx-espacio-5) var(--lx-espacio-4) var(--lx-espacio-4);
+  border: 1px solid #c9d5e5;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color var(--lx-duracion-rapida) var(--lx-curva-salida),
+    box-shadow var(--lx-duracion-rapida) var(--lx-curva-salida),
+    transform var(--lx-duracion-rapida) var(--lx-curva-salida);
+}
+.tarjeta-edificio::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.35rem;
+  background: linear-gradient(90deg, var(--lx-color-institucional), var(--lx-color-digital));
+  opacity: 0.35;
+}
+.tarjeta-edificio:hover {
+  border-color: var(--lx-color-digital);
+  transform: translateY(var(--lx-hover-elevacion));
+  box-shadow: var(--lx-sombra-1);
+}
+.tarjeta-edificio:focus-within {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: var(--lx-foco-separacion);
+}
+.tarjeta-edificio.seleccionada {
+  border-color: var(--lx-color-digital);
+  background: var(--lx-color-blanco);
+  box-shadow:
+    0 0 0 2px rgb(21 87 165 / 0.35),
+    var(--lx-sombra-2);
+}
+.tarjeta-edificio.seleccionada::before {
+  background: linear-gradient(
+    90deg,
+    var(--lx-color-digital),
+    var(--lx-color-luz),
+    var(--lx-color-naranja)
+  );
+  opacity: 1;
+}
+.tarjeta-edificio input {
+  margin-block-start: 0.2rem;
+  accent-color: var(--lx-color-digital);
+}
+.tarjeta-edificio-texto,
+.opcion > span {
+  display: grid;
+  gap: 0.15rem;
+}
+.tarjeta-edificio strong {
+  font-size: var(--lx-texto-md);
+}
+.tarjeta-edificio small,
+.opcion small {
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.tarjeta-edificio .estado-texto {
+  font-weight: var(--lx-peso-semi);
+}
+.tarjeta-edificio.seleccionada .estado-texto {
+  color: var(--lx-color-digital);
+}
+
+/* Personajes y diálogos: una tarjeta por puesto. */
+.puesto {
+  margin-block-start: var(--lx-espacio-3);
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-superficie-clara);
+}
+.puesto:first-of-type {
+  margin-block-start: 0;
+}
+.puesto.seleccionado {
+  border-color: rgb(21 87 165 / 0.45);
+  background: var(--lx-color-blanco);
+  box-shadow: inset 3px 0 0 var(--lx-color-naranja);
+}
+.opcion {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+}
+.opcion input {
+  accent-color: var(--lx-color-digital);
+}
+.campos-puesto {
+  margin: var(--lx-espacio-3) 0 0 1.6rem;
+}
+
+/* Vista previa. */
+.revision {
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgb(83 199 255 / 0.1), transparent 60%),
+    var(--lx-color-blanco);
+}
+.resumen {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: var(--lx-espacio-2);
+}
+.resumen ul {
+  margin: var(--lx-espacio-1) 0 0;
+  padding-left: 1rem;
+}
+
+@media (max-width: 30rem) {
+  .campos-puesto {
+    margin-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tarjeta-edificio {
+    transition: none;
+  }
+  .tarjeta-edificio:hover {
+    transform: none;
+  }
+}

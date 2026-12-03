@@ -66,6 +66,37 @@ form {
   align-items: end;
   gap: var(--lx-espacio-3);
 }
+/* V5: títulos, listas, tablas y grupos de campos ocupan su propia línea dentro de una fila de formulario. */
+.fila
+  > :is(
+    h2,
+    h3,
+    h4,
+    p,
+    ul,
+    ol,
+    table,
+    .fila,
+    .campos,
+    .tabla-desplazable,
+    .tarjeta-pregunta,
+    .pendientes
+  ) {
+  flex: 1 0 100%;
+  margin-block: 0;
+}
+/* V5: cada elemento de una lista editable (criterios y asociaciones de la rúbrica) es una tarjeta legible. */
+[formArrayName] > .campos {
+  align-items: end;
+  padding: var(--lx-espacio-4);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+}
+[formArrayName] > .campos > span:first-child {
+  align-self: center;
+  font-weight: var(--lx-peso-semi);
+}
 .campos {
   display: grid;
   gap: var(--lx-espacio-3);

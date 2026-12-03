@@ -1,7 +1,7 @@
 <section class="panel" aria-labelledby="casos-m3-titulo">
   <h2 id="casos-m3-titulo">Casos académicos</h2>
   <p class="etiqueta-real">
-    Datos reales del servidor. Estados y reglas de publicación los aplica el Backend.
+    Crea un caso nuevo o elige uno de tus casos para continuar en el constructor.
   </p>
 
   @if (!sesionValida()) {
@@ -25,33 +25,39 @@
       <p role="status">Procesando…</p>
     }
 
-    <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
-      <h3>Crear caso (borrador)</h3>
-      <div class="campos">
+    <details class="crear-caso" [open]="!listadoHabilitado || store.casos().length === 0">
+      <summary class="lx-boton lx-boton--acento" data-prueba="abrir-crear-caso">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        Crear caso
+      </summary>
+      <form class="fila" [formGroup]="formCrear" (ngSubmit)="crear()">
+        <h3>Crear caso (borrador)</h3>
+        <div class="campos">
+          <label
+            >Título
+            <input formControlName="titulo" maxlength="150" />
+          </label>
+          <label
+            >Tiempo estimado (minutos)
+            <input formControlName="minutos" type="number" min="1" max="1440" />
+          </label>
+        </div>
         <label
-          >Título
-          <input formControlName="titulo" maxlength="150" />
+          >Historia
+          <textarea formControlName="historia" rows="3"></textarea>
         </label>
         <label
-          >Tiempo estimado (minutos)
-          <input formControlName="minutos" type="number" min="1" max="1440" />
+          >Desarrollo situacional
+          <textarea formControlName="desarrolloSituacional" rows="3"></textarea>
         </label>
-      </div>
-      <label
-        >Historia
-        <textarea formControlName="historia" rows="3"></textarea>
-      </label>
-      <label
-        >Desarrollo situacional
-        <textarea formControlName="desarrolloSituacional" rows="3"></textarea>
-      </label>
-      @if (formCrear.touched && formCrear.invalid) {
-        <span class="error-campo"
-          >El título (máx. 150) y un tiempo estimado mayor que cero son obligatorios.</span
-        >
-      }
-      <div class="acciones"><button type="submit" [disabled]="ocupado()">Crear caso</button></div>
-    </form>
+        @if (formCrear.touched && formCrear.invalid) {
+          <span class="error-campo"
+            >El título (máx. 150) y un tiempo estimado mayor que cero son obligatorios.</span
+          >
+        }
+        <div class="acciones"><button type="submit" [disabled]="ocupado()">Crear caso</button></div>
+      </form>
+    </details>
 
     <form class="fila" [formGroup]="formConsultar" (ngSubmit)="consultarPorId()">
       <h3>{{ listadoHabilitado ? 'Mis casos' : 'Consultar caso' }}</h3>
@@ -80,23 +86,60 @@
               data-prueba="buscar-caso"
             />
           </label>
+          <div class="lx-segmentado filtro-estado" role="group" aria-label="Filtrar por estado">
+            <button
+              type="button"
+              class="lx-segmento"
+              [attr.aria-pressed]="filtroEstado() === ''"
+              (click)="filtroEstado.set('')"
+            >
+              Todos
+            </button>
+            @for (e of estadosCaso; track e.id) {
+              <button
+                type="button"
+                class="lx-segmento"
+                [attr.aria-pressed]="filtroEstado() === e.id"
+                (click)="filtroEstado.set(e.id)"
+              >
+                {{ e.plural }}
+              </button>
+            }
+          </div>
         } @else {
           <p>Casos de esta sesión:</p>
         }
-        <ul data-prueba="lista-casos">
+        <ul class="lista-casos" data-prueba="lista-casos">
           @for (c of casosFiltrados(); track c.idCaso) {
             <li>
               <button
                 type="button"
+                class="lx-caso"
                 (click)="consultar(c.idCaso)"
                 [disabled]="ocupado()"
                 [attr.aria-pressed]="caso()?.idCaso === c.idCaso"
               >
-                {{ c.titulo }} · {{ c.estado }}
+                <span class="lx-caso__icono" aria-hidden="true"
+                  ><svg viewBox="0 0 24 24">
+                    <path d="M3 7h18v14H3zM8 7V3h8v4M3 12h18M10 12v3h4v-3" /></svg
+                ></span>
+                <strong>{{ c.titulo }}</strong>
+                <span [class]="'lx-insignia ' + claseEstado(c.estado)">{{
+                  estadoLegible(c.estado)
+                }}</span>
+                <span class="lx-caso__accion" aria-hidden="true">{{
+                  caso()?.idCaso === c.idCaso ? 'Abierto' : 'Abrir →'
+                }}</span>
               </button>
             </li>
           } @empty {
-            <li>Ningún caso coincide con «{{ filtroCasos() }}».</li>
+            <li class="sin-coincidencias">
+              @if (filtroCasos().trim()) {
+                Ningún caso coincide con «{{ filtroCasos() }}».
+              } @else {
+                No tienes casos en este estado.
+              }
+            </li>
           }
         </ul>
       } @else if (store.cargandoListado()) {
@@ -187,7 +230,11 @@
             <app-constructor-caso-visual [idCaso]="c.idCaso" />
           } @else {
             <div class="acciones">
-              <button type="button" (click)="constructorDe.set(c.idCaso)" data-prueba="abrir-constructor-visual">
+              <button
+                type="button"
+                (click)="constructorDe.set(c.idCaso)"
+                data-prueba="abrir-constructor-visual"
+              >
                 Diseñar el caso en la ciudad 3D
               </button>
             </div>

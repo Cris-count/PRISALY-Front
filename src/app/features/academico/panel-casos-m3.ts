@@ -44,7 +44,7 @@ const MENSAJES_M3: Readonly<Record<string, string>> = {
   imports: [ReactiveFormsModule, ConstructorCasoVisual],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-casos-m3.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-casos-m3.css'],
 })
 export class PanelCasosM3 {
   private readonly api = inject(CasosM3Api);
@@ -60,13 +60,27 @@ export class PanelCasosM3 {
   protected readonly listadoHabilitado = this.store.listadoHabilitado;
   /** DC-CIERRE-DOCENTE-01: filtro local por título o estado; no consulta al servidor. */
   protected readonly filtroCasos = signal('');
+  /** DC-UX-LIVING-MASTER-01 (V5): filtro por estado de publicación sobre el listado propio. */
+  protected readonly filtroEstado = signal<string>('');
+  protected readonly estadosCaso = ESTADOS_CASO;
   protected readonly casosFiltrados = computed(() => {
     const t = this.filtroCasos().trim().toLocaleLowerCase();
-    const lista = this.store.casos();
+    const estado = this.filtroEstado();
+    const lista = this.store.casos().filter((c) => !estado || c.estado === estado);
     return t
       ? lista.filter((c) => `${c.titulo} ${c.estado}`.toLocaleLowerCase().includes(t))
       : lista;
   });
+  protected estadoLegible(estado: string): string {
+    return ESTADOS_CASO.find((e) => e.id === estado)?.etiqueta ?? estado;
+  }
+  protected claseEstado(estado: string): string {
+    return estado === 'PUBLICADO'
+      ? 'lx-insignia--exito'
+      : estado === 'BORRADOR'
+        ? 'lx-insignia--advertencia'
+        : 'lx-insignia--neutra';
+  }
 
   protected readonly sesionValida = computed(() => this.sesion.estado().tipo === 'valida');
   protected readonly caso = signal<CasoDocente | null>(null);
@@ -311,3 +325,10 @@ export class PanelCasosM3 {
     this.terminar({ tipo: 'error', texto, detalle: detalleTecnico(fallo) });
   }
 }
+
+/** Estados de publicación de M3 tal como los devuelve el servidor, con su nombre legible. */
+const ESTADOS_CASO: readonly { id: string; etiqueta: string; plural: string }[] = [
+  { id: 'BORRADOR', etiqueta: 'Borrador', plural: 'Borradores' },
+  { id: 'PUBLICADO', etiqueta: 'Publicado', plural: 'Publicados' },
+  { id: 'ARCHIVADO', etiqueta: 'Archivado', plural: 'Archivados' },
+];
