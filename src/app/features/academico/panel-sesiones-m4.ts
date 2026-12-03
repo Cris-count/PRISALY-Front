@@ -34,6 +34,7 @@ import {
 import { CasosSesionStore } from './casos-sesion.store';
 import { CasoDocente, CasosM3Api, Versionado } from './casos-m3.api';
 import { catchError, EMPTY, forkJoin, map, Observable, of, switchMap } from 'rxjs';
+import { PanelRecuperacionValores } from './panel-recuperacion-valores';
 import { PanelParticipacionesDc92 } from './panel-participaciones-dc92';
 import {
   PARAM_CASO,
@@ -178,7 +179,7 @@ export const ETIQUETA_ESTADO: Readonly<Record<EstadoSesion, string>> = {
  */
 @Component({
   selector: 'app-panel-sesiones-m4',
-  imports: [ReactiveFormsModule, PanelParticipacionesDc92, RouterLink],
+  imports: [ReactiveFormsModule, PanelParticipacionesDc92, PanelRecuperacionValores, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-sesiones-m4.html',
   styleUrls: [

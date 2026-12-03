@@ -1,0 +1,120 @@
+@if (estado(); as e) {
+  <div class="fila" data-prueba="recuperacion-valores">
+    <p class="mensaje error" role="status">
+      Este caso se publicó antes de que se exigiera el valor de cada pregunta:
+      {{ e.preguntasSinValor.length }}
+      {{ e.preguntasSinValor.length === 1 ? 'pregunta no tiene' : 'preguntas no tienen' }} valor y
+      sus intentos no pueden calificarse. Los intentos y respuestas de los estudiantes se conservan
+      sin cambios.
+    </p>
+
+    @if (!abierto()) {
+      <div class="acciones">
+        <button type="button" data-prueba="abrir-recuperacion" (click)="abrir()">
+          Completar valores de evaluación
+        </button>
+      </div>
+    } @else {
+      <form
+        class="formulario"
+        data-prueba="formulario-recuperacion"
+        (submit)="$event.preventDefault(); guardar()"
+      >
+        <p class="etiqueta-real" data-prueba="recuperacion-explicacion">
+          Reparación excepcional y de un solo uso: asigna el valor de cada pregunta que no lo tiene.
+          Los valores ya registrados y el contenido del caso no cambian, y una vez completados no se
+          pueden modificar con esta acción. Quedan registrados tu nombre, la fecha, la justificación
+          y los valores.
+        </p>
+
+        <table class="tabla">
+          <caption>
+            Preguntas sin valor
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Escenario</th>
+              <th scope="col">Pregunta</th>
+              <th scope="col">Valor (puntos)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of e.preguntasSinValor; track p.idPregunta) {
+              <tr data-prueba="pregunta-sin-valor">
+                <td>{{ p.ordenEscenario }}. {{ p.escenario || 'Escenario' }}</td>
+                <td>{{ p.orden }}. {{ p.enunciado }}</td>
+                <td>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.aria-label]="
+                      'Valor de la pregunta ' + p.orden + ' del escenario ' + p.ordenEscenario
+                    "
+                    [attr.aria-invalid]="valorInvalido(p.idPregunta)"
+                    [value]="valores()[p.idPregunta] ?? ''"
+                    (input)="escribirValor(p.idPregunta, $event)"
+                    data-prueba="valor-pregunta"
+                  />
+                  @if (valorInvalido(p.idPregunta)) {
+                    <span class="mensaje error">Mayor que 0, con 2 decimales como máximo.</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        <p data-prueba="recuperacion-total">
+          Puntos ya registrados: {{ e.totalRegistrado }} ({{ e.valoresRegistrados }}
+          {{ e.valoresRegistrados === 1 ? 'pregunta' : 'preguntas' }}). Total de la rúbrica:
+          <strong>{{ total() }}</strong> puntos. La nota se calcula sobre 5 en proporción a este
+          total.
+        </p>
+
+        <label>
+          Justificación (obligatoria, entre 10 y 2000 caracteres)
+          <textarea
+            rows="3"
+            maxlength="2000"
+            [value]="motivo()"
+            (input)="escribirMotivo($event)"
+            data-prueba="recuperacion-motivo"
+          ></textarea>
+        </label>
+
+        <label class="casilla">
+          <input
+            type="checkbox"
+            [checked]="confirmado()"
+            (change)="confirmar($event)"
+            data-prueba="recuperacion-confirmacion"
+          />
+          Confirmo que estos valores son los que corresponden a cada pregunta y entiendo que no
+          podré modificarlos.
+        </label>
+
+        <div class="acciones">
+          <button type="submit" [disabled]="!listo()" data-prueba="guardar-recuperacion">
+            {{ enviando() ? 'Guardando…' : 'Guardar valores' }}
+          </button>
+          <button type="button" class="secundario" (click)="cancelar()" [disabled]="enviando()">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    }
+  </div>
+}
+@if (aviso(); as a) {
+  <p
+    class="mensaje"
+    [class.error]="a.tipo === 'error'"
+    [class.exito]="a.tipo === 'exito'"
+    role="status"
+    aria-live="polite"
+    data-prueba="recuperacion-aviso"
+  >
+    {{ a.texto }}
+  </p>
+}

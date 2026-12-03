@@ -31,6 +31,11 @@ export interface CapacidadesBackendDc99 {
   readonly participacionHttp: boolean;
   /** `GET /v1/casos` (M3 `CasoListadoController`, `prisaly.m3.listado.enabled`): casos propios del docente. */
   readonly listadoCasos: boolean;
+  /**
+   * DC-CIERRE-EVALUACION-FINAL-02: `GET/POST /v1/casos/{id}/recuperacion-valores` (`prisaly.m3.recuperacion-valores.enabled`
+   * + V027). Solo el QA narrativo. La elegibilidad la decide siempre el servidor.
+   */
+  readonly recuperacionValores: boolean;
 }
 
 export function leerCapacidadesDc99(valor: unknown): CapacidadesBackendDc99 {
@@ -42,6 +47,7 @@ export function leerCapacidadesDc99(valor: unknown): CapacidadesBackendDc99 {
     reporteParticipacion: c.reporteParticipacion === true,
     participacionHttp: c.participacionHttp === true,
     listadoCasos: c.listadoCasos === true,
+    recuperacionValores: c.recuperacionValores === true,
   };
 }
 

@@ -16,6 +16,8 @@ export const environment = {
    * rápido (`PRISALY_QA_ACCESO_RAPIDO_ENABLED=false`) y el portal tampoco muestra el bloque «Acceso rápido QA».
    */
   accesoRapidoQa: false,
+  /** DC-CIERRE-EVALUACION-FINAL-02: recuperación auditada de valores (Backend con V027 y su interruptor). */
+  capacidadesBackend: { ...qa.capacidadesBackend, recuperacionValores: true },
   simuladorUnrealLocal: true,
   simuladorUnreal: {
     origenVisor: 'http://localhost:18375',

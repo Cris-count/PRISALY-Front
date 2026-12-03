@@ -456,6 +456,8 @@
         <h3 data-prueba="evaluacion-m6" id="evaluaciones-y-resultados" class="titulo-evaluacion" tabindex="-1">
           Evaluaciones y resultados
         </h3>
+        <!-- DC-CIERRE-EVALUACION-FINAL-02: solo aparece si el servidor confirma que el caso es elegible. -->
+        <app-panel-recuperacion-valores [idCaso]="s.casoId" />
         <app-panel-participaciones-dc92 [idSesion]="s.id" [idCaso]="s.casoId" />
       </div>
     }

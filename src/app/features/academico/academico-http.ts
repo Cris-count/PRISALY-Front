@@ -103,6 +103,9 @@ const RUTAS_AUTORIZADAS: readonly { metodo: string; ruta: RegExp }[] = [
   { metodo: 'POST', ruta: new RegExp(`^v1/evaluacion/intentos/${UUID}$`) },
   { metodo: 'GET', ruta: new RegExp(`^v1/evaluacion/intentos/${UUID}$`) },
   { metodo: 'POST', ruta: new RegExp(`^v1/evaluacion/intentos/${UUID}/liberacion$`) },
+  // DC-CIERRE-EVALUACION-FINAL-02: recuperación auditada de valores (prisaly.m3.recuperacion-valores.enabled, V027).
+  { metodo: 'GET', ruta: new RegExp(`^v1/casos/${UUID}/recuperacion-valores$`) },
+  { metodo: 'POST', ruta: new RegExp(`^v1/casos/${UUID}/recuperacion-valores$`) },
 ];
 
 /**

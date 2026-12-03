@@ -242,7 +242,8 @@ function leerContenido(v: unknown): CasoContenido {
   };
 }
 
-function leerRubrica(v: unknown): Rubrica {
+/** Exportada para pruebas (DC-CIERRE-EVALUACION-FINAL-02). */
+export function leerRubrica(v: unknown): Rubrica {
   const r = v as Record<string, unknown> | null;
   if (
     !r ||
@@ -284,13 +285,14 @@ function leerRubrica(v: unknown): Rubrica {
         !p ||
         !texto(p['idPregunta']) ||
         typeof p['valorPregunta'] !== 'number' ||
-        !texto(p['criterio'])
+        // DC-CIERRE-EVALUACION-FINAL-02: un valor completado por la recuperación auditada no tiene criterio.
+        (p['criterio'] != null && typeof p['criterio'] !== 'string')
       )
         throw respuestaInvalida();
       return {
         idPregunta: p['idPregunta'] as string,
         valorPregunta: p['valorPregunta'] as number,
-        criterio: p['criterio'] as string,
+        criterio: typeof p['criterio'] === 'string' ? p['criterio'] : '',
       };
     }),
   };
