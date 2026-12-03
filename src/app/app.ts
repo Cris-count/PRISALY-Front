@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { DEMOSTRACIONES_HABILITADAS } from './features/autenticacion/entorno-demostracion';
+import { AmbienteVisual } from './shared/ui/ambiente-visual';
 
 @Component({
   imports: [RouterOutlet],
@@ -13,6 +14,11 @@ import { DEMOSTRACIONES_HABILITADAS } from './features/autenticacion/entorno-dem
 })
 export class App {
   private readonly router = inject(Router);
+
+  constructor() {
+    // DC-UX-LIVING-02 (V3): pausa de efectos con la pestaña oculta y ahorro gráfico en el simulador.
+    inject(AmbienteVisual).iniciar();
+  }
   /** H-58-01: identificación visible cuando el build es el entorno de demostración. */
   protected readonly entornoDemostracion = inject(DEMOSTRACIONES_HABILITADAS) === true;
   /**
@@ -23,7 +29,9 @@ export class App {
     const ruta = url.split(/[?#]/)[0];
     return (
       ruta === '/' || ruta === '/login' || ruta === '/dashboard' || ruta.startsWith('/dashboard/') ||
-      ruta === '/estudiante/portal' || ruta === '/simulador-unreal'
+      ruta === '/estudiante/portal' || ruta === '/simulador-unreal' ||
+      // DC-UX-LIVING-02 (V3): escena de acceso unificada, sin la barra global.
+      ruta === '/estudiante/acceso' || ruta === '/activacion-docente' || ruta === '/acceso-estudiante'
     );
   }
 

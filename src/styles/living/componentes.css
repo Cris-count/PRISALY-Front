@@ -239,7 +239,8 @@
   background: var(--lx-ctx-control);
   color: var(--lx-ctx-texto);
   font: inherit;
-  font-size: var(--lx-texto-base);
+  /* 16 px: legible y evita el zoom automático de iOS al enfocar un campo. */
+  font-size: 1rem;
   transition:
     border-color var(--lx-duracion-rapida) var(--lx-curva-estandar),
     box-shadow var(--lx-duracion-media) var(--lx-curva-salida);

@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AccesoMarco } from './acceso-marco';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, Observable, of } from 'rxjs';
 import { API_CONFIG, construirUrlApi } from '../../core/config/api.config';
@@ -169,18 +170,11 @@ export function mensajeActivacion(r: ResultadoActivacion): string {
  */
 @Component({
   selector: 'app-activacion-docente',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, AccesoMarco],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <main class="acceso">
-      <section class="tarjeta" aria-labelledby="titulo-activacion">
-        <img
-          src="images/prisaly-logo.png"
-          alt="PRISALY"
-          width="96"
-          height="72"
-          style="object-fit:contain"
-        />
+    <app-acceso-marco modo="activacion" etiqueta="titulo-activacion">
+      <div class="acceso tarjeta-acceso">
         <h1 id="titulo-activacion">Activar cuenta docente</h1>
         @if (!habilitada) {
           <p role="status" class="aviso" data-prueba="activacion-no-habilitada">
@@ -189,7 +183,7 @@ export function mensajeActivacion(r: ResultadoActivacion): string {
           </p>
         } @else if (estado() === 'activada') {
           <p role="status" class="ok" data-prueba="activacion-confirmada">{{ mensaje() }}</p>
-          <a routerLink="/login" class="boton">Ir a iniciar sesión</a>
+          <a routerLink="/login" class="boton lx-boton lx-boton--bloque">Ir a iniciar sesión</a>
         } @else {
           <p class="descripcion">
             Usa el código de un solo uso de tu invitación para definir tu contraseña. PRISALY nunca
@@ -200,9 +194,10 @@ export function mensajeActivacion(r: ResultadoActivacion): string {
               Código recibido desde el enlace de invitación.
             </p>
           }
-          <form [formGroup]="form" (ngSubmit)="activar()" novalidate>
-            <label for="token-activacion">Código de activación</label>
+          <form class="lx-formulario" [formGroup]="form" (ngSubmit)="activar()" novalidate>
+            <label class="lx-etiqueta" for="token-activacion">Código de activación</label>
             <input
+              class="lx-control"
               id="token-activacion"
               type="password"
               formControlName="token"
@@ -210,28 +205,30 @@ export function mensajeActivacion(r: ResultadoActivacion): string {
               spellcheck="false"
               maxlength="128"
             />
-            <label for="contrasena-activacion">Nueva contraseña</label>
+            <label class="lx-etiqueta" for="contrasena-activacion">Nueva contraseña</label>
             <input
+              class="lx-control"
               id="contrasena-activacion"
               [type]="mostrarPassword() ? 'text' : 'password'"
               formControlName="password"
               autocomplete="new-password"
               aria-describedby="politica-contrasena"
             />
-            <small id="politica-contrasena"
+            <small class="lx-ayuda" id="politica-contrasena"
               >Mínimo 12 caracteres. Evita contraseñas comunes y tu correo.</small
             >
-            <button type="button" (click)="mostrarPassword.set(!mostrarPassword())">
+            <button type="button" class="lx-boton lx-boton--discreto lx-boton--sm" (click)="mostrarPassword.set(!mostrarPassword())">
               {{ mostrarPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña' }}
             </button>
-            <label for="confirmacion-activacion">Repite la contraseña</label>
+            <label class="lx-etiqueta" for="confirmacion-activacion">Repite la contraseña</label>
             <input
+              class="lx-control"
               id="confirmacion-activacion"
               [type]="mostrarPassword() ? 'text' : 'password'"
               formControlName="confirmacion"
               autocomplete="new-password"
             />
-            <button type="submit" [disabled]="estado() === 'enviando'">
+            <button class="lx-boton lx-boton--bloque" type="submit" [disabled]="estado() === 'enviando'">
               {{ estado() === 'enviando' ? 'Activando…' : 'Activar cuenta' }}
             </button>
           </form>
@@ -240,73 +237,33 @@ export function mensajeActivacion(r: ResultadoActivacion): string {
           }
         }
         @if (estado() !== 'activada') { <a routerLink="/login" class="volver">← Volver al inicio de sesión</a> }
-      </section>
-    </main>
+      </div>
+    </app-acceso-marco>
   `,
   styles: `
-    .acceso {
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 1rem;
-      background: linear-gradient(135deg, #0b2a6b, #1557d6 60%, #ffb347);
+    /* DC-UX-LIVING-02 (V3): escena de app-acceso-marco y controles de la biblioteca lx-. */
+    .tarjeta-acceso h1 {
+      margin: 0 0 var(--lx-espacio-2);
     }
-    .tarjeta {
-      width: min(100%, 28rem);
-      padding: 2rem;
-      border-radius: 1.25rem;
-      background: #fff;
-      color: #13213d;
-      box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.25);
+    .descripcion {
+      margin: 0 0 var(--lx-espacio-4);
+      color: var(--lx-texto-sobre-claro-suave);
     }
-    h1 {
-      margin: 0 0 0.5rem;
-    }
-    .descripcion,
-    small {
-      font-size: 0.9rem;
-      color: #44516b;
-    }
-    form {
-      display: grid;
-      gap: 0.5rem;
-    }
-    label {
-      font-weight: 600;
-    }
-    input {
-      padding: 0.7rem 0.9rem;
-      border: 1px solid #b9c5da;
-      border-radius: 0.7rem;
-      font: inherit;
-    }
-    button,
-    .boton {
-      display: inline-block;
-      margin-top: 0.5rem;
-      padding: 0.8rem;
-      border: 0;
-      border-radius: 0.8rem;
-      background: #1557d6;
-      color: #fff;
-      font: inherit;
-      font-weight: 700;
-      text-align: center;
-      text-decoration: none;
-      cursor: pointer;
+    .lx-formulario {
+      margin-bottom: var(--lx-espacio-3);
     }
     .ok {
-      color: #1e6b3a;
-    }
-    .aviso {
-      color: #7a4b00;
+      color: var(--lx-exito-oscuro, #1e6b3a);
     }
     .error {
-      color: #a11a1a;
+      color: var(--lx-error-oscuro, #a11a1a);
+    }
+    .aviso {
+      color: var(--lx-texto-sobre-claro);
     }
     .volver {
       display: inline-block;
-      margin-top: 1rem;
+      margin-top: var(--lx-espacio-3);
     }
   `,
 })

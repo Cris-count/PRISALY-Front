@@ -25,11 +25,11 @@ describe('DC-FE-UX-ROLES-24 navegación por rol', () => {
   it('administrador: opciones administrativas, sin estudiantiles ni docentes', () => {
     const r = rutas(valida('ADMINISTRADOR', ['CONSULTAR_CASO', 'GESTIONAR_SESION']));
     expect(r).not.toContain('estudiante');
-    expect(r).toEqual(['usuarios-docentes', 'configuracion']);
+    // DC-UX-LIVING-02 (V3): «Configuración» ya no forma parte de la navegación administrativa.
+    expect(r).toEqual(['usuarios-docentes']);
     // DC-FE-60: etiqueta del panel administrador.
     expect(seccionesPorRol(valida('ADMINISTRADOR', []), qaNav).map((x) => x.titulo)).toEqual([
       'Gestión de usuarios',
-      'Configuración',
     ]);
     // En producción / QA ordinario sigue sin rutas.
     expect(rutas(valida('ADMINISTRADOR', []), MAPEO_RUTAS_PERSONAL_OFICIAL)).toEqual([]);

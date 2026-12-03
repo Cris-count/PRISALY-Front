@@ -7,6 +7,7 @@ import {
   requiereSesionPersonalQa,
 } from '../autenticacion/m1-personal-rutas-qa';
 import { protegerCambiosSinGuardar } from '../academico/cambios-sin-guardar';
+import { configuracionFueraDeNavegacion } from './navegacion-rol';
 
 export const DASHBOARD_ROUTES: Routes = [
   {
@@ -40,7 +41,10 @@ export const DASHBOARD_ROUTES: Routes = [
       },
       ...DASHBOARD_SECCIONES.map((seccion) => ({
         path: seccion.ruta,
-        canActivate: [requiereMapeoPersonalQa],
+        canActivate:
+          seccion.ruta === 'configuracion'
+            ? [configuracionFueraDeNavegacion, requiereMapeoPersonalQa]
+            : [requiereMapeoPersonalQa],
         canDeactivate: [protegerCambiosSinGuardar],
         title: `${seccion.titulo} · PRISALY`,
         data: { titulo: seccion.titulo, seccion },

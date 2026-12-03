@@ -71,11 +71,32 @@ describe('DC-FE-60 Mi perfil', () => {
     expect(raiz.textContent).toContain('Inicia sesión');
   });
 
-  it('actualiza la identidad desde el servidor', () => {
-    const { f, raiz, actualizar } = montar(valida('DocenteBruno', ['CONSULTAR_CASO']));
-    raiz.querySelector<HTMLButtonElement>('button')!.click();
+  it('actualiza la identidad automáticamente al entrar, sin botón manual', () => {
+    const { raiz, actualizar } = montar(valida('DocenteBruno', ['CONSULTAR_CASO']));
+    // DC-UX-LIVING-02 (V3): consulta forzada de /me al abrir «Mi perfil».
+    expect(actualizar).toHaveBeenCalledOnceWith(true);
+    expect(raiz.textContent).not.toContain('Actualizar desde el servidor');
+    expect(raiz.querySelector('[data-prueba="perfil-reintentar"]')).toBeNull();
+    expect(raiz.querySelector('app-avatar')?.textContent?.trim()).toBe('DQ');
+    expect(raiz.textContent).toContain('Sesión activa');
+    expect(raiz.textContent).toContain('d@x.test');
+  });
+
+  it('si la consulta falla ofrece una recuperación comprensible y reintenta', () => {
+    const { f, raiz, actualizar } = montar(valida('DOCENTE', ['CONSULTAR_CASO']));
+    expect(raiz.querySelector('[data-prueba="perfil-rol"]')?.textContent?.trim()).toBe('Docente');
+    actualizar.and.returnValue(of('no-disponible'));
+    actualizar.calls.reset();
+    // Simula una consulta fallida al entrar.
+    (f.componentInstance as unknown as { actualizar(): void }).actualizar();
     f.detectChanges();
-    expect(actualizar).toHaveBeenCalledTimes(1);
-    expect(raiz.querySelector('[role="status"]')?.textContent).toContain('actualizados');
+    const aviso = raiz.querySelector('app-aviso')!;
+    expect(aviso.textContent).toContain('No pudimos actualizar tus datos');
+    expect(aviso.textContent).not.toMatch(/HTTP|\b5\d\d\b|servidor/);
+    actualizar.and.returnValue(of('vigente'));
+    raiz.querySelector<HTMLButtonElement>('[data-prueba="perfil-reintentar"]')!.click();
+    f.detectChanges();
+    expect(actualizar).toHaveBeenCalledTimes(2);
+    expect(raiz.querySelector('app-aviso')).toBeNull();
   });
 });

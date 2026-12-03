@@ -1,4 +1,5 @@
 import { computed, inject, type Signal } from '@angular/core';
+import { Router, type CanActivateFn } from '@angular/router';
 import { MAPEO_RUTAS_PERSONAL } from '../autenticacion/m1-mapeo-rutas';
 import { M1_PERSONAL_LOCAL } from '../autenticacion/m1-personal-http';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
@@ -17,7 +18,9 @@ import {
  * autorización del Backend. Comparación estricta del rol; nunca se infiere de correo, nombre o URL.
  */
 export const MATRIZ_NAVEGACION_ROL: Readonly<Record<string, readonly string[]>> = {
-  ADMINISTRADOR: ['usuarios-docentes', 'configuracion'],
+  // DC-UX-LIVING-02 (V3): «Configuración» sale de la navegación y de los accesos del administrador
+  // (su código se conserva; el acceso directo se controla con `configuracionFueraDeNavegacion`).
+  ADMINISTRADOR: ['usuarios-docentes'],
   DOCENTE: ['casos-academicos', 'rubricas', 'sesiones', 'estudiantes', 'convocatorias'],
 };
 
@@ -56,6 +59,14 @@ export const NAVEGACION_PRESENTACION: readonly DashboardSeccion[] = [
   ...DASHBOARD_SECCIONES,
   DASHBOARD_ESTUDIANTE,
 ];
+
+/**
+ * DC-UX-LIVING-02 (V3). Con sesión de personal (QA/operación), `/dashboard/configuracion` ya no es
+ * una sección navegable: el acceso directo vuelve a Inicio. El entorno de demostración conserva su
+ * vista estática. No concede nada: los guards FE-58 y el Backend siguen decidiendo el resto.
+ */
+export const configuracionFueraDeNavegacion: CanActivateFn = () =>
+  inject(M1_PERSONAL_LOCAL) ? inject(Router).createUrlTree(['/dashboard']) : true;
 
 /** `true` si alguna ruta de personal está efectivamente habilitada (solo `qa-navegacion`). */
 export function hayRutasHabilitadas(mapeo: Readonly<Record<string, MapeoRutaPersonal>>): boolean {

@@ -1,39 +1,44 @@
-<div class="dashboard" [class.dashboard--compacto]="menuContraido()">
+<div class="dashboard lx-escena" [class.dashboard--compacto]="menuContraido()">
   <div class="fondo-dashboard" aria-hidden="true">
-    <svg class="ondas-fondo" viewBox="0 0 1440 900" preserveAspectRatio="none" focusable="false">
+    <svg class="trazos-fondo" viewBox="0 0 1440 900" preserveAspectRatio="none" focusable="false">
       <defs>
-        <linearGradient id="dashboard-onda-azul" x1="0" y1="0" x2="1" y2="1">
-          <stop stop-color="#10D9F4" stop-opacity=".45" />
-          <stop offset="1" stop-color="#0755D9" stop-opacity=".6" />
+        <linearGradient id="lx-trazo-azul" x1="0" y1="1" x2="1" y2="0">
+          <stop stop-color="#1e7bff" stop-opacity="0" />
+          <stop offset=".55" stop-color="#4fd8ff" stop-opacity=".45" />
+          <stop offset="1" stop-color="#1e7bff" stop-opacity="0" />
         </linearGradient>
-        <linearGradient id="dashboard-onda-naranja" x1="0" y1="0" x2="1" y2="1">
-          <stop stop-color="#FFD05B" stop-opacity=".65" />
-          <stop offset="1" stop-color="#FF861B" stop-opacity=".45" />
+        <linearGradient id="lx-trazo-naranja" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#ffa126" stop-opacity="0" />
+          <stop offset=".6" stop-color="#ffc35a" stop-opacity=".4" />
+          <stop offset="1" stop-color="#ffa126" stop-opacity="0" />
         </linearGradient>
       </defs>
-      <path fill="url(#dashboard-onda-azul)" d="M0 470C190 590 330 825 850 900H0Z" />
-      <path fill="url(#dashboard-onda-naranja)" d="M1440 490C1170 540 1040 825 420 900H1440Z" />
       <path
-        fill="url(#dashboard-onda-azul)"
-        opacity=".6"
-        d="M0 650C340 920 1050 590 1440 720V900H0Z"
+        stroke="url(#lx-trazo-azul)"
+        stroke-width="2"
+        d="M-40 760C260 610 520 840 860 700S1300 420 1500 470"
       />
       <path
-        fill="url(#dashboard-onda-azul)"
-        opacity=".6"
-        d="M1000 0H1440V360C1240 240 1170 110 1000 0Z"
+        stroke="url(#lx-trazo-azul)"
+        stroke-width="1"
+        d="M-40 820C300 690 560 900 900 770S1320 520 1500 560"
+      />
+      <path
+        stroke="url(#lx-trazo-naranja)"
+        stroke-width="2"
+        d="M820 -20C980 120 1120 140 1240 90S1420 40 1500 120"
       />
     </svg>
   </div>
   <aside
     id="navegacion-dashboard"
-    class="lateral"
+    class="lateral lx-cristal"
     [class.lateral--abierta]="menuAbierto()"
     aria-label="Navegación del dashboard"
   >
     <a class="marca" routerLink="/dashboard" aria-label="PRISALY: inicio del dashboard">
       <img src="images/prisaly-logo.png" alt="PRISALY" width="112" height="84" />
-      <span>ESPACIO ACADÉMICO</span>
+      <span>Espacio académico</span>
     </a>
     @if (espacioEstudiante()) {
       <p class="grupo">MI ESPACIO</p>
@@ -110,69 +115,76 @@
       </nav>
     }
     <div class="lateral-pie">
-      <div class="nota-demo">
-        <span class="resumen-demo"
-          ><span class="punto" aria-hidden="true"></span>Entorno local de pruebas</span
+      @if (estudianteDemo.activa()) {
+        <button
+          class="volver cierre-personal lx-boton lx-boton--secundario lx-boton--bloque"
+          type="button"
+          aria-label="Salir de la demostración"
+          title="Salir de la demostración"
+          (click)="salirDemoEstudiante()"
         >
-        <p>
-          {{
-            avisoTecnicoQa
-              ? 'QA de personal. Rutas administrativas y docentes pendientes del mapeo oficial de permisos.'
-              : qaPersonal
-                ? 'Entorno QA local. Las operaciones las autoriza el servidor.'
-                : 'Explora las vistas sin iniciar sesión.'
-          }}
-        </p>
-        @if (estudianteDemo.activa()) {
-          <button class="volver cierre-personal" type="button" (click)="salirDemoEstudiante()">
-            <span aria-hidden="true">⏻</span><span class="nav-texto">Salir de la demostración</span>
-          </button>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoSalir" /></svg
+          ><span class="nav-texto">Salir de la demostración</span>
+        </button>
+      }
+      @if (sesion) {
+        <button
+          class="volver cierre-personal lx-boton lx-boton--secundario lx-boton--bloque"
+          type="button"
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          data-prueba="cerrar-sesion"
+          (click)="cerrarSesion()"
+          [disabled]="sesion.estado().tipo === 'cerrando'"
+          [attr.aria-busy]="sesion.estado().tipo === 'cerrando' ? 'true' : null"
+          [attr.aria-describedby]="
+            sesion.estado().tipo === 'cierre-no-confirmado' ? 'cierre-estado' : null
+          "
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="iconoSalir" /></svg
+          ><span class="nav-texto">Cerrar sesión</span>
+        </button>
+        @if (sesion.estado().tipo === 'cierre-no-confirmado') {
+          <p id="cierre-estado" class="cierre-estado" role="status">
+            No pudimos confirmar el cierre. Vuelve a pulsar «Cerrar sesión».
+          </p>
         }
-        @if (sesion) {
-          <button
-            class="volver cierre-personal"
-            aria-label="Cerrar sesión de personal o reintentar cierre"
-            title="Cerrar sesión de personal o reintentar cierre"
-            type="button"
-            (click)="cerrarSesion()"
-            [disabled]="sesion.estado().tipo === 'cerrando'"
-          >
-            <span aria-hidden="true">⏻</span
-            ><span class="nav-texto">{{
-              sesion.estado().tipo === 'cierre-no-confirmado'
-                ? 'Reintentar cierre'
-                : 'Cerrar sesión de personal'
-            }}</span>
-          </button>
-        }
-      </div>
+      }
       @if (sesion?.estado()?.tipo !== 'valida') {
         <a
-          class="volver"
+          class="volver lx-boton lx-boton--discreto lx-boton--bloque"
           routerLink="/login"
           aria-label="Volver al inicio de sesión"
           title="Volver al inicio de sesión"
-          ><span aria-hidden="true">←</span>
-          <span class="nav-texto">Volver al inicio de sesión</span></a
+          ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg
+          ><span class="nav-texto">Volver al inicio de sesión</span></a
         >
       }
-      <button class="cerrar-menu" type="button" (click)="cerrarMenu()">Cerrar menú</button>
+      <button
+        class="cerrar-menu lx-boton lx-boton--discreto lx-boton--bloque"
+        type="button"
+        (click)="cerrarMenu()"
+      >
+        Cerrar menú
+      </button>
     </div>
   </aside>
-  <header class="superior">
+  <header class="superior lx-cristal">
     <div class="ubicacion">
       <button
         #botonMenu
-        class="abrir-menu"
+        class="abrir-menu lx-boton lx-boton--icono lx-boton--discreto"
         type="button"
         aria-controls="navegacion-dashboard"
         [attr.aria-expanded]="menuAbierto()"
+        [attr.aria-label]="menuAbierto() ? 'Cerrar menú' : 'Abrir menú'"
         (click)="menuAbierto.set(!menuAbierto())"
       >
-        {{ menuAbierto() ? 'Cerrar menú' : 'Abrir menú' }}
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg
+        ><span class="solo-lectores">{{ menuAbierto() ? 'Cerrar menú' : 'Abrir menú' }}</span>
       </button>
       <button
-        class="contraer-menu"
+        class="contraer-menu lx-boton lx-boton--icono lx-boton--discreto"
         type="button"
         aria-controls="navegacion-dashboard"
         [attr.aria-expanded]="!menuContraido()"
@@ -193,8 +205,8 @@
           PRISALY <span aria-hidden="true">/</span>
           {{
             titulo() === 'Inicio'
-              ? 'Espacio Académico'
-              : titulo() === 'Usuarios y docentes'
+              ? 'Espacio académico'
+              : titulo() === 'Usuarios y docentes' || titulo() === 'Gestión de usuarios'
                 ? 'Administración'
                 : 'Dashboard'
           }}
@@ -202,68 +214,61 @@
         <p class="titulo-pantalla">{{ titulo() }}</p>
       </div>
     </div>
-    @if ((titulo() === 'Inicio' || titulo() === 'Usuarios y docentes') && !qaPersonal) {
-      <div class="busqueda-inicio" role="note" aria-label="Búsqueda demostrativa no disponible">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="10" cy="10" r="7" />
-          <path d="m15 15 6 6" />
-        </svg>
-        <span>Buscar en la plataforma…<small>Demostración · No disponible</small></span>
-      </div>
-      @if (titulo() === 'Inicio') {
-        <span
-          class="notificaciones-inicio"
-          role="note"
-          aria-label="Notificaciones demostrativas no disponibles"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-          </svg>
-          <small>Demostración</small>
-        </span>
-      }
-    }
     <div class="identificacion">
-      <span class="insignia">{{ qaPersonal ? 'QA DE PERSONAL' : 'ENTORNO DE DEMOSTRACIÓN' }}</span>
-      <a class="enlace-perfil" routerLink="/dashboard/perfil">Mi perfil</a>
-      <div class="perfil">
-        <span class="avatar" aria-hidden="true">{{ inicialUsuario() }}</span>
-        @if (sesion?.estado(); as estado) {
-          <div>
-            {{ estado.tipo === 'valida' ? estado.identidad.nombre : 'Sesión no verificada'
-            }}<small>{{
-              estado.tipo === 'valida' && estado.identidad.rol === 'ADMINISTRADOR'
-                ? 'Administración'
-                : estado.tipo === 'valida'
-                  ? 'Personal académico'
-                  : 'Personal · QA'
-            }}</small>
+      @if (sesion?.estado(); as estado) {
+        @if (estado.tipo === 'valida') {
+          <a
+            class="perfil"
+            routerLink="/dashboard/perfil"
+            routerLinkActive="activo"
+            ariaCurrentWhenActive="page"
+            data-prueba="tarjeta-usuario"
+            [attr.aria-label]="'Mi perfil: ' + estado.identidad.nombre + ', ' + rolVisible()"
+          >
+            <app-avatar [nombre]="estado.identidad.nombre" />
+            <div>
+              {{ estado.identidad.nombre }}<small>{{ rolVisible() }}</small>
+            </div>
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </a>
+        } @else {
+          <div class="perfil">
+            <app-avatar />
+            <div>Verificando tu sesión<small>Un momento, por favor</small></div>
+          </div>
+        }
+      } @else {
+        @if (estudianteDemo.activa(); as demo) {
+          <div class="perfil" data-prueba="perfil-estudiante-demo">
+            <app-avatar />
+            <div>
+              Estudiante (demostración)<small>{{ demo.correo }}</small>
+            </div>
           </div>
         } @else {
-          @if (estudianteDemo.activa(); as demo) {
-            <div data-prueba="perfil-estudiante-demo">
-              Estudiante (demostración)<small>{{ demo.correo }} · sin sesión M1</small>
-            </div>
-          } @else {
+          <div class="perfil">
+            <app-avatar />
             <div>Perfil demostrativo<small>Sin sesión autenticada</small></div>
-          }
+          </div>
         }
-      </div>
+      }
     </div>
   </header>
   <div class="area">
     @if (avisoTecnicoQa) {
-      <p role="status">
-        QA de personal · Permisos por ruta pendientes de confirmación. Las interfaces
-        administrativas y docentes no están habilitadas.
-      </p>
+      <app-aviso tipo="info" titulo="Secciones en preparación">
+        Las herramientas de administración y docencia se habilitarán cuando la institución confirme
+        los permisos de tu cuenta.
+      </app-aviso>
     }
     @if (mostrarContenido()) {
       <app-estado-verificacion-acceso />
       <router-outlet />
     } @else if (sesion) {
       <app-estado-acceso-personal [estado]="sesion.estadoPanel()" />
-      <a routerLink="/login">Volver al inicio de sesión</a>
+      <a class="lx-boton lx-boton--secundario" routerLink="/login">Volver al inicio de sesión</a>
     }
   </div>
 </div>

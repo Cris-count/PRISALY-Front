@@ -27,6 +27,8 @@ import { filter, map, tap } from 'rxjs';
 import { MAPEO_RUTAS_PERSONAL } from '../autenticacion/m1-mapeo-rutas';
 import { SesionEstudianteDemo } from '../autenticacion/acceso-estudiante-demo';
 import { PARAM_CASO, PARAM_SESION, uuidDeParametro } from '../academico/contexto-recorrido';
+import { Avatar } from '../../shared/ui/avatar';
+import { Aviso } from '../../shared/ui/aviso';
 import {
   hayRutasHabilitadas,
   NAVEGACION_ESTUDIANTE,
@@ -42,24 +44,31 @@ import {
     RouterOutlet,
     EstadoAccesoPersonalPanel,
     EstadoVerificacionAcceso,
+    Avatar,
+    Aviso,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard-layout.html',
-  styleUrls: [
-    './dashboard-layout.css',
-    './dashboard-fondo.css',
-    './dashboard-tipografia.css',
-    './dashboard-identidad.css',
-    './dashboard-menu.css',
-    './dashboard-inicio-shell.css',
-  ],
+  // DC-UX-LIVING-02 (V3): la estructura visual vive en `styles/living/estructura.css`; aquí solo
+  // quedan las variables heredadas por los módulos (`--t-*`, `--p-*`, `--vista-*`).
+  styleUrls: ['./dashboard-tipografia.css', './dashboard-identidad.css'],
 })
 export class DashboardLayout {
-  protected readonly inicialUsuario = computed(() => {
+  /** Icono común de salida (cerrar sesión / salir de la demostración). */
+  protected readonly iconoSalir =
+    'M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11';
+  /**
+   * Rol legible del usuario autenticado, a partir del rol exacto de `/me` (no se infiere de nombre
+   * ni correo). Cualquier otro rol de personal se presenta de forma genérica.
+   */
+  protected readonly rolVisible = computed(() => {
     const e = this.sesion?.estado();
-    return e?.tipo === 'valida'
-      ? (Array.from(e.identidad.nombre.trim())[0] ?? 'P').toLocaleUpperCase()
-      : 'P';
+    if (e?.tipo !== 'valida') return '';
+    return e.identidad.rol === 'ADMINISTRADOR'
+      ? 'Administración'
+      : e.identidad.rol === 'DOCENTE'
+        ? 'Docente'
+        : 'Personal académico';
   });
   protected readonly qaPersonal = inject(M1_PERSONAL_LOCAL);
   protected readonly sesion = this.qaPersonal ? inject(SesionPersonalM1) : null;

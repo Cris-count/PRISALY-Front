@@ -137,4 +137,34 @@ describe('Formulario personal QA con HTTP simulado, sin Backend real', () => {
     expect(me.cancelled).toBeTrue();
     expect(navegar).not.toHaveBeenCalled();
   });
+
+  // DC-UX-LIVING-02 (V3): escena de acceso unificada (antes había una pantalla previa de rol).
+  it('ofrece en la misma escena el acceso de personal, el de estudiante y la activación docente', () => {
+    const raiz = fixture.nativeElement as HTMLElement;
+    const personal = raiz.querySelector('[data-prueba="selector-personal"]')!;
+    const estudiante = raiz.querySelector('[data-prueba="selector-estudiante"]')!;
+    expect(personal.getAttribute('href')).toBe('/login');
+    expect(personal.getAttribute('aria-current')).toBe('page');
+    expect(estudiante.getAttribute('href')).toBe('/estudiante/acceso');
+    expect(estudiante.hasAttribute('aria-current')).toBeFalse();
+    expect(raiz.querySelector('[data-prueba="enlace-activacion"]')?.getAttribute('href')).toBe(
+      '/activacion-docente',
+    );
+    // Elegir pestaña no autentica ni concede nada: no hay peticiones.
+    http.expectNone(() => true);
+  });
+
+  it('no muestra rótulos técnicos del entorno ni la antigua elección de rol', () => {
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).not.toMatch(/Entorno QA|credenciales desechables|Elegir acceso/);
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-acceso-rapido-qa')).toBeNull();
+  });
+
+  it('redirige según la identidad verificada: siempre al Inicio del dashboard, que filtra por rol', () => {
+    enviar();
+    http.expectOne('/api-qa-prueba/v1/personal/autenticar').flush({ ...respuesta, rol: 'ADMINISTRADOR' });
+    http.expectOne('/api-qa-prueba/v1/personal/me').flush({ ...respuesta, rol: 'ADMINISTRADOR', accessToken: null });
+    expect(navegar).toHaveBeenCalledOnceWith('/dashboard');
+    expect(TestBed.inject(SesionPersonalM1).estado().tipo).toBe('valida');
+  });
 });
