@@ -288,9 +288,18 @@ app-dashboard-layout .area {
   color: var(--p-texto, var(--lx-texto-sobre-claro));
   color-scheme: light;
   box-shadow: var(--lx-sombra-4);
+  /* Contexto claro completo: controles, bordes y enlaces de los módulos (V4). */
   --lx-ctx-texto: var(--lx-texto-sobre-claro);
   --lx-ctx-texto-suave: var(--lx-texto-sobre-claro-suave);
+  --lx-ctx-borde: #c9d5e5;
+  --lx-ctx-borde-fuerte: #8ea2bd;
+  --lx-ctx-control: var(--lx-color-blanco);
+  --lx-ctx-hover: var(--lx-hover-velo-claro);
   --lx-ctx-foco: var(--lx-foco-claro);
+  --lx-ctx-enlace: var(--lx-color-digital);
+  --lx-ctx-error: var(--lx-error);
+  --lx-ctx-deshabilitado-fondo: var(--lx-deshabilitado-fondo-claro);
+  --lx-ctx-deshabilitado-texto: var(--lx-deshabilitado-texto-claro);
 }
 app-dashboard-layout .area :focus-visible {
   outline-color: var(--lx-foco-claro);

@@ -1,155 +1,232 @@
+/*
+ * Inicio de personal — PRISALY Living Experience (DC-UX-LIVING-MASTER-01, V4/V5).
+ * Bienvenida institucional con luz ambiental estática, resumen con cifras reales y accesos.
+ */
 :host {
   display: grid;
   flex: 1;
   container-type: inline-size;
 }
 .pagina {
-  --inicio-radio: var(--vista-panel-radio);
-  --inicio-sombra: 0 8px 24px #123c7315;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto;
+  align-content: start;
+  gap: var(--lx-espacio-5);
   width: 100%;
   max-width: none;
   margin: 0;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  position: relative;
-  isolation: isolate;
 }
+
+/* ── Bienvenida ───────────────────────────────────────────────────────── */
 .bienvenida {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.95fr) minmax(0, 0.85fr);
-  align-items: center;
-  gap: var(--vista-gap);
-  min-height: 12rem;
-  padding: 0.75rem 1.4rem;
-  border: 1px solid var(--p-borde);
-  border-radius: var(--vista-banner-radio);
-  background: linear-gradient(100deg, #052650 5%, #0755b8 55%, #b9e6ff), #052650;
-  box-shadow:
-    var(--inicio-sombra),
-    inset 0 -3px #ffad35;
-  color: #fff;
   position: relative;
   isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lx-espacio-5);
+  padding: var(--lx-espacio-6) clamp(var(--lx-espacio-5), 3vw, var(--lx-espacio-7));
+  border-color: #dbe2ec;
+}
+.bienvenida::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(44rem 18rem at 92% 0%, rgb(83 199 255 / 0.26), transparent 70%),
+    radial-gradient(30rem 16rem at 8% 130%, rgb(255 161 38 / 0.22), transparent 70%);
+  pointer-events: none;
+}
+.bienvenida::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--lx-color-luz) 30%,
+    var(--lx-color-naranja) 75%,
+    transparent
+  );
+  opacity: 0.85;
 }
 .bienvenida-texto {
-  position: relative;
-  z-index: 1;
+  min-width: 0;
 }
 .ceja {
-  margin: 0 0 0.4rem;
-  color: #16446f;
-  font-size: var(--t-xs);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-}
-.bienvenida .ceja {
-  color: #e8f8ff;
+  margin: 0 0 var(--lx-espacio-2);
+  color: var(--lx-texto-sobre-oscuro-suave);
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-ceja);
+  text-transform: uppercase;
 }
 h1 {
   margin: 0;
-  font-size: var(--vista-titulo);
-  line-height: 1.12;
-  letter-spacing: -0.04em;
+  color: var(--lx-texto-sobre-oscuro);
+  font-family: var(--lx-fuente-titulos);
+  font-size: clamp(1.75rem, 1.2rem + 1vw, 2rem);
+  font-weight: var(--lx-peso-fuerte);
+  letter-spacing: var(--lx-tracking-titulo);
+  line-height: var(--lx-interlinea-titulo);
+  overflow-wrap: anywhere;
+}
+.lema {
+  margin: var(--lx-espacio-2) 0 0;
+  color: var(--lx-color-naranja);
+  font-size: var(--lx-texto-lg);
+  font-weight: var(--lx-peso-semi);
 }
 .descripcion {
-  max-width: 34rem;
-  margin: 0.45rem 0;
-  font-size: var(--t-base);
-  line-height: 1.5;
+  max-width: 42rem;
+  margin: var(--lx-espacio-2) 0 0;
+  color: var(--lx-texto-sobre-oscuro-suave);
+  font-size: var(--lx-texto-md);
+  line-height: var(--lx-interlinea);
 }
+.bienvenida-arte {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11rem;
+  height: 8rem;
+  pointer-events: none;
+}
+.bienvenida-trazos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.bienvenida-trazos path:first-child {
+  stroke: rgb(83 199 255 / 0.55);
+}
+.bienvenida-trazos path:last-child {
+  stroke: rgb(255 161 38 / 0.6);
+}
+.bienvenida-logo {
+  position: relative;
+  width: 6.5rem;
+  height: auto;
+  filter: drop-shadow(0 8px 24px rgb(83 199 255 / 0.35));
+}
+
+/* ── Resumen ──────────────────────────────────────────────────────────── */
+.resumen .lx-indicador {
+  border-color: #dbe2ec;
+}
+
+/* ── Accesos ──────────────────────────────────────────────────────────── */
 .seccion-cabecera {
-  margin: 1.1rem 0.65rem 0.85rem;
+  margin: 0 0 var(--lx-espacio-3);
 }
 h2 {
   margin: 0;
-  font-size: var(--vista-panel-titulo);
+  color: var(--lx-texto-sobre-claro);
+  font-size: var(--lx-texto-lg);
+  font-weight: var(--lx-peso-fuerte);
 }
 .tarjetas {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
   gap: 1rem;
-  padding-right: 0;
 }
 .acceso {
-  --tarjeta-acento: #0755b8;
-  --tarjeta-suave: #dcf1ff;
+  --tono: var(--lx-color-digital);
+  --tono-suave: var(--lx-info-fondo);
   display: grid;
-  grid-template-columns: 3.2rem minmax(0, 1fr);
-  gap: 0.65rem 0.85rem;
-  min-height: 9rem;
-  padding: 1.125rem 1rem;
-  border: 1px solid var(--p-borde);
-  border-radius: var(--inicio-radio);
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--lx-espacio-2) var(--lx-espacio-4);
+  padding: var(--lx-espacio-5);
+  border: 1px solid #c7d5e8;
   background:
-    radial-gradient(ellipse at 100% 130%, var(--tarjeta-suave) 45%, transparent 46%), #fafdff;
+    radial-gradient(
+      18rem 8rem at 100% 0%,
+      color-mix(in srgb, var(--tono) 10%, transparent),
+      transparent 70%
+    ),
+    var(--lx-color-blanco);
   box-shadow:
-    var(--inicio-sombra),
-    inset 0 -2px var(--tarjeta-acento);
-  color: var(--p-texto);
-  text-decoration: none;
-  position: relative;
-  transition: transform 180ms ease;
+    var(--lx-sombra-1),
+    inset 0 -3px 0 var(--tono);
+  color: var(--lx-texto-sobre-claro);
+  overflow: hidden;
+  overflow-wrap: break-word;
 }
-.acceso:nth-child(2) {
-  --tarjeta-acento: #975000;
-  --tarjeta-suave: #fff0df;
+.acceso[data-tono='luz'] {
+  --tono: #0e7fae;
+  --tono-suave: #dff4fd;
 }
-.acceso:nth-child(3) {
-  --tarjeta-acento: #6334b4;
-  --tarjeta-suave: #eee6ff;
+.acceso[data-tono='naranja'] {
+  --tono: #b25d00;
+  --tono-suave: #fff1dd;
 }
-.acceso:nth-child(5) {
-  --tarjeta-acento: #087365;
-  --tarjeta-suave: #ddf5ee;
+.acceso[data-tono='institucional'] {
+  --tono: var(--lx-color-institucional);
+  --tono-suave: #e3eaf4;
 }
-.acceso:nth-child(6) {
-  --tarjeta-acento: #006880;
+.icono-acceso {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: var(--tono-suave);
 }
-.acceso:hover {
-  transform: translateY(-3px);
-}
-.acceso svg {
+.icono-acceso svg {
+  width: 1.5rem;
+  height: 1.5rem;
   fill: none;
-  stroke: var(--tarjeta-acento);
-  stroke-width: 1.6;
+  stroke: var(--tono);
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .acceso-contenido {
-  position: relative;
-  z-index: 1;
+  min-width: 0;
 }
 h3 {
-  margin: 0 0 0.25rem;
-  font-size: var(--vista-tarjeta-titulo);
+  margin: 0 0 var(--lx-espacio-1);
+  font-size: var(--lx-texto-md);
+  font-weight: var(--lx-peso-fuerte);
   line-height: 1.3;
 }
 .acceso p {
   margin: 0;
-  color: var(--p-sec);
-  font-size: var(--t-base);
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-base);
   line-height: 1.45;
 }
-.acceso--estudiante {
-  grid-column: 1/-1;
-  margin-right: 10%;
+.acceso-accion {
+  display: inline-block;
+  margin-top: var(--lx-espacio-3);
+  color: var(--tono);
+  font-weight: var(--lx-peso-fuerte);
 }
+.acceso:focus-visible {
+  outline: var(--lx-foco-ancho) solid var(--lx-foco-claro);
+  outline-offset: 3px;
+}
+
 .pie-pagina {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.65rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 1rem;
-  background: #fafdff;
-  color: var(--p-sec);
-  font-size: var(--t-xs);
+  margin-top: var(--lx-espacio-4);
+  padding: var(--lx-espacio-2) var(--lx-espacio-4);
+  border-radius: var(--lx-radio-tarjeta);
+  background: rgb(255 255 255 / 0.7);
+  color: var(--lx-texto-sobre-claro-suave);
+  font-size: var(--lx-texto-xs);
 }
-a:focus-visible {
-  outline: 3px solid #0755b8;
-  outline-offset: 4px;
-}
+
 @media (max-width: 1200px) {
   .tarjetas {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -160,88 +237,19 @@ a:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-/*
- * FE-UX-02 (DC-FE-UX-MASTER-01). La simplificación del 26/11 dejó el banner con fondo blanco y el texto heredado en
- * blanco (#fff sobre #fff), y las tarjetas sin su icono: el contenido caía en la columna de 3.2rem reservada al icono.
- * Banner: azul institucional con acento naranja (colores existentes) y una sola columna, sin el espacio de la escena
- * retirada. Tarjetas: icono de la sección + contenido, columnas adaptables y sin partir palabras.
- */
-.bienvenida {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-  padding: 1.75rem 2rem;
-  background: linear-gradient(100deg, #052650 10%, #0755b8), #052650;
-  border: 1px solid #dbe2ec;
-  border-radius: 1rem;
-  box-shadow: inset 0 -4px #ffad35;
-  color: #fff;
+@container (max-width: 30rem) {
+  .tarjetas {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
-.bienvenida .descripcion {
-  margin: 0.35rem 0 0;
-  color: #e8f2ff;
+@container (max-width: 40rem) {
+  .bienvenida {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bienvenida-arte {
+    display: none;
+  }
 }
-.tarjetas {
-  align-content: start;
-  gap: 1rem;
-}
-.acceso {
-  grid-template-columns: 2.75rem minmax(0, 1fr);
-  align-items: start;
-  min-height: 0;
-  background: #fff;
-  box-shadow: none;
-  overflow-wrap: break-word;
-  hyphens: manual;
-}
-.acceso:focus-visible {
-  outline: 3px solid #b45309;
-  outline-offset: 3px;
-}
-.icono-acceso {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 0.75rem;
-  background: var(--tarjeta-suave);
-}
-.icono-acceso svg {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-.acceso-accion {
-  display: inline-block;
-  margin-top: 0.75rem;
-  font-weight: 700;
-  color: var(--tarjeta-acento);
-}
-.sin-permisos {
-  background: #fff7e8;
-  border: 1px solid #dca761;
-  border-radius: 0.75rem;
-  padding: 1.25rem;
-}
-.rol-confirmado {
-  margin: 0.35rem 0 0;
-  font-weight: 600;
-  color: #ffd59a;
-}
-.pie-pagina {
-  margin-top: 2rem;
-}
-/* FE-UX-04B: consulta de usuarios real en el Inicio del administrador (PanelAdministracionM1 en modo resumen). */
-.gestion-inicio {
-  margin-top: 1.5rem;
-}
-.gestion-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-}
-.gestion-cabecera a {
-  color: var(--p-azul, #0755b8);
-  font-weight: 600;
+:host-context(.lx-ahorro) .bienvenida::before {
+  background: none;
 }

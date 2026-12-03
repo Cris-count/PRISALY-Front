@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   input,
+  output,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -67,10 +68,25 @@ export function textoAccesoEstudiante(estado: string): string {
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-estudiantes-m1.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css'],
+  styles: `
+    :host {
+      margin-block: 0;
+    }
+    .registro-estudiante {
+      display: grid;
+      gap: var(--lx-espacio-4);
+    }
+    h2 {
+      margin: 0;
+      font-size: var(--lx-texto-lg);
+    }
+  `,
 })
 export class PanelEstudiantesM1 {
   readonly soloAlta = input(false);
+  /** DC-UX-LIVING-MASTER-01 (V4): avisa al directorio para volver a leerlo tras un 201. */
+  readonly registrado = output<EstudianteRegistrado>();
   private readonly api = inject(AdministracionM1Api);
   private readonly sesion = inject(SesionPersonalM1);
   private readonly destroyRef = inject(DestroyRef);
@@ -125,6 +141,7 @@ export class PanelEstudiantesM1 {
         next: (estudiante) => {
           this.estudianteCreado.set(estudiante);
           this.formAlta.reset();
+          this.registrado.emit(estudiante);
           this.terminar({
             tipo: 'exito',
             texto: `Estudiante registrado. ${textoAccesoEstudiante(estudiante.estado)}`,

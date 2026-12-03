@@ -12,7 +12,8 @@
 .lx-superficie,
 .lx-superficie-lectura,
 .lx-cristal-claro,
-.lx-panel-detalle {
+.lx-panel-detalle,
+.lx-modal {
   --lx-ctx-texto: var(--lx-texto-sobre-claro);
   --lx-ctx-texto-suave: var(--lx-texto-sobre-claro-suave);
   --lx-ctx-borde: #c9d5e5;
@@ -27,7 +28,8 @@
 }
 
 .lx-escena,
-.lx-cristal {
+.lx-cristal,
+.lx-superficie-institucional {
   --lx-ctx-texto: var(--lx-texto-sobre-oscuro);
   --lx-ctx-texto-suave: var(--lx-texto-sobre-oscuro-suave);
   --lx-ctx-borde: rgb(255 255 255 / 0.18);
@@ -713,6 +715,15 @@ a.lx-tarjeta--navegacion,
   transition:
     background-color var(--lx-duracion-media) var(--lx-curva-salida),
     color var(--lx-duracion-rapida) var(--lx-curva-estandar);
+}
+.lx-segmentado > button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
+  white-space: nowrap;
+  cursor: pointer;
 }
 .lx-segmentado > *:hover {
   color: var(--lx-ctx-texto);

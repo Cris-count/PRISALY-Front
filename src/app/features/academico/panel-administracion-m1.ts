@@ -3,14 +3,18 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
-  signal,
   input,
+  OnInit,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin } from 'rxjs';
 import { SesionPersonalM1 } from '../autenticacion/m1-personal-sesion';
+import { Aviso as AvisoUi } from '../../shared/ui/aviso';
 import { CAPACIDADES_DC99 } from './capacidades-dc99';
 import { aFalloAcademico, esUuid, FalloAcademico, mensajeFallo, UUID_RE } from './academico-http';
 import {
@@ -37,7 +41,20 @@ export function mensajeFalloActivacionAdmin(fallo: FalloAcademico): string | nul
   }
 }
 
-type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string } | null;
+/** El dato técnico (HTTP, código) se conserva plegado en `detalle`, nunca como mensaje principal. */
+type Aviso = { tipo: 'exito' | 'error' | 'info'; texto: string; detalle?: string } | null;
+
+type FiltroEstado = 'todos' | 'activos' | 'pendientes' | 'otros';
+
+/** Iniciales de un nombre real para el avatar (sin inventar datos). */
+export function inicialesNombre(nombre: string): string {
+  const partes = nombre
+    .trim()
+    .split(/\s+/)
+    .filter((p) => /^\p{L}/u.test(p));
+  const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
+  return ((partes[0]?.[0] ?? '') + ultima).toUpperCase();
+}
 
 /**
  * Reflejo de `PoliticaPermisos.exigeSeparacionDeFunciones` (M1, DM1-02): un administrador no puede
@@ -51,15 +68,68 @@ export const PERMISOS_SEPARACION_FUNCIONES: readonly string[] = ['PUBLICAR_CASO'
  */
 @Component({
   selector: 'app-panel-administracion-m1',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AvisoUi],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-administracion-m1.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-administracion-m1.css'],
 })
-export class PanelAdministracionM1 {
+export class PanelAdministracionM1 implements OnInit {
   readonly vista = input<'docentes' | 'estudiantes' | 'permisos'>('docentes');
   /** FE-UX-04B: en el Inicio se muestra solo la consulta (búsqueda, tabla y detalle); el alta vive en Gestión de usuarios. */
   readonly resumen = input(false);
+  /**
+   * DC-UX-LIVING-MASTER-01 (V4): el directorio se abre ya cargado. `GET /v1/admin/usuarios` admite
+   * `q` vacío y pagina en el servidor (25 por página), así que no hace falta buscar antes.
+   */
+  readonly cargarAlIniciar = input(false);
+  protected readonly filtro = signal<FiltroEstado>('todos');
+  protected readonly porRevocar = signal<PermisoResumen | null>(null);
+  private readonly dialogoDocente = viewChild<ElementRef<HTMLDialogElement>>('dialogoDocente');
+  protected readonly iniciales = inicialesNombre;
+  protected readonly textos = computed(() => TEXTOS_VISTA[this.vista()]);
+  /** Filtros sobre la página mostrada: el contrato no filtra por estado en el servidor. */
+  protected readonly filtros = computed(() => {
+    const lista = this.usuarios() ?? [];
+    const base: { id: FiltroEstado; etiqueta: string }[] = [
+      { id: 'todos', etiqueta: 'Todos' },
+      { id: 'activos', etiqueta: 'Activos' },
+    ];
+    if (this.vista() !== 'estudiantes')
+      base.push({ id: 'pendientes', etiqueta: 'Pendientes de activación' });
+    base.push({ id: 'otros', etiqueta: 'Otros estados' });
+    return base.map((f) => ({ ...f, total: lista.filter((u) => cumpleFiltro(u, f.id)).length }));
+  });
+  protected readonly filtrados = computed(() =>
+    (this.usuarios() ?? []).filter((u) => cumpleFiltro(u, this.filtro())),
+  );
+
+  ngOnInit(): void {
+    if (this.cargarAlIniciar() && this.sesionValida()) this.buscarUsuarios();
+  }
+
+  /** Vuelve a leer la página actual del directorio (p. ej. tras registrar una cuenta). */
+  recargar(): void {
+    if (this.usuarios() !== null) this.buscarUsuarios(false);
+  }
+
+  protected claseCuenta(estado: string): string {
+    return estado === 'Activo' ? 'lx-insignia--exito' : 'lx-insignia--neutra';
+  }
+
+  protected abrirRegistroDocente(): void {
+    const dialogo = this.dialogoDocente()?.nativeElement;
+    if (dialogo && !dialogo.open) dialogo.showModal();
+  }
+
+  protected cerrarRegistroDocente(): void {
+    const dialogo = this.dialogoDocente()?.nativeElement;
+    if (dialogo?.open) dialogo.close();
+  }
+
+  protected cerrarDetalle(): void {
+    this.seleccionado.set(null);
+    this.porRevocar.set(null);
+  }
   protected readonly busqueda = new FormControl('', {
     nonNullable: true,
     validators: [Validators.maxLength(120)],
@@ -100,10 +170,15 @@ export class PanelAdministracionM1 {
   protected seleccionarUsuario(u: UsuarioAdministrativo): void {
     this.usuarioConsultado.set(null);
     this.efectivos.set(null);
+    this.porRevocar.set(null);
     this.seleccionado.set(u);
     this.formUsuario.controls.idUsuario.setValue(u.idUsuario);
     this.formActivacion.controls.idUsuario.setValue(u.idUsuario);
-    if (u.rol === 'DOCENTE') this.cargarEfectivos(u.idUsuario);
+    // En «Roles y permisos» el catálogo real se presenta junto a los permisos efectivos.
+    if (u.rol === 'DOCENTE')
+      this.cargarEfectivos(u.idUsuario, null, () => {
+        if (this.vista() === 'permisos' && !this.permisos()) this.consultarCatalogo();
+      });
   }
   protected invitacionLegible(estado: string): string {
     return (
@@ -213,11 +288,14 @@ export class PanelAdministracionM1 {
           if (!r.habilitado) {
             this.terminar({
               tipo: 'error',
-              texto: `El servidor no confirmó la habilitación de ${permiso.codigo}.`,
+              texto: `No se confirmó la asignación de «${permiso.nombre}».`,
             });
             return;
           }
-          this.cargarEfectivos(id, { tipo: 'exito', texto: `Permiso ${permiso.codigo} asignado.` });
+          this.cargarEfectivos(id, {
+            tipo: 'exito',
+            texto: `Permiso «${permiso.nombre}» asignado.`,
+          });
         },
         error: (e: unknown) => this.fallar(e),
       });
@@ -226,13 +304,17 @@ export class PanelAdministracionM1 {
   protected revocar(permiso: PermisoResumen): void {
     const id = this.usuarioConsultado();
     if (!id || this.ocupado()) return;
+    this.porRevocar.set(null);
     this.iniciar();
     this.api
       .revocarPermiso(id, permiso.idPermiso)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () =>
-          this.cargarEfectivos(id, { tipo: 'exito', texto: `Permiso ${permiso.codigo} revocado.` }),
+          this.cargarEfectivos(id, {
+            tipo: 'exito',
+            texto: `Permiso «${permiso.nombre}» revocado.`,
+          }),
         error: (e: unknown) => this.fallar(e),
       });
   }
@@ -250,12 +332,14 @@ export class PanelAdministracionM1 {
           this.formDocente.reset();
           this.formUsuario.controls.idUsuario.setValue(docente.idUsuario);
           this.formActivacion.controls.idUsuario.setValue(docente.idUsuario);
+          this.cerrarRegistroDocente();
           this.terminar({
             tipo: 'exito',
             texto: this.activacionHabilitada
-              ? `Docente registrado (cuenta ${docente.estado}). Acceso pendiente de habilitación: la invitación debe confirmarse en el correo de ${docente.correo}. El docente abre el enlace del correo, define su contraseña en «Activar cuenta docente» y después inicia sesión. Para que vea las secciones docentes, asígnale permisos en «Roles y permisos» (su identificador ya está cargado). Si la invitación no le llega, usa «Emitir invitación».`
-              : `Docente registrado (${docente.estado}). El alta no devuelve contraseña; la activación D-05 no está habilitada en este entorno.`,
+              ? `${docente.nombre} quedó registrado. Recibirá en ${docente.correo} una invitación para definir su contraseña; si no le llega, selecciónalo y usa «Emitir invitación». Para que vea las secciones docentes, asígnale permisos en «Roles y permisos».`
+              : `${docente.nombre} quedó registrado (cuenta ${docente.estado}). La activación por invitación no está habilitada en este entorno.`,
           });
+          this.recargar();
         },
         error: (e: unknown) => this.fallar(e),
       });
@@ -286,8 +370,8 @@ export class PanelAdministracionM1 {
           tipo: 'exito',
           texto:
             accion === 'emitir'
-              ? 'El servidor aceptó la emisión de la invitación (202). La entrega del correo no se verifica desde esta interfaz.'
-              : 'Invitación revocada por el servidor.',
+              ? 'El servidor aceptó la emisión de la invitación. La entrega del correo no se verifica desde esta interfaz.'
+              : 'Invitación revocada.',
         }),
       error: (e: unknown) => {
         const fallo = aFalloAcademico(e);
@@ -295,7 +379,8 @@ export class PanelAdministracionM1 {
         if (fallo.estado === 404 && fallo.codigo === null) {
           this.terminar({
             tipo: 'error',
-            texto: 'El servidor no tiene habilitada la activación docente (D-05). (HTTP 404)',
+            texto: 'El servidor no tiene habilitada la activación docente.',
+            detalle: 'HTTP 404 · D-05',
           });
           return;
         }
@@ -304,7 +389,7 @@ export class PanelAdministracionM1 {
     });
   }
 
-  private cargarEfectivos(id: string, avisoFinal: Aviso = null): void {
+  private cargarEfectivos(id: string, avisoFinal: Aviso = null, despues?: () => void): void {
     if (!esUuid(id)) return;
     this.iniciar();
     this.api
@@ -315,6 +400,7 @@ export class PanelAdministracionM1 {
           this.usuarioConsultado.set(id);
           this.efectivos.set(lista);
           this.terminar(avisoFinal);
+          despues?.();
         },
         error: (e: unknown) => {
           this.usuarioConsultado.set(null);
@@ -348,7 +434,41 @@ export class PanelAdministracionM1 {
               : (mensajeFalloActivacionAdmin(fallo) ?? mensajeFallo(fallo));
     this.terminar({
       tipo: 'error',
-      texto: `${detalle}${fallo.estado > 0 ? ` (HTTP ${fallo.estado})` : ''}`,
+      texto: detalle,
+      detalle:
+        fallo.estado > 0
+          ? `HTTP ${fallo.estado}${fallo.codigo ? ` · ${fallo.codigo}` : ''}`
+          : undefined,
     });
   }
 }
+
+function cumpleFiltro(u: UsuarioAdministrativo, filtro: FiltroEstado): boolean {
+  switch (filtro) {
+    case 'activos':
+      return u.estado === 'Activo';
+    case 'pendientes':
+      return u.rol !== 'ESTUDIANTE' && !u.credencialPersonalConfigurada;
+    case 'otros':
+      return u.estado !== 'Activo';
+    default:
+      return true;
+  }
+}
+
+const TEXTOS_VISTA = {
+  docentes: {
+    titulo: 'Docentes registrados',
+    descripcion:
+      'Consulta el directorio docente, su estado de activación y gestiona sus invitaciones.',
+  },
+  estudiantes: {
+    titulo: 'Estudiantes registrados',
+    descripcion: 'Consulta las cuentas de estudiantes y su acceso por código de correo.',
+  },
+  permisos: {
+    titulo: 'Roles y permisos',
+    descripcion:
+      'Selecciona una cuenta docente para revisar sus permisos efectivos y ajustarlos. El rol define el tipo de cuenta; los permisos, lo que puede hacer.',
+  },
+} as const;

@@ -1,18 +1,18 @@
-<main class="administracion modulo-admin">
-  <a class="regreso" routerLink="/dashboard">← Inicio</a>
-  <header class="cabecera-admin">
+<main class="lx-modulo administracion">
+  <header class="lx-modulo-cabecera lx-superficie-institucional cabecera-admin">
     <div>
-      <p class="ceja">ADMINISTRACIÓN</p>
+      <a class="regreso" routerLink="/dashboard">← Inicio</a>
+      <p class="lx-modulo-ceja">Administración</p>
       <h1>Gestión de usuarios</h1>
       <p>Registra cuentas, consulta su acceso y administra permisos.</p>
     </div>
   </header>
   @if (operativo()) {
-    <nav class="pestanas" aria-label="Gestión administrativa">
+    <nav class="lx-pestanas" aria-label="Gestión administrativa">
       @for (p of pestanas; track p.id) {
         <button
           type="button"
-          class="pestana"
+          class="lx-pestana pestana"
           (click)="pestana.set(p.id)"
           [attr.aria-pressed]="pestana() === p.id"
           [attr.aria-current]="pestana() === p.id ? 'page' : null"
@@ -21,13 +21,41 @@
         </button>
       }
     </nav>
-    @for (vistaActual of [pestana()]; track vistaActual) {
-      <app-panel-administracion-m1 [vista]="vistaActual" />
-      @if (vistaActual === 'estudiantes') {
-        <app-panel-estudiantes-m1 [soloAlta]="true" />
+    <section class="lx-modulo-contenido">
+      @for (vistaActual of [pestana()]; track vistaActual) {
+        <app-panel-administracion-m1 [vista]="vistaActual" [cargarAlIniciar]="true">
+          @if (vistaActual === 'estudiantes' && registroEstudiantes) {
+            <button
+              accionPrincipal
+              type="button"
+              class="lx-boton lx-boton--acento"
+              data-prueba="abrir-registro-estudiante"
+              (click)="abrirRegistroEstudiante()"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Registrar estudiante
+            </button>
+          }
+        </app-panel-administracion-m1>
       }
+    </section>
+    @if (pestana() === 'estudiantes') {
+      <dialog #dialogoEstudiante class="lx-modal" aria-labelledby="adm-estudiantes-titulo">
+        <app-panel-estudiantes-m1 [soloAlta]="true" (registrado)="directorio()?.recargar()">
+          <button
+            accionSecundaria
+            type="button"
+            class="lx-boton lx-boton--secundario"
+            (click)="cerrarRegistroEstudiante()"
+          >
+            Cerrar
+          </button>
+        </app-panel-estudiantes-m1>
+      </dialog>
     }
   } @else {
-    <p role="status">La gestión requiere una sesión administrativa verificada.</p>
+    <p class="lx-modulo-contenido" role="status">
+      La gestión requiere una sesión administrativa verificada.
+    </p>
   }
 </main>
