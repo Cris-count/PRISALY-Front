@@ -42,7 +42,11 @@ export interface ResultadoConvocatoria {
   imports: [PanelEstudiantesDocente],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-convocatorias-m4.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: [
+    './panel-academico.css',
+    './panel-academico-tablas.css',
+    './panel-academico-sesiones.css',
+  ],
 })
 export class PanelConvocatoriasM4 {
   private readonly api = inject(SesionesM4Api);

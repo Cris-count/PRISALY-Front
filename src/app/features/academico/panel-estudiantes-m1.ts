@@ -68,7 +68,7 @@ export function textoAccesoEstudiante(estado: string): string {
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-estudiantes-m1.html',
-  styleUrls: ['./panel-academico.css'],
+  styleUrls: ['./panel-academico.css', './panel-academico-tablas.css'],
   styles: `
     :host {
       margin-block: 0;

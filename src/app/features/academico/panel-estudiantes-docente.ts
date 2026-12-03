@@ -49,7 +49,7 @@ export function mensajeFalloEstudiantesDocente(e: unknown): string {
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-estudiantes-docente.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-academico-tablas.css'],
 })
 export class PanelEstudiantesDocente {
   /** Modo selección (Convocatorias): casillas y salida `seleccion`. */

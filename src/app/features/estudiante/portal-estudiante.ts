@@ -185,7 +185,11 @@ export function intervencionesDelGuion(n: NarrativaIntentoM5): IntervencionVista
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TemporizadorIntento],
   templateUrl: './portal-estudiante.html',
-  styleUrl: './portal-estudiante.css',
+  styleUrls: [
+    './portal-estudiante.css',
+    './portal-estudiante-tarjetas.css',
+    './portal-estudiante-actividad.css',
+  ],
 })
 export class PortalEstudiante implements OnInit {
   protected readonly visorQaHabilitado = inject(VISOR_QA_HABILITADO);

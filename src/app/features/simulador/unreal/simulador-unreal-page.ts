@@ -387,10 +387,8 @@ export const RETARDOS_RECONEXION_UNREAL = new InjectionToken<readonly number[]>(
       gap: var(--sim-espacio-4);
       padding: 6px var(--sim-espacio-5);
       color: #fff;
-      /* Luz ambiental estática (sin animación) y trazo azul-naranja de la identidad. */
-      background:
-        radial-gradient(28rem 6rem at 100% 0%, rgb(83 199 255 / 0.18), transparent 70%),
-        linear-gradient(100deg, var(--sim-institucional), var(--sim-banner));
+      /* Trazo azul-naranja de la identidad; sin luces ni animaciones mientras corre el vídeo. */
+      background: linear-gradient(100deg, var(--sim-institucional), var(--sim-banner));
       border-bottom: 3px solid transparent;
       border-image: linear-gradient(90deg, #53c7ff, var(--sim-acento)) 1;
     }

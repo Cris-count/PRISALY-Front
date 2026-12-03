@@ -55,6 +55,9 @@
 }
 .lx-modulo-cabecera .regreso {
   display: inline-flex;
+  align-items: center;
+  /* WCAG 2.5.8: objetivo de al menos 24 px aunque el texto sea pequeño. */
+  min-height: 1.5rem;
   margin-bottom: var(--lx-espacio-3);
   color: var(--lx-color-luz);
   font-size: var(--lx-texto-sm);

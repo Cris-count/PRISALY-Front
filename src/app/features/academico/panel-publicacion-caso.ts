@@ -62,7 +62,7 @@ function siExiste<T>(origen: Observable<T>): Observable<T | null> {
   selector: 'app-panel-publicacion-caso',
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-academico-preguntas.css'],
   template: `
     <section class="panel" aria-labelledby="publicacion-titulo" data-prueba="panel-publicacion">
       <h2 id="publicacion-titulo">Publicación</h2>

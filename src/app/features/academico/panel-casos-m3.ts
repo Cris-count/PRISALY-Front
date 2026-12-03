@@ -44,7 +44,7 @@ const MENSAJES_M3: Readonly<Record<string, string>> = {
   imports: [ReactiveFormsModule, ConstructorCasoVisual],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-casos-m3.html',
-  styleUrls: ['./panel-academico.css', './panel-casos-m3.css'],
+  styleUrls: ['./panel-academico.css', './panel-academico-tablas.css', './panel-casos-m3.css'],
 })
 export class PanelCasosM3 {
   private readonly api = inject(CasosM3Api);

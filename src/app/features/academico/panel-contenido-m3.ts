@@ -94,7 +94,7 @@ function siguienteOrden(ordenes: readonly (number | null | undefined)[]): number
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-contenido-m3.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: ['./panel-academico.css', './panel-academico-preguntas.css'],
 })
 export class PanelContenidoM3 {
   private readonly api = inject(CasosM3Api);

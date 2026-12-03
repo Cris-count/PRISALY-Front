@@ -71,7 +71,11 @@ export const contarIntervenciones = (dialogo: string) =>
 @Component({
   selector: 'app-constructor-caso-visual',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./panel-academico.css', './constructor-caso-visual.css'],
+  styleUrls: [
+    './panel-academico.css',
+    './panel-academico-tablas.css',
+    './constructor-caso-visual.css',
+  ],
   template: `
     <section
       class="constructor"

@@ -71,7 +71,11 @@ export const PERMISOS_SEPARACION_FUNCIONES: readonly string[] = ['PUBLICAR_CASO'
   imports: [ReactiveFormsModule, AvisoUi],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-administracion-m1.html',
-  styleUrls: ['./panel-academico.css', './panel-administracion-m1.css'],
+  styleUrls: [
+    './panel-academico.css',
+    './panel-academico-tablas.css',
+    './panel-administracion-m1.css',
+  ],
 })
 export class PanelAdministracionM1 implements OnInit {
   readonly vista = input<'docentes' | 'estudiantes' | 'permisos'>('docentes');

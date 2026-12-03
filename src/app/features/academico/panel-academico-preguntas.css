@@ -1,0 +1,110 @@
+/*
+ * DC-UX-LIVING-MASTER-02 (V9) · Preguntas, opciones, requisitos y publicación.
+ * Separado de panel-academico.css e incluido solo en los paneles que lo usan (antes se repetía en los 11 paneles).
+ */
+/* ── Preguntas, requisitos y publicación (DC-CIERRE-DOCENTE-03 / FUNCIONAL-04) ── */
+.cabecera-contenido,
+.cabecera-pregunta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--lx-espacio-2);
+}
+.cabecera-pregunta p,
+.cabecera-contenido p {
+  margin: 0;
+}
+.progreso-preguntas {
+  font-size: var(--lx-texto-sm);
+  font-weight: var(--lx-peso-semi);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.tarjeta-pregunta {
+  position: relative;
+  display: grid;
+  gap: var(--lx-espacio-2);
+  padding: var(--lx-espacio-4) var(--lx-espacio-5);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-blanco);
+  box-shadow: var(--lx-sombra-1);
+  overflow: hidden;
+}
+.tarjeta-pregunta::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--lx-color-naranja);
+}
+.tarjeta-pregunta[data-estado='lista']::before {
+  background: var(--lx-exito);
+}
+.estado-pregunta {
+  padding: 2px 10px;
+  border-radius: var(--lx-radio-pildora);
+  font-size: var(--lx-texto-xs);
+  font-weight: var(--lx-peso-semi);
+  background: var(--lx-aviso-fondo);
+  color: #6b4500;
+}
+.tarjeta-pregunta[data-estado='lista'] .estado-pregunta {
+  background: var(--lx-exito-fondo);
+  color: var(--lx-exito);
+}
+.opciones {
+  display: grid;
+  gap: var(--lx-espacio-1);
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.opciones li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+  padding: var(--lx-espacio-1) 0;
+}
+.opciones li .herramientas {
+  margin-left: auto;
+}
+.opciones li form {
+  flex: 1 1 100%;
+}
+.opciones li.correcta strong {
+  color: var(--lx-exito);
+}
+.form-opcion {
+  padding: var(--lx-espacio-3) var(--lx-espacio-4);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-info-fondo);
+}
+.marca-correcta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--lx-espacio-2);
+  font-weight: var(--lx-peso-semi);
+}
+.lista-requisitos {
+  display: grid;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-requisitos li::before {
+  content: '○';
+  margin-right: var(--lx-espacio-2);
+  color: var(--lx-aviso);
+  font-weight: var(--lx-peso-fuerte);
+}
+.lista-requisitos li[data-cumple='true']::before {
+  content: '✓';
+  color: var(--lx-exito);
+}
+.lista-requisitos li[data-opcional='true']:not([data-cumple='true'])::before {
+  content: '–';
+  color: inherit;
+}

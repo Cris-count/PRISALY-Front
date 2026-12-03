@@ -180,7 +180,11 @@ export const ETIQUETA_ESTADO: Readonly<Record<EstadoSesion, string>> = {
   imports: [ReactiveFormsModule, PanelParticipacionesDc92, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-sesiones-m4.html',
-  styleUrl: './panel-academico.css',
+  styleUrls: [
+    './panel-academico.css',
+    './panel-academico-tablas.css',
+    './panel-academico-sesiones.css',
+  ],
 })
 export class PanelSesionesM4 {
   private readonly api = inject(SesionesM4Api);

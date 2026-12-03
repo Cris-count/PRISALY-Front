@@ -148,6 +148,9 @@ export function capacidadesDe(permisos: readonly string[]): readonly string[] {
     }
     .regreso {
       justify-self: start;
+      display: inline-flex;
+      align-items: center;
+      min-height: 1.5rem;
       color: var(--lx-color-institucional);
       font-weight: var(--lx-peso-semi);
     }

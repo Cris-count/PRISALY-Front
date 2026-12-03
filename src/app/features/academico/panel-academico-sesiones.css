@@ -1,0 +1,95 @@
+/*
+ * DC-UX-LIVING-MASTER-02 (V9) · Sesiones, programación y convocatorias.
+ * Separado de panel-academico.css e incluido solo en los paneles que lo usan (antes se repetía en los 11 paneles).
+ */
+.titulo-evaluacion {
+  padding-block-start: var(--lx-espacio-4);
+  border-block-start: 1px solid #dfe7f1;
+}
+
+/* V6: grupos de programación (ventana de disponibilidad / tiempo por estudiante). */
+.grupo-programacion {
+  flex: 1 0 100%;
+  display: grid;
+  gap: var(--lx-espacio-2);
+  margin: 0;
+  padding: var(--lx-espacio-4);
+  border: 1px solid #dfe7f1;
+  border-radius: var(--lx-radio-tarjeta);
+  background: var(--lx-color-superficie-clara);
+}
+.grupo-programacion > legend {
+  padding: 0 var(--lx-espacio-2);
+  font-weight: var(--lx-peso-fuerte);
+  color: var(--lx-color-institucional);
+}
+.grupo-programacion > p {
+  margin: 0;
+}
+.titulo-nueva-convocatoria {
+  padding-block-start: var(--lx-espacio-4);
+  border-block-start: 1px solid #dfe7f1;
+}
+
+/* ── Sesiones y convocatorias (FUNCIONAL-04) ──────────────────────────── */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lx-espacio-1);
+  border-bottom: 1px solid #d6e0ec;
+}
+.pestanas button:not([class*='lx-']) {
+  position: relative;
+  min-height: var(--lx-control-md);
+  border: 0;
+  border-radius: var(--lx-radio-control) var(--lx-radio-control) 0 0;
+  background: transparent;
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.pestanas button:not([class*='lx-'])[aria-selected='true'] {
+  background: transparent;
+  color: var(--lx-texto-sobre-claro);
+  font-weight: var(--lx-peso-fuerte);
+}
+.pestanas button:not([class*='lx-'])[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto var(--lx-espacio-3) -1px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--lx-color-naranja);
+}
+.filtros-sesiones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--lx-espacio-3);
+}
+.resumen-convocados {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lx-espacio-3);
+  margin: 0;
+}
+.resumen-convocados div {
+  min-width: 7rem;
+  padding: var(--lx-espacio-2) var(--lx-espacio-4);
+  border: var(--lx-borde-claro);
+  border-radius: var(--lx-radio-control);
+  background: var(--lx-color-superficie-clara);
+}
+.resumen-convocados dt {
+  font-size: var(--lx-texto-xs);
+  color: var(--lx-texto-sobre-claro-suave);
+}
+.resumen-convocados dd {
+  margin: 0;
+  font-size: var(--lx-texto-lg);
+  font-weight: var(--lx-peso-fuerte);
+}
+.resultado-convocatoria li[data-resultado='error'] {
+  color: var(--lx-error);
+}
+.resultado-convocatoria li[data-resultado='ok'] {
+  color: var(--lx-exito);
+}
